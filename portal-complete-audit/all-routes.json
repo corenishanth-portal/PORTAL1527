@@ -1,0 +1,3800 @@
+{
+  "generatedAt": "2026-11-27T04:22:38.815Z",
+  "totalDiscovered": 212,
+  "counts": {
+    "pages": 121,
+    "apis": 75,
+    "staticAndWorkers": 6,
+    "boundaries": 10
+  },
+  "routes": [
+    {
+      "path": "/",
+      "file": "app/not-found.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/",
+      "file": "app/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/admin/batches",
+      "file": "app/admin/batches/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/admin/buses",
+      "file": "app/admin/buses/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/admin/settings",
+      "file": "app/admin/settings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/admin/settings/unlock",
+      "file": "app/admin/settings/unlock/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/api/[...catchall]",
+      "file": "app/api/[...catchall]/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+      ],
+      "dynamicParams": [
+        "...catchall"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/admin/diagnostics",
+      "file": "app/api/admin/diagnostics/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/admin/notifications/diagnostics",
+      "file": "app/api/admin/notifications/diagnostics/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/admin/timetable/scan",
+      "file": "app/api/admin/timetable/scan/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/announcements/[id]",
+      "file": "app/api/announcements/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/auth/[...nextauth]",
+      "file": "app/api/auth/[...nextauth]/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [
+        "...nextauth"
+      ],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/auth/session-status",
+      "file": "app/api/auth/session-status/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/auth/switch-role",
+      "file": "app/api/auth/switch-role/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses",
+      "file": "app/api/buses/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses/[id]",
+      "file": "app/api/buses/[id]/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "PATCH",
+        "DELETE"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses/[id]/messages",
+      "file": "app/api/buses/[id]/messages/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses/[id]/status",
+      "file": "app/api/buses/[id]/status/route.ts",
+      "type": "api",
+      "methods": [
+        "PATCH"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses/[id]/status-logs",
+      "file": "app/api/buses/[id]/status-logs/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/buses/[id]/students",
+      "file": "app/api/buses/[id]/students/route.ts",
+      "type": "api",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/complaints/[id]",
+      "file": "app/api/complaints/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/cron/birthdays",
+      "file": "app/api/cron/birthdays/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "CRON_SECRET",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/cron/cleanup",
+      "file": "app/api/cron/cleanup/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "CRON_SECRET",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/cron/cleanup-attachments",
+      "file": "app/api/cron/cleanup-attachments/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "CRON_SECRET",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/emails/invite",
+      "file": "app/api/emails/invite/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/files/signed-url",
+      "file": "app/api/files/signed-url/route.ts",
+      "type": "api",
+      "methods": [
+        "POST",
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/health",
+      "file": "app/api/health/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/health/live",
+      "file": "app/api/health/live/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/internal/cron/birthdays",
+      "file": "app/api/internal/cron/birthdays/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "CRON_SECRET",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/internal/sync",
+      "file": "app/api/internal/sync/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "CRON_SECRET",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages",
+      "file": "app/api/messages/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages/[id]",
+      "file": "app/api/messages/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages/broadcast",
+      "file": "app/api/messages/broadcast/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages/clear",
+      "file": "app/api/messages/clear/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages/thread",
+      "file": "app/api/messages/thread/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/messages/upload",
+      "file": "app/api/messages/upload/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notification-preferences",
+      "file": "app/api/notification-preferences/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications",
+      "file": "app/api/notifications/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/[id]",
+      "file": "app/api/notifications/[id]/route.ts",
+      "type": "api",
+      "methods": [
+        "DELETE"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/[id]/read",
+      "file": "app/api/notifications/[id]/read/route.ts",
+      "type": "api",
+      "methods": [
+        "PATCH"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/mark-read",
+      "file": "app/api/notifications/mark-read/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/outbox/process",
+      "file": "app/api/notifications/outbox/process/route.ts",
+      "type": "api",
+      "methods": [
+        "POST",
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/push/dispatch-active",
+      "file": "app/api/notifications/push/dispatch-active/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/push/public-key",
+      "file": "app/api/notifications/push/public-key/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/push/subscribe",
+      "file": "app/api/notifications/push/subscribe/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/push/test",
+      "file": "frontend/app/api/notifications/push/test/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source-frontend"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/api/notifications/push/unsubscribe",
+      "file": "app/api/notifications/push/unsubscribe/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/read-all",
+      "file": "app/api/notifications/read-all/route.ts",
+      "type": "api",
+      "methods": [
+        "PATCH"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/register",
+      "file": "app/api/notifications/register/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/unread-count",
+      "file": "app/api/notifications/unread-count/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/notifications/unseen",
+      "file": "app/api/notifications/unseen/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/parent/bus",
+      "file": "app/api/parent/bus/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/parent/report-cards/verify",
+      "file": "app/api/parent/report-cards/verify/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/pdf/birthdays",
+      "file": "app/api/pdf/birthdays/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/pdf/parent/[id]",
+      "file": "app/api/pdf/parent/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/pdf/report-card",
+      "file": "app/api/pdf/report-card/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/pdf/student/[id]",
+      "file": "app/api/pdf/student/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/pdf/teacher/[id]",
+      "file": "app/api/pdf/teacher/[id]/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/ping",
+      "file": "app/api/ping/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/diagnostics",
+      "file": "app/api/push/diagnostics/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/public-key",
+      "file": "app/api/push/public-key/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/register",
+      "file": "app/api/push/register/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/subscribe",
+      "file": "app/api/push/subscribe/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/test",
+      "file": "app/api/push/test/route.ts",
+      "type": "api",
+      "methods": [
+        "POST",
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/push/unsubscribe",
+      "file": "app/api/push/unsubscribe/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/report-cards/[testId]/export",
+      "file": "app/api/report-cards/[testId]/export/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [
+        "testId"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/report-cards/extract",
+      "file": "app/api/report-cards/extract/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/report-cards/template",
+      "file": "app/api/report-cards/template/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/staff/my-bus",
+      "file": "app/api/staff/my-bus/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "STAFF",
+        "NON_TEACHING_STAFF",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/stats/summary",
+      "file": "app/api/stats/summary/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/teacher/marks",
+      "file": "app/api/teacher/marks/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/teacher/report-cards/dispatch-one",
+      "file": "app/api/teacher/report-cards/dispatch-one/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/teacher/report-cards/scan",
+      "file": "app/api/teacher/report-cards/scan/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/transport/bus-trigger",
+      "file": "frontend/app/api/transport/bus-trigger/route.ts",
+      "type": "api",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source-frontend"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/api/uploads/complete",
+      "file": "app/api/uploads/complete/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/uploads/file/[id]",
+      "file": "app/api/uploads/file/[id]/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/uploads/presign",
+      "file": "app/api/uploads/presign/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/uploads/stream",
+      "file": "app/api/uploads/stream/route.ts",
+      "type": "api",
+      "methods": [
+        "POST"
+      ],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/user/preferences",
+      "file": "app/api/user/preferences/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/users",
+      "file": "app/api/users/route.ts",
+      "type": "api",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/api/warmup",
+      "file": "app/api/warmup/route.ts",
+      "type": "api",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard",
+      "file": "app/dashboard/error.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard",
+      "file": "app/dashboard/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin",
+      "file": "app/dashboard/admin/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin",
+      "file": "app/dashboard/admin/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/achievements",
+      "file": "app/dashboard/admin/achievements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/activity-centre",
+      "file": "app/dashboard/admin/activity-centre/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/announcements",
+      "file": "app/dashboard/admin/announcements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/attendance",
+      "file": "app/dashboard/admin/attendance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/batches",
+      "file": "app/dashboard/admin/batches/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/birthdays/missing",
+      "file": "app/dashboard/admin/birthdays/missing/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/calendar",
+      "file": "app/dashboard/admin/calendar/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/classes",
+      "file": "app/dashboard/admin/classes/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/classes",
+      "file": "app/dashboard/admin/classes/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/classes/reconciliation",
+      "file": "app/dashboard/admin/classes/reconciliation/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/complaints",
+      "file": "app/dashboard/admin/complaints/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles",
+      "file": "app/dashboard/admin/create-roles/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/create-roles/admin",
+      "file": "app/dashboard/admin/create-roles/admin/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/parent",
+      "file": "app/dashboard/admin/create-roles/parent/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/staff",
+      "file": "app/dashboard/admin/create-roles/staff/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/teacher",
+      "file": "app/dashboard/admin/create-roles/teacher/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/data-check",
+      "file": "app/dashboard/admin/data-check/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/discipline",
+      "file": "app/dashboard/admin/discipline/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/exams",
+      "file": "app/dashboard/admin/exams/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/exams/[id]",
+      "file": "app/dashboard/admin/exams/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/exams/requests",
+      "file": "app/dashboard/admin/exams/requests/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/excel-import",
+      "file": "app/dashboard/admin/excel-import/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/login-status",
+      "file": "app/dashboard/admin/login-status/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/main-roles",
+      "file": "app/dashboard/admin/main-roles/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/meetings",
+      "file": "app/dashboard/admin/meetings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/messages",
+      "file": "app/dashboard/admin/messages/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/messages/[id]",
+      "file": "app/dashboard/admin/messages/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/notifications",
+      "file": "app/dashboard/admin/notifications/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/notifications/diagnostics",
+      "file": "app/dashboard/admin/notifications/diagnostics/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/parents",
+      "file": "app/dashboard/admin/parents/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/parents/[id]",
+      "file": "app/dashboard/admin/parents/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/performance",
+      "file": "app/dashboard/admin/performance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/programs",
+      "file": "app/dashboard/admin/programs/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/report-cards",
+      "file": "app/dashboard/admin/report-cards/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/report-cards/[studentId]",
+      "file": "app/dashboard/admin/report-cards/[studentId]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "studentId"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/settings",
+      "file": "app/dashboard/admin/settings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/settings/birthdays",
+      "file": "app/dashboard/admin/settings/birthdays/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/settings/unlock",
+      "file": "app/dashboard/admin/settings/unlock/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/staff-attendance",
+      "file": "app/dashboard/admin/staff-attendance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/students",
+      "file": "app/dashboard/admin/students/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/students",
+      "file": "app/dashboard/admin/students/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/subjects",
+      "file": "app/dashboard/admin/subjects/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/subjects/[name]",
+      "file": "app/dashboard/admin/subjects/[name]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "name"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/system-health",
+      "file": "app/dashboard/admin/system-health/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/teacher-attendance",
+      "file": "app/dashboard/admin/teacher-attendance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/admin/teachers",
+      "file": "app/dashboard/admin/teachers/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/timetable",
+      "file": "app/dashboard/admin/timetable/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/timetable/substitution",
+      "file": "app/dashboard/admin/timetable/substitution/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/transport",
+      "file": "app/dashboard/admin/transport/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/admin/users",
+      "file": "app/dashboard/admin/users/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent",
+      "file": "app/dashboard/parent/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent",
+      "file": "app/dashboard/parent/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent-emails",
+      "file": "app/dashboard/parent-emails/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/achievements",
+      "file": "app/dashboard/parent/achievements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/announcements",
+      "file": "app/dashboard/parent/announcements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/assignments",
+      "file": "app/dashboard/parent/assignments/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/attendance",
+      "file": "app/dashboard/parent/attendance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/calendar",
+      "file": "app/dashboard/parent/calendar/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/classes",
+      "file": "app/dashboard/parent/classes/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/complaints",
+      "file": "app/dashboard/parent/complaints/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/discipline",
+      "file": "app/dashboard/parent/discipline/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/exams",
+      "file": "app/dashboard/parent/exams/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/fees",
+      "file": "app/dashboard/parent/fees/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/homework",
+      "file": "app/dashboard/parent/homework/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/leaves",
+      "file": "app/dashboard/parent/leaves/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/meetings",
+      "file": "app/dashboard/parent/meetings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/messages",
+      "file": "app/dashboard/parent/messages/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/messages/[id]",
+      "file": "app/dashboard/parent/messages/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/notifications",
+      "file": "app/dashboard/parent/notifications/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/programs",
+      "file": "app/dashboard/parent/programs/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/report-cards",
+      "file": "app/dashboard/parent/report-cards/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/report-cards/[studentId]",
+      "file": "app/dashboard/parent/report-cards/[studentId]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "studentId"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/settings",
+      "file": "app/dashboard/parent/settings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/parent/timetable",
+      "file": "app/dashboard/parent/timetable/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/parent/transport",
+      "file": "app/dashboard/parent/transport/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher",
+      "file": "app/dashboard/teacher/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher",
+      "file": "app/dashboard/teacher/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher-emails",
+      "file": "app/dashboard/teacher-emails/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/achievements",
+      "file": "app/dashboard/teacher/achievements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/announcements",
+      "file": "app/dashboard/teacher/announcements/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/assignments",
+      "file": "app/dashboard/teacher/assignments/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/assignments/[id]",
+      "file": "app/dashboard/teacher/assignments/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/attendance",
+      "file": "app/dashboard/teacher/attendance/loading.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/attendance",
+      "file": "app/dashboard/teacher/attendance/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/birthdays",
+      "file": "app/dashboard/teacher/birthdays/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/birthdays/missing",
+      "file": "app/dashboard/teacher/birthdays/missing/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/calendar",
+      "file": "app/dashboard/teacher/calendar/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/classes",
+      "file": "app/dashboard/teacher/classes/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/classes/[id]",
+      "file": "app/dashboard/teacher/classes/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/complaints",
+      "file": "app/dashboard/teacher/complaints/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/discipline",
+      "file": "app/dashboard/teacher/discipline/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/exams",
+      "file": "app/dashboard/teacher/exams/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/exams/[id]",
+      "file": "app/dashboard/teacher/exams/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/[id]/review",
+      "file": "app/dashboard/teacher/exams/[id]/review/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/requests",
+      "file": "app/dashboard/teacher/exams/requests/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/tasks",
+      "file": "app/dashboard/teacher/exams/tasks/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/tasks/[examSubjectId]",
+      "file": "app/dashboard/teacher/exams/tasks/[examSubjectId]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "examSubjectId"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/homework",
+      "file": "app/dashboard/teacher/homework/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/homework/[id]",
+      "file": "app/dashboard/teacher/homework/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/leaves",
+      "file": "app/dashboard/teacher/leaves/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/meetings",
+      "file": "app/dashboard/teacher/meetings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/messages",
+      "file": "app/dashboard/teacher/messages/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/messages/[id]",
+      "file": "app/dashboard/teacher/messages/[id]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "id"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/notifications",
+      "file": "app/dashboard/teacher/notifications/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/programs",
+      "file": "app/dashboard/teacher/programs/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/report-cards",
+      "file": "app/dashboard/teacher/report-cards/error.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/report-cards",
+      "file": "app/dashboard/teacher/report-cards/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/report-cards/[studentId]",
+      "file": "app/dashboard/teacher/report-cards/[studentId]/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [
+        "studentId"
+      ],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/settings",
+      "file": "app/dashboard/teacher/settings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/dashboard/teacher/timetable",
+      "file": "app/dashboard/teacher/timetable/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/teacher/transport",
+      "file": "app/dashboard/teacher/transport/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "TEACHER",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/dashboard/users",
+      "file": "app/dashboard/users/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/global-error.tsx",
+      "file": "app/global-error.tsx",
+      "type": "boundary",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/login",
+      "file": "app/login/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/login/admin",
+      "file": "app/login/admin/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/login/parent",
+      "file": "app/login/parent/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/login/teacher",
+      "file": "app/login/teacher/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "file": "app/manifest.ts",
+      "type": "static",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/notifications",
+      "file": "app/notifications/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/offline.html",
+      "file": "public/offline.html",
+      "type": "static",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/OneSignalSDKWorker.js",
+      "file": "public/OneSignalSDKWorker.js",
+      "type": "worker",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/parent/bus",
+      "file": "app/parent/bus/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "PARENT",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/robots.txt",
+      "file": "app/robots.ts",
+      "type": "static",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/settings",
+      "file": "app/settings/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": true
+    },
+    {
+      "path": "/sitemap.xml",
+      "file": "app/sitemap.ts",
+      "type": "static",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/staff/my-bus",
+      "file": "app/staff/my-bus/page.tsx",
+      "type": "page",
+      "methods": [],
+      "dynamicParams": [],
+      "authRequired": true,
+      "rolesAllowed": [
+        "STAFF",
+        "NON_TEACHING_STAFF",
+        "ADMIN"
+      ],
+      "discoveredBy": [
+        "source",
+        "nav"
+      ],
+      "isOrphan": false
+    },
+    {
+      "path": "/sw.js",
+      "file": "public/sw.js",
+      "type": "worker",
+      "methods": [
+        "GET"
+      ],
+      "dynamicParams": [],
+      "authRequired": false,
+      "rolesAllowed": [
+        "PUBLIC",
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+        "STAFF"
+      ],
+      "discoveredBy": [
+        "source"
+      ],
+      "isOrphan": false
+    }
+  ]
+}

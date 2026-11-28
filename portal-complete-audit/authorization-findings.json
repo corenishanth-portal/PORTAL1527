@@ -1,0 +1,116 @@
+[
+  {
+    "role": "PUBLIC",
+    "target": "/dashboard/admin",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/login?callbackUrl=%2Fdashboard%2Fadmin",
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "/dashboard/teacher",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/login?callbackUrl=%2Fdashboard%2Fteacher",
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "/dashboard/parent",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/login?callbackUrl=%2Fdashboard%2Fparent",
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "/staff/my-bus",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/login?callbackUrl=%2Fstaff%2Fmy-bus",
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "/settings",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/login?callbackUrl=%2Fsettings",
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "/notifications",
+    "type": "page",
+    "expected": "401/403 or redirect to /login",
+    "actualStatus": 200,
+    "finalUrl": "http://127.0.0.1:3000/notifications",
+    "passed": false,
+    "severity": "CRITICAL"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "GET /api/stats/summary",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "GET /api/notifications/unread-count",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "GET /api/users",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "GET /api/buses",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "POST /api/push/register",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  },
+  {
+    "role": "PUBLIC",
+    "target": "GET /api/cron/cleanup-attachments",
+    "type": "api",
+    "expected": "401 or 403",
+    "actualStatus": 401,
+    "passed": true,
+    "severity": "INFO"
+  }
+]

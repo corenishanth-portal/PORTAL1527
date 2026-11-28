@@ -1,0 +1,118 @@
+{
+  "startedAt": "2026-11-27T04:29:12.169Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "entries": [
+    {
+      "role": "PUBLIC",
+      "route": "/",
+      "viewport": "desktop",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/",
+      "viewport": "mobile",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login",
+      "viewport": "desktop",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login",
+      "viewport": "mobile",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/admin",
+      "viewport": "desktop",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/admin",
+      "viewport": "mobile",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/parent",
+      "viewport": "desktop",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/parent",
+      "viewport": "mobile",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/teacher",
+      "viewport": "desktop",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/login/teacher",
+      "viewport": "mobile",
+      "status": "FAILED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/manifest.webmanifest",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/offline.html",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/OneSignalSDKWorker.js",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/robots.txt",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/sitemap.xml",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    },
+    {
+      "role": "PUBLIC",
+      "route": "/sw.js",
+      "viewport": "desktop",
+      "status": "PASSED",
+      "httpStatus": 200
+    }
+  ]
+}

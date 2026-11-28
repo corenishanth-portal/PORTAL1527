@@ -1,0 +1,274 @@
+[
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "desktop",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "mobile",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "desktop",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "mobile",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "desktop",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "mobile",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "desktop",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "mobile",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/warmup",
+    "viewport": "desktop",
+    "pathname": "/api/warmup",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "desktop",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/auth/session",
+    "viewport": "desktop",
+    "pathname": "/api/auth/session",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "desktop",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "method": "GET",
+    "resourceType": "script",
+    "failure": "net::ERR_ABORTED"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/warmup",
+    "viewport": "mobile",
+    "pathname": "/api/warmup",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "viewport": "mobile",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/api/auth/session",
+    "viewport": "mobile",
+    "pathname": "/api/auth/session",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+    "viewport": "mobile",
+    "pathname": "/_vercel/speed-insights/script.js",
+    "status": 404,
+    "statusText": "Not Found"
+  }
+]

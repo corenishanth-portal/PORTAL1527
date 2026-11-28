@@ -1,0 +1,178 @@
+[
+  {
+    "role": "PUBLIC",
+    "url": "/",
+    "viewport": "desktop",
+    "loadTimeMs": 2022,
+    "ttfbMs": 9,
+    "fcpMs": 992,
+    "transferSizeBytes": 796882,
+    "requestCount": 38,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/",
+    "viewport": "mobile",
+    "loadTimeMs": 1693,
+    "ttfbMs": 20,
+    "fcpMs": 216,
+    "transferSizeBytes": 10624,
+    "requestCount": 39,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login",
+    "viewport": "desktop",
+    "loadTimeMs": 1787,
+    "ttfbMs": 20,
+    "fcpMs": 308,
+    "transferSizeBytes": 8817,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login",
+    "viewport": "mobile",
+    "loadTimeMs": 1615,
+    "ttfbMs": 16,
+    "fcpMs": 168,
+    "transferSizeBytes": 8818,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/admin",
+    "viewport": "desktop",
+    "loadTimeMs": 1760,
+    "ttfbMs": 38,
+    "fcpMs": 264,
+    "transferSizeBytes": 8819,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/admin",
+    "viewport": "mobile",
+    "loadTimeMs": 3488,
+    "ttfbMs": 2,
+    "fcpMs": 148,
+    "transferSizeBytes": 8820,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/parent",
+    "viewport": "desktop",
+    "loadTimeMs": 1697,
+    "ttfbMs": 68,
+    "fcpMs": 248,
+    "transferSizeBytes": 10625,
+    "requestCount": 38,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/parent",
+    "viewport": "mobile",
+    "loadTimeMs": 1606,
+    "ttfbMs": 3,
+    "fcpMs": 152,
+    "transferSizeBytes": 8818,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/teacher",
+    "viewport": "desktop",
+    "loadTimeMs": 1717,
+    "ttfbMs": 26,
+    "fcpMs": 208,
+    "transferSizeBytes": 10322,
+    "requestCount": 37,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/teacher",
+    "viewport": "mobile",
+    "loadTimeMs": 1659,
+    "ttfbMs": 4,
+    "fcpMs": 180,
+    "transferSizeBytes": 8518,
+    "requestCount": 36,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/manifest.webmanifest",
+    "viewport": "desktop",
+    "loadTimeMs": 1258,
+    "ttfbMs": 5,
+    "fcpMs": 52,
+    "transferSizeBytes": 0,
+    "requestCount": 1,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/offline.html",
+    "viewport": "desktop",
+    "loadTimeMs": 1281,
+    "ttfbMs": 6,
+    "fcpMs": 72,
+    "transferSizeBytes": 0,
+    "requestCount": 2,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/OneSignalSDKWorker.js",
+    "viewport": "desktop",
+    "loadTimeMs": 1246,
+    "ttfbMs": 4,
+    "fcpMs": 36,
+    "transferSizeBytes": 0,
+    "requestCount": 1,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/robots.txt",
+    "viewport": "desktop",
+    "loadTimeMs": 1274,
+    "ttfbMs": 18,
+    "fcpMs": 76,
+    "transferSizeBytes": 0,
+    "requestCount": 1,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/sitemap.xml",
+    "viewport": "desktop",
+    "loadTimeMs": 1302,
+    "ttfbMs": 19,
+    "fcpMs": 84,
+    "transferSizeBytes": 0,
+    "requestCount": 1,
+    "hasHorizontalOverflow": false
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/sw.js",
+    "viewport": "desktop",
+    "loadTimeMs": 1278,
+    "ttfbMs": 8,
+    "fcpMs": 64,
+    "transferSizeBytes": 0,
+    "requestCount": 1,
+    "hasHorizontalOverflow": false
+  }
+]

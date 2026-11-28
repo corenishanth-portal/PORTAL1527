@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-11-27T04:22:38.819Z",
+  "note": "Roles derived from prisma/schema.prisma, backend/auth/authOptions.ts, proxy.ts, and frontend/components/Sidebar.tsx. No credentials are stored in this file.",
+  "roles": [
+    {
+      "role": "PUBLIC",
+      "storage": "Unauthenticated (no session cookie)",
+      "homeRoute": "/login",
+      "envEmailKey": null,
+      "envPasswordKey": null,
+      "hasCredentials": true,
+      "allowedPrefixes": [
+        "/",
+        "/login",
+        "/manifest.webmanifest",
+        "/sitemap.xml",
+        "/robots.txt",
+        "/sw.js",
+        "/OneSignalSDKWorker.js",
+        "/offline.html"
+      ]
+    },
+    {
+      "role": "ADMIN",
+      "storage": "User.role = \"ADMIN\" (NextAuth JWT + UserSession)",
+      "homeRoute": "/dashboard/admin",
+      "envEmailKey": "AUDIT_ADMIN_EMAIL",
+      "envPasswordKey": "AUDIT_ADMIN_PASSWORD",
+      "hasCredentials": false,
+      "allowedPrefixes": [
+        "/dashboard/admin",
+        "/admin",
+        "/settings",
+        "/notifications",
+        "/dashboard/users"
+      ]
+    },
+    {
+      "role": "TEACHER",
+      "storage": "User.role = \"TEACHER\" + Teacher table (single-device UserSession)",
+      "homeRoute": "/dashboard/teacher",
+      "envEmailKey": "AUDIT_TEACHER_EMAIL",
+      "envPasswordKey": "AUDIT_TEACHER_PASSWORD",
+      "hasCredentials": false,
+      "allowedPrefixes": [
+        "/dashboard/teacher",
+        "/settings",
+        "/notifications"
+      ]
+    },
+    {
+      "role": "PARENT",
+      "storage": "User.role = \"PARENT\" + Parent table (single-device UserSession)",
+      "homeRoute": "/dashboard/parent",
+      "envEmailKey": "AUDIT_PARENT_EMAIL",
+      "envPasswordKey": "AUDIT_PARENT_PASSWORD",
+      "hasCredentials": false,
+      "allowedPrefixes": [
+        "/dashboard/parent",
+        "/parent",
+        "/settings",
+        "/notifications"
+      ]
+    },
+    {
+      "role": "STAFF",
+      "storage": "User.role = \"STAFF\" | \"NON_TEACHING_STAFF\" + Staff table",
+      "homeRoute": "/staff/my-bus",
+      "envEmailKey": "AUDIT_STAFF_EMAIL",
+      "envPasswordKey": "AUDIT_STAFF_PASSWORD",
+      "hasCredentials": false,
+      "allowedPrefixes": [
+        "/staff",
+        "/settings",
+        "/notifications"
+      ]
+    }
+  ]
+}

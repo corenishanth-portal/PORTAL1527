@@ -1,0 +1,956 @@
+[
+  {
+    "role": "PUBLIC",
+    "url": "/",
+    "finalUrl": "http://127.0.0.1:3000/",
+    "viewport": "desktop",
+    "status": 200,
+    "loadTimeMs": 2022,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 13
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 9,
+      "fcpMs": 992,
+      "transferSizeBytes": 796882,
+      "requestCount": 38
+    },
+    "screenshotPath": "screenshots/PUBLIC_root_desktop.png",
+    "tracePath": "traces/PUBLIC_root_desktop.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/",
+    "finalUrl": "http://127.0.0.1:3000/",
+    "viewport": "mobile",
+    "status": 200,
+    "loadTimeMs": 1693,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 14
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 20,
+      "fcpMs": 216,
+      "transferSizeBytes": 10624,
+      "requestCount": 39
+    },
+    "screenshotPath": "screenshots/PUBLIC_root_mobile.png",
+    "tracePath": "traces/PUBLIC_root_mobile.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login",
+    "finalUrl": "http://127.0.0.1:3000/login",
+    "viewport": "desktop",
+    "status": 200,
+    "loadTimeMs": 1787,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 14
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 20,
+      "fcpMs": 308,
+      "transferSizeBytes": 8817,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_desktop.png",
+    "tracePath": "traces/PUBLIC_login_desktop.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login",
+    "finalUrl": "http://127.0.0.1:3000/login",
+    "viewport": "mobile",
+    "status": 200,
+    "loadTimeMs": 1615,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 14
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 16,
+      "fcpMs": 168,
+      "transferSizeBytes": 8818,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_mobile.png",
+    "tracePath": "traces/PUBLIC_login_mobile.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/admin",
+    "finalUrl": "http://127.0.0.1:3000/login/admin",
+    "viewport": "desktop",
+    "status": 200,
+    "loadTimeMs": 1760,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/admin",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 13
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 38,
+      "fcpMs": 264,
+      "transferSizeBytes": 8819,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_admin_desktop.png",
+    "tracePath": "traces/PUBLIC_login_admin_desktop.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/admin",
+    "finalUrl": "http://127.0.0.1:3000/login/admin",
+    "viewport": "mobile",
+    "status": 200,
+    "loadTimeMs": 3488,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/admin",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 13
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 2,
+      "fcpMs": 148,
+      "transferSizeBytes": 8820,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_admin_mobile.png",
+    "tracePath": "traces/PUBLIC_login_admin_mobile.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/parent",
+    "finalUrl": "http://127.0.0.1:3000/login/parent",
+    "viewport": "desktop",
+    "status": 200,
+    "loadTimeMs": 1697,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/parent",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 14
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 68,
+      "fcpMs": 248,
+      "transferSizeBytes": 10625,
+      "requestCount": 38
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_parent_desktop.png",
+    "tracePath": "traces/PUBLIC_login_parent_desktop.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/parent",
+    "finalUrl": "http://127.0.0.1:3000/login/parent",
+    "viewport": "mobile",
+    "status": 200,
+    "loadTimeMs": 1606,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/parent",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 13
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 3,
+      "fcpMs": 152,
+      "transferSizeBytes": 8818,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_parent_mobile.png",
+    "tracePath": "traces/PUBLIC_login_parent_mobile.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/teacher",
+    "finalUrl": "http://127.0.0.1:3000/login/teacher",
+    "viewport": "desktop",
+    "status": 200,
+    "loadTimeMs": 1717,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/warmup",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/auth/session",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/teacher",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/warmup",
+        "pathname": "/api/warmup",
+        "status": 429,
+        "statusText": "Too Many Requests"
+      },
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/api/auth/session",
+        "pathname": "/api/auth/session",
+        "status": 429,
+        "statusText": "Too Many Requests"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 14
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 26,
+      "fcpMs": 208,
+      "transferSizeBytes": 10322,
+      "requestCount": 37
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_teacher_desktop.png",
+    "tracePath": "traces/PUBLIC_login_teacher_desktop.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  },
+  {
+    "role": "PUBLIC",
+    "url": "/login/teacher",
+    "finalUrl": "http://127.0.0.1:3000/login/teacher",
+    "viewport": "mobile",
+    "status": 200,
+    "loadTimeMs": 1659,
+    "navError": null,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/warmup",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+        "location": {
+          "url": "http://127.0.0.1:3000/api/auth/session",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "location": {
+          "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      },
+      {
+        "text": "Refused to execute script from 'http://127.0.0.1:3000/_vercel/speed-insights/script.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+        "location": {
+          "url": "http://127.0.0.1:3000/login/teacher",
+          "line": 0,
+          "column": 0,
+          "lineNumber": 0,
+          "columnNumber": 0
+        }
+      }
+    ],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "cspViolations": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "method": "GET",
+        "resourceType": "script",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "httpErrors": [
+      {
+        "url": "http://127.0.0.1:3000/api/warmup",
+        "pathname": "/api/warmup",
+        "status": 429,
+        "statusText": "Too Many Requests"
+      },
+      {
+        "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+        "pathname": "/api/notifications/unread-count",
+        "status": 401,
+        "statusText": "Unauthorized"
+      },
+      {
+        "url": "http://127.0.0.1:3000/api/auth/session",
+        "pathname": "/api/auth/session",
+        "status": 429,
+        "statusText": "Too Many Requests"
+      },
+      {
+        "url": "http://127.0.0.1:3000/_vercel/speed-insights/script.js",
+        "pathname": "/_vercel/speed-insights/script.js",
+        "status": 404,
+        "statusText": "Not Found"
+      }
+    ],
+    "slowRequests": [],
+    "largePayloads": [],
+    "pollingFloods": [
+      {
+        "endpoint": "/login",
+        "count": 13
+      }
+    ],
+    "domMetrics": {
+      "hasHorizontalOverflow": false,
+      "brokenImages": 0,
+      "missingAltImages": 0,
+      "hasErrorBoundary": false,
+      "swRegistrations": 1,
+      "ttfbMs": 4,
+      "fcpMs": 180,
+      "transferSizeBytes": 8518,
+      "requestCount": 36
+    },
+    "screenshotPath": "screenshots/PUBLIC_login_teacher_mobile.png",
+    "tracePath": "traces/PUBLIC_login_teacher_mobile.zip",
+    "passed": false,
+    "stability": "CONSISTENT"
+  }
+]

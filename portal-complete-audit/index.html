@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PORTAL_1527 Complete Audit Report</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; }
+  h1, h2 { margin-top: 24px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+  .card .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+  .card .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border-radius: 8px; overflow: hidden; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #334155; text-align: left; font-size: 13px; }
+  th { background: #0f172a; color: #94a3b8; }
+  input { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; width: 320px; max-width: 100%; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .CRITICAL { background: #7f1d1d; color: #fecaca; }
+  .PASS, .INFO { background: #14532d; color: #bbf7d0; }
+  .FAIL, .HIGH { background: #7c2d12; color: #fed7aa; }
+</style>
+</head>
+<body>
+  <h1>PORTAL_1527 — Complete Read-Only Audit Report</h1>
+  <p>Base URL: <code>http://127.0.0.1:3000</code> | Generated: 2026-11-27T04:30:30.974Z</p>
+  <input id="filter" placeholder="Filter tables by route, role, or status..." oninput="filterTables(this.value)" />
+  <div class="cards">
+    <div class="card"><div class="label">Discovered Routes</div><div class="val">212</div></div>
+    <div class="card"><div class="label">Tested Runs</div><div class="val">16</div></div>
+    <div class="card"><div class="label">Console / CSP Errors</div><div class="val">34</div></div>
+    <div class="card"><div class="label">Network 4xx/5xx</div><div class="val">34</div></div>
+    <div class="card"><div class="label">Failed Pages</div><div class="val">10</div></div>
+  </div>
+  <h2>Coverage Matrix</h2>
+  <table>
+    <thead><tr><th>User Role</th><th>Total Pages</th><th>Tested</th><th>Passed</th><th>Failed</th><th>Not Tested</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>PUBLIC</td><td>11</td><td>11</td><td>6</td><td>5</td><td>0</td><td>-</td></tr><tr><td>ADMIN</td><td>106</td><td>0</td><td>0</td><td>0</td><td>106</td><td>Missing test credentials (AUDIT_ADMIN_EMAIL / AUDIT_ADMIN_PASSWORD)</td></tr><tr><td>TEACHER</td><td>34</td><td>0</td><td>0</td><td>0</td><td>34</td><td>Missing test credentials (AUDIT_TEACHER_EMAIL / AUDIT_TEACHER_PASSWORD)</td></tr><tr><td>PARENT</td><td>32</td><td>0</td><td>0</td><td>0</td><td>32</td><td>Missing test credentials (AUDIT_PARENT_EMAIL / AUDIT_PARENT_PASSWORD)</td></tr><tr><td>STAFF</td><td>10</td><td>0</td><td>0</td><td>0</td><td>10</td><td>Missing test credentials (AUDIT_STAFF_EMAIL / AUDIT_STAFF_PASSWORD)</td></tr>
+    </tbody>
+  </table>
+  <h2>Authorization Checks</h2>
+  <table>
+    <thead><tr><th>Role</th><th>Target</th><th>Type</th><th>Expected</th><th>Actual</th><th>Severity</th></tr></thead>
+    <tbody>
+      <tr><td>PUBLIC</td><td><code>/dashboard/admin</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>/dashboard/teacher</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>/dashboard/parent</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>/staff/my-bus</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>/settings</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>/notifications</code></td><td>page</td><td>401/403 or redirect to /login</td><td>200</td><td><span class="badge CRITICAL">CRITICAL</span></td></tr><tr><td>PUBLIC</td><td><code>GET /api/stats/summary</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>GET /api/notifications/unread-count</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>GET /api/users</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>GET /api/buses</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>POST /api/push/register</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr><tr><td>PUBLIC</td><td><code>GET /api/cron/cleanup-attachments</code></td><td>api</td><td>401 or 403</td><td>401</td><td><span class="badge INFO">INFO</span></td></tr>
+    </tbody>
+  </table>
+  <h2>Page Audit Results</h2>
+  <table>
+    <thead><tr><th>Role</th><th>Route</th><th>Viewport</th><th>HTTP</th><th>Load (ms)</th><th>Overflow</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>PUBLIC</td><td><code>/</code></td><td>desktop</td><td>200</td><td>2022</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/</code></td><td>mobile</td><td>200</td><td>1693</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login</code></td><td>desktop</td><td>200</td><td>1787</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login</code></td><td>mobile</td><td>200</td><td>1615</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/admin</code></td><td>desktop</td><td>200</td><td>1760</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/admin</code></td><td>mobile</td><td>200</td><td>3488</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/parent</code></td><td>desktop</td><td>200</td><td>1697</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/parent</code></td><td>mobile</td><td>200</td><td>1606</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/teacher</code></td><td>desktop</td><td>200</td><td>1717</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/login/teacher</code></td><td>mobile</td><td>200</td><td>1659</td><td>false</td><td><span class="badge FAIL">FAIL</span></td></tr><tr><td>PUBLIC</td><td><code>/manifest.webmanifest</code></td><td>desktop</td><td>200</td><td>1258</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr><tr><td>PUBLIC</td><td><code>/offline.html</code></td><td>desktop</td><td>200</td><td>1281</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr><tr><td>PUBLIC</td><td><code>/OneSignalSDKWorker.js</code></td><td>desktop</td><td>200</td><td>1246</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr><tr><td>PUBLIC</td><td><code>/robots.txt</code></td><td>desktop</td><td>200</td><td>1274</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr><tr><td>PUBLIC</td><td><code>/sitemap.xml</code></td><td>desktop</td><td>200</td><td>1302</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr><tr><td>PUBLIC</td><td><code>/sw.js</code></td><td>desktop</td><td>200</td><td>1278</td><td>false</td><td><span class="badge PASS">PASS</span></td></tr>
+    </tbody>
+  </table>
+  <h2>Missing Test Credentials</h2>
+  <pre>[
+  {
+    "role": "ADMIN",
+    "expectedEnvVars": [
+      "AUDIT_ADMIN_EMAIL",
+      "AUDIT_ADMIN_PASSWORD"
+    ],
+    "untestedPagesCount": 106
+  },
+  {
+    "role": "TEACHER",
+    "expectedEnvVars": [
+      "AUDIT_TEACHER_EMAIL",
+      "AUDIT_TEACHER_PASSWORD"
+    ],
+    "untestedPagesCount": 34
+  },
+  {
+    "role": "PARENT",
+    "expectedEnvVars": [
+      "AUDIT_PARENT_EMAIL",
+      "AUDIT_PARENT_PASSWORD"
+    ],
+    "untestedPagesCount": 32
+  },
+  {
+    "role": "STAFF",
+    "expectedEnvVars": [
+      "AUDIT_STAFF_EMAIL",
+      "AUDIT_STAFF_PASSWORD"
+    ],
+    "untestedPagesCount": 10
+  }
+]</pre>
+  <h2>Destructive Actions Not Executed (67 detected)</h2>
+  <pre>[
+  {
+    "file": "frontend/app/dashboard/admin/announcements/AnnouncementsClient.tsx",
+    "line": 333,
+    "snippet": "onClick={() => handleDelete(announcement.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/batches/BatchManagementClient.tsx",
+    "line": 1473,
+    "snippet": "onClick={handleConfirmDeleteBatch}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/calendar/CalendarClient.tsx",
+    "line": 273,
+    "snippet": "onClick={() => handleDelete(event.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/classes/ClassListClient.tsx",
+    "line": 739,
+    "snippet": "onClick={() => handleDeleteSection(s.id, className, s.section)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/classes/ClassListClient.tsx",
+    "line": 840,
+    "snippet": "onClick={() => handleDeleteClassGroup(className)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/complaints/ComplaintsClient.tsx",
+    "line": 593,
+    "snippet": "onClick={() => handleDelete(item.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/create-roles/BulkUpload.tsx",
+    "line": 2209,
+    "snippet": "onClick={() => handleDeleteSingleHistory(h.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/discipline/DisciplineClient.tsx",
+    "line": 189,
+    "snippet": "onClick={() => handleDelete(record.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/meetings/MeetingsClient.tsx",
+    "line": 1043,
+    "snippet": "onClick={() => handleDeleteMeeting(meeting.id, meeting.agenda)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/messages/AdminMessagesClient.tsx",
+    "line": 316,
+    "snippet": "onClick={() => setIsBroadcastOpen(true)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/notifications/NotificationsClient.tsx",
+    "line": 756,
+    "snippet": "onClick={() => handleDelete(notif.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/programs/ProgramsClient.tsx",
+    "line": 176,
+    "snippet": "onClick={() => onDelete(prog.id, prog.title)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/students/StudentEditDrawer.tsx",
+    "line": 1208,
+    "snippet": "onClick={handleDeleteStudent}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/students/StudentListClient.tsx",
+    "line": 816,
+    "snippet": "onClick={() => handleDeleteStudent(student)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/students/StudentListClient.tsx",
+    "line": 1026,
+    "snippet": "onClick={() => handleDeleteStudent(student)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/subjects/SubjectListClient.tsx",
+    "line": 605,
+    "snippet": "onClick={() => handleDeleteSubjectGroup(subjectName)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/teachers/TeacherEditDrawer.tsx",
+    "line": 1050,
+    "snippet": "onClick={handleDelete}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/timetable/TimetableClient.tsx",
+    "line": 1264,
+    "snippet": "onClick={() => deleteSlot(slot.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/timetable/TimetableClient.tsx",
+    "line": 1518,
+    "snippet": "onClick={() => deleteSlot(slot.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/admin/timetable/TimetableScanModal.tsx",
+    "line": 1050,
+    "snippet": "onClick={() => handleDeleteSlot(slot.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/error.tsx",
+    "line": 117,
+    "snippet": "onClick={() => reset()}"
+  },
+  {
+    "file": "frontend/app/dashboard/parent/complaints/ParentComplaintsClient.tsx",
+    "line": 780,
+    "snippet": "onClick={() => handleDeleteComplaint(item.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/parent/notifications/ParentNotificationsClient.tsx",
+    "line": 290,
+    "snippet": "onClick={() => handleDeleteOne(notification.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/announcements/TeacherAnnouncementsClient.tsx",
+    "line": 174,
+    "snippet": "onClick={() => handleDelete(announcement.id)}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+    "line": 861,
+    "snippet": "onClick={() => setItemToDelete(item)}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+    "line": 1298,
+    "snippet": "onClick={removeAttachedFile}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+    "line": 1626,
+    "snippet": "onClick={() => setItemToDelete(item)}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+    "line": 1734,
+    "snippet": "onClick={() => setItemToDelete(null)}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+    "line": 1751,
+    "snippet": "onClick={confirmDelete}"
+  },
+  {
+    "file": "frontend/app/dashboard/teacher/assignments/[id]/HomeworkConsoleClient.tsx",
+    "line": 185,
+    "snippet": "onClick={() => setShowDeleteModal(true)}"
+  }
+]</pre>
+  <script>
+    function filterTables(q) {
+      const term = q.toLowerCase();
+      document.querySelectorAll('tbody tr').forEach(tr => {
+        tr.style.display = tr.innerText.toLowerCase().includes(term) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

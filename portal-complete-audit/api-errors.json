@@ -1,0 +1,114 @@
+[
+  {
+    "role": "PUBLIC",
+    "page": "/",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/admin",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/admin",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/parent",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/parent",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/warmup",
+    "pathname": "/api/warmup",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/auth/session",
+    "pathname": "/api/auth/session",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/warmup",
+    "pathname": "/api/warmup",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/notifications/unread-count",
+    "pathname": "/api/notifications/unread-count",
+    "status": 401,
+    "statusText": "Unauthorized"
+  },
+  {
+    "role": "PUBLIC",
+    "page": "/login/teacher",
+    "url": "http://127.0.0.1:3000/api/auth/session",
+    "pathname": "/api/auth/session",
+    "status": 429,
+    "statusText": "Too Many Requests"
+  }
+]

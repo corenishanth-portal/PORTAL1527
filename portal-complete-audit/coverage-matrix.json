@@ -1,0 +1,422 @@
+{
+  "generatedAt": "2026-11-27T04:30:30.973Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "rows": [
+    {
+      "role": "PUBLIC",
+      "totalPages": 11,
+      "tested": 11,
+      "passed": 6,
+      "failed": 5,
+      "notTested": 0,
+      "reason": null
+    },
+    {
+      "role": "ADMIN",
+      "totalPages": 106,
+      "tested": 0,
+      "passed": 0,
+      "failed": 0,
+      "notTested": 106,
+      "reason": "Missing test credentials (AUDIT_ADMIN_EMAIL / AUDIT_ADMIN_PASSWORD)"
+    },
+    {
+      "role": "TEACHER",
+      "totalPages": 34,
+      "tested": 0,
+      "passed": 0,
+      "failed": 0,
+      "notTested": 34,
+      "reason": "Missing test credentials (AUDIT_TEACHER_EMAIL / AUDIT_TEACHER_PASSWORD)"
+    },
+    {
+      "role": "PARENT",
+      "totalPages": 32,
+      "tested": 0,
+      "passed": 0,
+      "failed": 0,
+      "notTested": 32,
+      "reason": "Missing test credentials (AUDIT_PARENT_EMAIL / AUDIT_PARENT_PASSWORD)"
+    },
+    {
+      "role": "STAFF",
+      "totalPages": 10,
+      "tested": 0,
+      "passed": 0,
+      "failed": 0,
+      "notTested": 10,
+      "reason": "Missing test credentials (AUDIT_STAFF_EMAIL / AUDIT_STAFF_PASSWORD)"
+    }
+  ],
+  "missingCredentials": [
+    {
+      "role": "ADMIN",
+      "expectedEnvVars": [
+        "AUDIT_ADMIN_EMAIL",
+        "AUDIT_ADMIN_PASSWORD"
+      ],
+      "untestedPagesCount": 106
+    },
+    {
+      "role": "TEACHER",
+      "expectedEnvVars": [
+        "AUDIT_TEACHER_EMAIL",
+        "AUDIT_TEACHER_PASSWORD"
+      ],
+      "untestedPagesCount": 34
+    },
+    {
+      "role": "PARENT",
+      "expectedEnvVars": [
+        "AUDIT_PARENT_EMAIL",
+        "AUDIT_PARENT_PASSWORD"
+      ],
+      "untestedPagesCount": 32
+    },
+    {
+      "role": "STAFF",
+      "expectedEnvVars": [
+        "AUDIT_STAFF_EMAIL",
+        "AUDIT_STAFF_PASSWORD"
+      ],
+      "untestedPagesCount": 10
+    }
+  ],
+  "destructiveActionsNotExecuted": [
+    {
+      "file": "frontend/app/dashboard/admin/announcements/AnnouncementsClient.tsx",
+      "line": 333,
+      "snippet": "onClick={() => handleDelete(announcement.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/batches/BatchManagementClient.tsx",
+      "line": 1473,
+      "snippet": "onClick={handleConfirmDeleteBatch}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/calendar/CalendarClient.tsx",
+      "line": 273,
+      "snippet": "onClick={() => handleDelete(event.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/classes/ClassListClient.tsx",
+      "line": 739,
+      "snippet": "onClick={() => handleDeleteSection(s.id, className, s.section)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/classes/ClassListClient.tsx",
+      "line": 840,
+      "snippet": "onClick={() => handleDeleteClassGroup(className)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/complaints/ComplaintsClient.tsx",
+      "line": 593,
+      "snippet": "onClick={() => handleDelete(item.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/create-roles/BulkUpload.tsx",
+      "line": 2209,
+      "snippet": "onClick={() => handleDeleteSingleHistory(h.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/discipline/DisciplineClient.tsx",
+      "line": 189,
+      "snippet": "onClick={() => handleDelete(record.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/meetings/MeetingsClient.tsx",
+      "line": 1043,
+      "snippet": "onClick={() => handleDeleteMeeting(meeting.id, meeting.agenda)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/messages/AdminMessagesClient.tsx",
+      "line": 316,
+      "snippet": "onClick={() => setIsBroadcastOpen(true)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/notifications/NotificationsClient.tsx",
+      "line": 756,
+      "snippet": "onClick={() => handleDelete(notif.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/programs/ProgramsClient.tsx",
+      "line": 176,
+      "snippet": "onClick={() => onDelete(prog.id, prog.title)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/students/StudentEditDrawer.tsx",
+      "line": 1208,
+      "snippet": "onClick={handleDeleteStudent}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/students/StudentListClient.tsx",
+      "line": 816,
+      "snippet": "onClick={() => handleDeleteStudent(student)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/students/StudentListClient.tsx",
+      "line": 1026,
+      "snippet": "onClick={() => handleDeleteStudent(student)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/subjects/SubjectListClient.tsx",
+      "line": 605,
+      "snippet": "onClick={() => handleDeleteSubjectGroup(subjectName)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/teachers/TeacherEditDrawer.tsx",
+      "line": 1050,
+      "snippet": "onClick={handleDelete}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/timetable/TimetableClient.tsx",
+      "line": 1264,
+      "snippet": "onClick={() => deleteSlot(slot.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/timetable/TimetableClient.tsx",
+      "line": 1518,
+      "snippet": "onClick={() => deleteSlot(slot.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/admin/timetable/TimetableScanModal.tsx",
+      "line": 1050,
+      "snippet": "onClick={() => handleDeleteSlot(slot.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/error.tsx",
+      "line": 117,
+      "snippet": "onClick={() => reset()}"
+    },
+    {
+      "file": "frontend/app/dashboard/parent/complaints/ParentComplaintsClient.tsx",
+      "line": 780,
+      "snippet": "onClick={() => handleDeleteComplaint(item.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/parent/notifications/ParentNotificationsClient.tsx",
+      "line": 290,
+      "snippet": "onClick={() => handleDeleteOne(notification.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/announcements/TeacherAnnouncementsClient.tsx",
+      "line": 174,
+      "snippet": "onClick={() => handleDelete(announcement.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+      "line": 861,
+      "snippet": "onClick={() => setItemToDelete(item)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+      "line": 1298,
+      "snippet": "onClick={removeAttachedFile}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+      "line": 1626,
+      "snippet": "onClick={() => setItemToDelete(item)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+      "line": 1734,
+      "snippet": "onClick={() => setItemToDelete(null)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/HomeworkClientPage.tsx",
+      "line": 1751,
+      "snippet": "onClick={confirmDelete}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/[id]/HomeworkConsoleClient.tsx",
+      "line": 185,
+      "snippet": "onClick={() => setShowDeleteModal(true)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/[id]/HomeworkConsoleClient.tsx",
+      "line": 543,
+      "snippet": "onClick={() => handleDeleteComment(comment.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/[id]/HomeworkConsoleClient.tsx",
+      "line": 699,
+      "snippet": "onClick={() => setShowDeleteModal(false)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/assignments/[id]/HomeworkConsoleClient.tsx",
+      "line": 716,
+      "snippet": "onClick={handleManualDeleteHomework}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/calendar/TeacherCalendarClient.tsx",
+      "line": 273,
+      "snippet": "onClick={() => handleDelete(event.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/complaints/TeacherComplaintsClient.tsx",
+      "line": 178,
+      "snippet": "onClick={() => handleDelete(complaint.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/exams/CreateExamForm.tsx",
+      "line": 422,
+      "snippet": "onClick={() => setExamName(`${preset} - ${selectedSubjectName}`)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/exams/CreateExamForm.tsx",
+      "line": 551,
+      "snippet": "onClick={handleReset}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/notifications/TeacherNotificationsClient.tsx",
+      "line": 290,
+      "snippet": "onClick={() => handleDeleteOne(notification.id)}"
+    },
+    {
+      "file": "frontend/app/dashboard/teacher/report-cards/error.tsx",
+      "line": 54,
+      "snippet": "onClick={() => reset()}"
+    },
+    {
+      "file": "frontend/app/error.tsx",
+      "line": 80,
+      "snippet": "onClick={() => reset()}"
+    },
+    {
+      "file": "frontend/app/global-error.tsx",
+      "line": 74,
+      "snippet": "onClick={() => reset()}"
+    },
+    {
+      "file": "frontend/app/notifications/NotificationsCenterClient.tsx",
+      "line": 320,
+      "snippet": "if (!window.confirm(\"Are you sure you want to clear all notifications? This cannot be undone.\")) return;"
+    },
+    {
+      "file": "frontend/app/notifications/NotificationsCenterClient.tsx",
+      "line": 456,
+      "snippet": "onClick={handleDeleteAll}"
+    },
+    {
+      "file": "frontend/app/notifications/NotificationsCenterClient.tsx",
+      "line": 668,
+      "snippet": "onClick={(e) => handleDeleteOne(notif.id, e)}"
+    },
+    {
+      "file": "frontend/components/calendar/ProfessionalSchoolCalendar.tsx",
+      "line": 811,
+      "snippet": "onClick={handleResetDayDefault}"
+    },
+    {
+      "file": "frontend/components/calendar/ProfessionalSchoolCalendar.tsx",
+      "line": 1001,
+      "snippet": "onClick={() => handleDeleteEvent(ev.id)}"
+    },
+    {
+      "file": "frontend/components/chat/BroadcastModal.tsx",
+      "line": 562,
+      "snippet": "onClick={removeFile}"
+    },
+    {
+      "file": "frontend/components/chat/ChatComposer.tsx",
+      "line": 693,
+      "snippet": "onClick={() => removeAttachment(att.id)}"
+    },
+    {
+      "file": "frontend/components/chat/ChatMessageItem.tsx",
+      "line": 419,
+      "snippet": "onClick={() => handleDeleteClick(\"for_everyone\")}"
+    },
+    {
+      "file": "frontend/components/chat/ChatMessageItem.tsx",
+      "line": 436,
+      "snippet": "onClick={() => handleDeleteClick(\"for_me\")}"
+    },
+    {
+      "file": "frontend/components/chat/ChatMessageItem.tsx",
+      "line": 452,
+      "snippet": "onClick={() => setShowDeleteModal(false)}"
+    },
+    {
+      "file": "frontend/components/homework/WorkConversationModal.tsx",
+      "line": 307,
+      "snippet": "onClick={() => handleDeleteComment(comment.id)}"
+    },
+    {
+      "file": "frontend/components/MessageItem.tsx",
+      "line": 122,
+      "snippet": "<button onClick={handleDelete} style={{ background: \"transparent\", border: \"none\", color: \"inherit\", cursor: \"pointer\", padding: 0 }}>"
+    },
+    {
+      "file": "frontend/components/notifications/PushNotificationManager.tsx",
+      "line": 631,
+      "snippet": "onClick={() => handleRemoveDevice(sub.id)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/ReportCardDocumentStudio.tsx",
+      "line": 2000,
+      "snippet": "onClick={e => handleRemoveFile(item.id, e)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/ReportCardDocumentStudio.tsx",
+      "line": 2504,
+      "snippet": "onClick={() => handleDeleteSubject(sub.id)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/ReportCardDocumentStudio.tsx",
+      "line": 2545,
+      "snippet": "onClick={() => handleDeleteSubject(sub.id)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/ReportCardDocumentStudio.tsx",
+      "line": 3343,
+      "snippet": "onClick={handleExecuteRescanAndRemove}"
+    },
+    {
+      "file": "frontend/components/ReportCards/TeacherReportCardsClient.tsx",
+      "line": 906,
+      "snippet": "onClick={() => setExamName(preset)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/TeacherReportCardsClient.tsx",
+      "line": 1489,
+      "snippet": "onClick={() => handleDeleteExamGroup(grp)}"
+    },
+    {
+      "file": "frontend/components/ReportCards/TeacherReportCardsClient.tsx",
+      "line": 1664,
+      "snippet": "onClick={() => handleDeleteHistoryItem(st.id, st.studentName)}"
+    },
+    {
+      "file": "frontend/components/transport/AdminBusManagement.tsx",
+      "line": 1470,
+      "snippet": "onClick={() => handleDeleteBus(bus)}"
+    },
+    {
+      "file": "frontend/components/transport/AdminBusManagement.tsx",
+      "line": 2300,
+      "snippet": "onClick={() => handleRemoveStudentFromRoster(student.id, `${student.firstName} ${student.lastName}`)}"
+    },
+    {
+      "file": "frontend/components/ui/form/MultiSelect.tsx",
+      "line": 468,
+      "snippet": "onClick={(e) => handleRemoveChip(opt.value, e)}"
+    },
+    {
+      "file": "frontend/components/ui/ResultsContainer.tsx",
+      "line": 180,
+      "snippet": "onClick={onReset}"
+    },
+    {
+      "file": "app/dashboard/teacher/report-cards/error.tsx",
+      "line": 54,
+      "snippet": "onClick={() => reset()}"
+    },
+    {
+      "file": "app/global-error.tsx",
+      "line": 81,
+      "snippet": "onClick={() => reset()}"
+    }
+  ]
+}

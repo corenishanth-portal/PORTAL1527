@@ -53,8 +53,12 @@ model User {
   sessions         UserSession[]
   reportCardExtractions ReportCardExtraction[]
   uploadedAttachments   Attachment[]           @relation("UploaderAttachments")
-  specialClassStaff     SpecialClassStaff[]
-  tourEventStaff        TourEventStaff[]
+  specialClassStaff          SpecialClassStaff[]
+  tourEventStaff             TourEventStaff[]
+  markedSessionAttendances   SessionAttendance[]      @relation("MarkedSessionAttendances")
+  sessionAttendanceAudits    SessionAttendanceAudit[] @relation("SessionAttendanceAuditActor")
+  sessionMessages            SessionMessage[]         @relation("SessionMessageSender")
+  sessionMessageReads        SessionMessageRead[]
 
   @@index([role, status])
   @@index([googleEmail])
@@ -142,6 +146,7 @@ model Student {
   birthdayNotes  BirthdayNote[]
   specialClassEnrollments SpecialClassEnrollment[]
   tourEventParticipants   TourEventParticipant[]
+  sessionAttendances      SessionAttendance[]
 
   @@index([classId])
   @@index([classId, isActive])
@@ -1669,6 +1674,8 @@ model SpecialClass {
   description      String?
   teacherName      String?
   schedule         String?
+  startAt          DateTime?
+  endAt            DateTime?
   isActive         Boolean                  @default(true)
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
@@ -1676,6 +1683,7 @@ model SpecialClass {
   staffAssignments SpecialClassStaff[]
 
   @@index([isActive, createdAt])
+  @@index([isActive, startAt, endAt])
 }
 
 model SpecialClassStaff {
@@ -1713,6 +1721,8 @@ model TourEvent {
   type             String                 @default("TOUR") // TOUR | EVENT
   location         String?
   eventDate        DateTime?
+  startAt          DateTime?
+  endAt            DateTime?
   description      String?
   isActive         Boolean                @default(true)
   createdAt        DateTime               @default(now())
@@ -1721,6 +1731,7 @@ model TourEvent {
   staffAssignments TourEventStaff[]
 
   @@index([isActive, eventDate])
+  @@index([isActive, startAt, endAt])
 }
 
 model TourEventStaff {
@@ -1750,4 +1761,82 @@ model TourEventParticipant {
   @@unique([tourEventId, studentId])
   @@index([tourEventId])
   @@index([studentId])
+}
+
+model SchoolTiming {
+  id          String   @id @default(cuid())
+  startTime   String   @default("09:00") // HH:mm in Asia/Kolkata
+  endTime     String   @default("15:30") // HH:mm in Asia/Kolkata
+  schoolDays  String[] @default(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"])
+  holidays    String[] @default([]) // YYYY-MM-DD in Asia/Kolkata
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SessionAttendance {
+  id               String                   @id @default(cuid())
+  sessionType      String                   // SPECIAL_CLASS | TOUR_EVENT
+  sessionId        String
+  studentId        String
+  student          Student                  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date             DateTime                 @db.Date
+  status           String                   // PRESENT | ABSENT | LATE | EXCUSED
+  remarks          String?
+  minutesCounted   Int                      @default(0)
+  markedById       String
+  markedBy         User                     @relation("MarkedSessionAttendances", fields: [markedById], references: [id])
+  markedAt         DateTime                 @default(now())
+  absentNotifiedAt DateTime?
+  audits           SessionAttendanceAudit[]
+
+  @@unique([sessionType, sessionId, studentId, date])
+  @@index([sessionType, sessionId, date])
+  @@index([studentId])
+  @@index([date])
+}
+
+model SessionAttendanceAudit {
+  id           String            @id @default(cuid())
+  attendanceId String
+  attendance   SessionAttendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  oldStatus    String?
+  newStatus    String
+  oldRemarks   String?
+  newRemarks   String?
+  changedById  String
+  changedBy    User              @relation("SessionAttendanceAuditActor", fields: [changedById], references: [id])
+  changedAt    DateTime          @default(now())
+  reason       String?
+
+  @@index([attendanceId, changedAt])
+}
+
+model SessionMessage {
+  id          String               @id @default(cuid())
+  sessionType String               // SPECIAL_CLASS | TOUR_EVENT
+  sessionId   String
+  senderId    String
+  sender      User                 @relation("SessionMessageSender", fields: [senderId], references: [id])
+  audience    String               // PARENTS | TEACHERS | BOTH
+  title       String
+  body        String
+  imageKey    String?
+  createdAt   DateTime             @default(now())
+  reads       SessionMessageRead[]
+
+  @@index([sessionType, sessionId, createdAt])
+  @@index([senderId])
+}
+
+model SessionMessageRead {
+  id        String         @id @default(cuid())
+  messageId String
+  message   SessionMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt    DateTime       @default(now())
+
+  @@unique([messageId, userId])
+  @@index([userId])
 }

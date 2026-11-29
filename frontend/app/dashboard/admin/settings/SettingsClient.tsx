@@ -18,6 +18,7 @@ import {
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
 import BatchManagementClient from "../batches/BatchManagementClient";
 import PushNotificationManager from "@/frontend/components/notifications/PushNotificationManager";
+import SchoolTimingSettingsCard from "./SchoolTimingSettingsCard";
 import styles from "./settings.module.css";
 
 interface SettingsClientProps {
@@ -58,15 +59,16 @@ export default function SettingsClient({
   const confirm = useConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Active Tab: "info" | "batches" | "security" | "push"
-  const [activeTab, setActiveTab] = useState<"info" | "batches" | "security" | "push">(() => {
+  // Active Tab: "info" | "batches" | "security" | "push" | "timing"
+  const [activeTab, setActiveTab] = useState<"info" | "batches" | "security" | "push" | "timing">(() => {
     if (initialTab === "batches") return "batches";
     if (initialTab === "security") return "security";
     if (initialTab === "push") return "push";
+    if (initialTab === "timing") return "timing";
     return "info";
   });
 
-  const handleTabChange = (tab: "info" | "batches" | "security" | "push") => {
+  const handleTabChange = (tab: "info" | "batches" | "security" | "push" | "timing") => {
     setActiveTab(tab);
     // Update URL query string smoothly without reload
     const newUrl = tab === "info" ? "/dashboard/admin/settings" : `/dashboard/admin/settings?tab=${tab}`;
@@ -445,6 +447,28 @@ export default function SettingsClient({
           >
             <Smartphone size={18} />
             <span>Push Notifications &amp; Devices</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange("timing")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.6rem 1.1rem",
+              borderRadius: "8px",
+              fontSize: "0.9rem",
+              fontWeight: activeTab === "timing" ? 700 : 500,
+              border: "none",
+              color: activeTab === "timing" ? "#ffffff" : "var(--text-secondary, #94a3b8)",
+              background: activeTab === "timing" ? "var(--primary, #3b82f6)" : "transparent",
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Clock size={18} />
+            <span>School Timing</span>
           </button>
 
           <div
@@ -1316,6 +1340,13 @@ export default function SettingsClient({
       {activeTab === "push" && (
         <div style={{ maxWidth: "860px", width: "100%", margin: "0 auto" }}>
           <PushNotificationManager />
+        </div>
+      )}
+
+      {/* ── TAB 5: SCHOOL TIMING & WORKING DAYS ────────────────────────────── */}
+      {activeTab === "timing" && (
+        <div style={{ maxWidth: "860px", width: "100%", margin: "0 auto" }}>
+          <SchoolTimingSettingsCard />
         </div>
       )}
     </div>

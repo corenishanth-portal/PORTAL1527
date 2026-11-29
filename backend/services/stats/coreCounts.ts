@@ -1,6 +1,8 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry } from "@/lib/db";
 import { getDayScholarWhere } from "@/backend/lib/transport/dayScholarHelper";
 import { withShortStatsCache } from "./cache";
 import {
@@ -445,22 +447,52 @@ export async function getSubjectStats(
 export async function getAdminDashboardSummary(
   scope: StatsScope = { role: "ADMIN" }
 ): Promise<AdminDashboardSummary> {
-  const cacheKey = `admin-dashboard-summary:${scope.role || "ADMIN"}:${scope.userId || "all"}`;
-  return withShortStatsCache(
-    cacheKey,
-    async () => {
-      const [students, teachers, parents, classes, subjects] = await Promise.all([
-        getTotalStudents(scope),
-        getTeacherStats(scope),
-        getParentStats(scope),
-        getClassCounts(scope),
-        getSubjectStats(scope),
-      ]);
+  const roleKey = String(scope.role || "ADMIN").toUpperCase();
+  const userKey = scope.userId || "all";
+  const cacheKey = `admin-dashboard-summary:${roleKey}:${userKey}`;
 
-      return { students, teachers, parents, classes, subjects };
+  const loadSummary = unstable_cache(
+    async () => {
+      return withDbRetry(async () => {
+        const [students, teachers, parents, classes, subjects] = await Promise.all([
+          getTotalStudents(scope),
+          getTeacherStats(scope),
+          getParentStats(scope),
+          getClassCounts(scope),
+          getSubjectStats(scope),
+        ]);
+        return { students, teachers, parents, classes, subjects };
+      });
     },
-    20_000 // 20s short-lived stats cache prevents connection pool exhaustion and 5s query timeouts
+    [cacheKey],
+    { revalidate: 45, tags: ["admin-dashboard-summary"] }
   );
+
+  try {
+    return await loadSummary();
+  } catch (err) {
+    // Fallback outside Next.js incremental cache context (e.g. CLI scripts/tests)
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("incrementalCache") || msg.includes("static generation")) {
+      return withShortStatsCache(
+        cacheKey,
+        () =>
+          withDbRetry(async () => {
+            const [students, teachers, parents, classes, subjects] = await Promise.all([
+              getTotalStudents(scope),
+              getTeacherStats(scope),
+              getParentStats(scope),
+              getClassCounts(scope),
+              getSubjectStats(scope),
+            ]);
+            return { students, teachers, parents, classes, subjects };
+          }),
+        45_000
+      );
+    }
+    console.error("[getAdminDashboardSummary] Error:", msg);
+    throw err;
+  }
 }
 
 /**

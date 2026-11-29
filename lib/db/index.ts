@@ -27,9 +27,9 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
   }
 
   if (url.includes("connection_limit=")) {
-    url = url.replace(/connection_limit=\d+/, "connection_limit=1");
+    url = url.replace(/connection_limit=\d+/, "connection_limit=5");
   } else {
-    url += (url.includes("?") ? "&" : "?") + "connection_limit=1";
+    url += (url.includes("?") ? "&" : "?") + "connection_limit=5";
   }
   if (!url.includes("pool_timeout=")) {
     url += "&pool_timeout=20";
@@ -40,14 +40,17 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
   return url;
 }
 
+const RETRY_DELAYS_MS = [300, 800, 1500] as const;
+
 /**
  * Retries a database operation on transient serverless connection/pool exhaustion errors
- * (e.g. Supabase Supavisor EMAXCONNSESSION / max clients reached).
+ * (e.g. Supabase Supavisor EMAXCONNSESSION / cold-start wake-up).
+ * Never retries validation, constraint, or query-logic errors.
  */
 export async function withDbRetry<T>(
   operation: () => Promise<T>,
   retries: number = 3,
-  baseDelayMs: number = 350
+  _baseDelayMs?: number
 ): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -64,6 +67,7 @@ export async function withDbRetry<T>(
         msg.includes("connection pool") ||
         msg.includes("Server has closed the connection") ||
         msg.includes("P1001") ||
+        msg.includes("P1008") ||
         msg.includes("P1017") ||
         msg.includes("P2024");
 
@@ -71,8 +75,9 @@ export async function withDbRetry<T>(
         throw err;
       }
 
-      const jitter = Math.floor(Math.random() * 200);
-      await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1) + jitter));
+      const baseDelay = RETRY_DELAYS_MS[attempt] ?? 1500;
+      const jitter = Math.floor(Math.random() * 150);
+      await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
     }
   }
   throw lastError;

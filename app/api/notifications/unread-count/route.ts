@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { getUnreadNotificationStats } from "@/backend/services/stats";
+import { withDbRetry } from "@/lib/db";
 import { ServerTimer } from "@/lib/perf/serverTimer";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 10;
 
 export async function GET(req: NextRequest) {
   const timer = new ServerTimer("/api/notifications/unread-count", "GET");
@@ -35,7 +37,7 @@ export async function GET(req: NextRequest) {
     const clearedAfter = parsedCleared && !isNaN(parsedCleared.getTime()) ? parsedCleared : null;
 
     const stats = await timer.measure("db-unread-stats", () =>
-      getUnreadNotificationStats(userId, { clearedAfter })
+      withDbRetry(() => getUnreadNotificationStats(userId, { clearedAfter }))
     );
 
     timer.logSummary(200, token.role as string);
@@ -48,15 +50,16 @@ export async function GET(req: NextRequest) {
       {
         headers: {
           "Server-Timing": timer.getHeaderValue(),
-          "Cache-Control": "private, no-cache, no-store, must-revalidate",
+          "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
         },
       }
     );
-  } catch (error: any) {
-    console.error("GET /api/notifications/unread-count error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    console.error("[GET /api/notifications/unread-count] Error:", errMsg);
     timer.logSummary(500);
     return NextResponse.json(
-      { success: false, unreadCount: 0, hasBusAlert: false, messageCount: 0, notificationCount: 0, busAlertCount: 0 },
+      { success: false, error: "Failed to load unread notification counts." },
       {
         status: 500,
         headers: { "Server-Timing": timer.getHeaderValue() },

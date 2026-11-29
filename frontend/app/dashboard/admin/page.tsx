@@ -61,11 +61,12 @@ export default async function AdminDashboardPage({
   const resolvedSearchParams = await searchParams;
 
   let dashboardSummary: AdminDashboardSummary | null = null;
+  let statsLoadError: string | null = null;
   let classes: { id: string; name: string; section: string }[] = [];
 
   try {
     const [summaryRes, classesRes] = await Promise.all([
-      getAdminDashboardSummary({ role: "ADMIN" }),
+      getAdminDashboardSummary({ role: "ADMIN", userId: session.user.id }),
       prisma.class.findMany({
         where: { isActive: true },
         select: { id: true, name: true, section: true },
@@ -75,7 +76,9 @@ export default async function AdminDashboardPage({
     dashboardSummary = summaryRes;
     classes = classesRes;
   } catch (err) {
-    console.error("Admin dashboard stats fetch error:", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[AdminDashboardPage] Failed to load dashboard summary:", msg);
+    statsLoadError = "Failed to load dashboard stats from the database.";
   }
 
   let selectedClassData = null;
@@ -423,7 +426,40 @@ export default async function AdminDashboardPage({
         </div>
       )}
 
-      <AdminDashboardStatsGrid initialSummary={dashboardSummary} />
+      {statsLoadError ? (
+        <div
+          role="alert"
+          style={{
+            padding: "1rem 1.25rem",
+            marginBottom: "1rem",
+            borderRadius: "10px",
+            border: "1px solid #fecaca",
+            background: "#fef2f2",
+            color: "#991b1b",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "1rem",
+          }}
+        >
+          <span>{statsLoadError}</span>
+          <Link
+            href="/dashboard/admin"
+            style={{
+              padding: "0.4rem 0.9rem",
+              borderRadius: "6px",
+              background: "#991b1b",
+              color: "#ffffff",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            Retry
+          </Link>
+        </div>
+      ) : (
+        <AdminDashboardStatsGrid initialSummary={dashboardSummary} />
+      )}
 
       <div style={{ marginTop: "2rem", display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: "1rem" }}>
         <h2 style={{ fontSize: "1.25rem", fontWeight: 600, margin: 0 }}>Class Overview</h2>

@@ -375,13 +375,13 @@ self.addEventListener("push", (event) => {
     if (event.data) {
       try {
         const payload = event.data.json();
-        // OneSignalSDK.sw.js (imported above) already handles OneSignal payloads;
-        // also skip any payload without an explicit body so we never show a generic fallback duplicate.
-        if (!payload || payload.custom || payload.alert !== undefined || payload.o !== undefined || !payload.body) {
+        const notifTitle = payload?.notification?.title || payload?.data?.title || payload?.title;
+        const notifBody = payload?.notification?.body || payload?.data?.body || payload?.body;
+        if (!payload || payload.custom || payload.alert !== undefined || payload.o !== undefined || !notifBody) {
           return;
         }
-        if (payload.title) title = payload.title;
-        if (payload.body) body = payload.body;
+        if (notifTitle) title = notifTitle;
+        if (notifBody) body = notifBody;
         if (payload.image) imageUrl = payload.image;
         else if (payload.data && payload.data.image) imageUrl = payload.data.image;
         if (payload.url) targetUrl = payload.url;

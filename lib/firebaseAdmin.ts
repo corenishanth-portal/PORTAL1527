@@ -3,21 +3,21 @@ import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
 import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
 import { prisma } from "@/backend/db/prisma";
 
+const FCM_BATCH_SIZE = 500;
+const FCM_CONCURRENCY = 5;
+
 const globalForFirebase = globalThis as unknown as {
   firebaseAdminApp?: App | null;
   firebaseWarned?: boolean;
 };
 
-/**
- * Normalizes a Firebase private key so escaped `\n` sequences become real newlines.
- */
 function normalizePrivateKey(key: string): string {
   return key.replace(/\\n/g, "\n");
 }
 
 /**
  * Returns the singleton Firebase Admin App initialized once per server runtime.
- * Supports either FIREBASE_SERVICE_ACCOUNT (JSON) or FIREBASE_PROJECT_ID /
+ * Supports FIREBASE_SERVICE_ACCOUNT (JSON) or FIREBASE_PROJECT_ID /
  * FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY. Never crashes if unconfigured.
  */
 export function getFirebaseAdminApp(): App | null {
@@ -92,12 +92,14 @@ export interface FcmMulticastResult {
   successCount: number;
   failureCount: number;
   removedTokens: number;
+  durationMs: number;
   error?: string;
 }
 
 /**
- * Sends a multicast FCM notification using sendEachForMulticast and cleans up
- * unregistered or invalid tokens from PushSubscription.
+ * Splits tokens into batches of 500 and sends them in parallel with controlled
+ * concurrency (5) using sendEachForMulticast and high-visibility Android/iOS/WebPush payloads.
+ * Automatically deletes invalid/unregistered tokens from PushSubscription.
  */
 export async function sendFcmMulticast(
   tokens: string[],
@@ -105,12 +107,14 @@ export async function sendFcmMulticast(
     title: string;
     body: string;
     url?: string;
+    tag?: string;
     data?: Record<string, string>;
   }
 ): Promise<FcmMulticastResult> {
+  const startedAt = Date.now();
   const uniqueTokens = Array.from(new Set(tokens.map((t) => t.trim()).filter(Boolean)));
   if (uniqueTokens.length === 0) {
-    return { configured: true, successCount: 0, failureCount: 0, removedTokens: 0 };
+    return { configured: true, successCount: 0, failureCount: 0, removedTokens: 0, durationMs: 0 };
   }
 
   const app = getFirebaseAdminApp();
@@ -120,52 +124,106 @@ export async function sendFcmMulticast(
       successCount: 0,
       failureCount: 0,
       removedTokens: 0,
+      durationMs: Date.now() - startedAt,
       error: "Firebase Admin credentials are not configured.",
     };
   }
 
   try {
     const messaging = getMessaging(app);
-    const message: MulticastMessage = {
-      tokens: uniqueTokens,
-      notification: {
-        title: payload.title,
-        body: payload.body,
-      },
-      data: {
-        url: payload.url || "/dashboard",
-        ...(payload.data || {}),
-      },
-      android: {
-        priority: "high",
-        notification: {
-          channelId: "default",
-          sound: "default",
-        },
-      },
-      webpush: {
-        headers: { Urgency: "high" },
-        notification: {
-          icon: "/icon-192x192.png",
-          badge: "/badge-72x72.png",
-        },
-      },
-    };
+    const collapseTag = payload.tag || "srt-portal-alert";
+    const targetUrl = payload.url || "/dashboard";
 
-    const response = await messaging.sendEachForMulticast(message);
+    const chunks: string[][] = [];
+    for (let i = 0; i < uniqueTokens.length; i += FCM_BATCH_SIZE) {
+      chunks.push(uniqueTokens.slice(i, i + FCM_BATCH_SIZE));
+    }
+
+    let totalSuccess = 0;
+    let totalFailure = 0;
     const invalidTokens: string[] = [];
 
-    response.responses.forEach((resp, idx) => {
-      if (!resp.success) {
-        const code = resp.error?.code || "";
-        if (
-          code === "messaging/registration-token-not-registered" ||
-          code === "messaging/invalid-argument"
-        ) {
-          invalidTokens.push(uniqueTokens[idx]!);
+    for (let i = 0; i < chunks.length; i += FCM_CONCURRENCY) {
+      const wave = chunks.slice(i, i + FCM_CONCURRENCY);
+      const results = await Promise.allSettled(
+        wave.map(async (batchTokens) => {
+          const message: MulticastMessage = {
+            tokens: batchTokens,
+            notification: {
+              title: payload.title,
+              body: payload.body,
+            },
+            data: {
+              title: payload.title,
+              body: payload.body,
+              url: targetUrl,
+              tag: collapseTag,
+              ...(payload.data || {}),
+            },
+            android: {
+              priority: "high",
+              ttl: 3600 * 1000,
+              collapseKey: collapseTag,
+              notification: {
+                channelId: "srt_high_priority",
+                sound: "default",
+                visibility: "public",
+                tag: collapseTag,
+              },
+            },
+            apns: {
+              headers: {
+                "apns-priority": "10",
+                "apns-push-type": "alert",
+              },
+              payload: {
+                aps: {
+                  sound: "default",
+                  "interruption-level": "time-sensitive",
+                  "mutable-content": 1,
+                },
+              },
+            },
+            webpush: {
+              headers: {
+                Urgency: "high",
+                TTL: "3600",
+              },
+              notification: {
+                icon: "/icon-192x192.png",
+                badge: "/badge-72x72.png",
+                vibrate: [200, 100, 200],
+                requireInteraction: true,
+                renotify: true,
+                tag: collapseTag,
+              },
+            },
+          };
+
+          const resp = await messaging.sendEachForMulticast(message);
+          totalSuccess += resp.successCount;
+          totalFailure += resp.failureCount;
+
+          resp.responses.forEach((r, idx) => {
+            if (!r.success) {
+              const code = r.error?.code || "";
+              if (
+                code === "messaging/registration-token-not-registered" ||
+                code === "messaging/invalid-argument"
+              ) {
+                invalidTokens.push(batchTokens[idx]!);
+              }
+            }
+          });
+        })
+      );
+
+      for (const r of results) {
+        if (r.status === "rejected") {
+          console.error("[firebaseAdmin.sendFcmMulticast] Batch rejected:", r.reason);
         }
       }
-    });
+    }
 
     let removedTokens = 0;
     if (invalidTokens.length > 0) {
@@ -180,11 +238,22 @@ export async function sendFcmMulticast(
       removedTokens = deleted.count;
     }
 
+    const durationMs = Date.now() - startedAt;
+    console.info("[firebaseAdmin.sendFcmMulticast]", {
+      totalTokens: uniqueTokens.length,
+      batches: chunks.length,
+      successCount: totalSuccess,
+      failureCount: totalFailure,
+      removedTokens,
+      durationMs,
+    });
+
     return {
       configured: true,
-      successCount: response.successCount,
-      failureCount: response.failureCount,
+      successCount: totalSuccess,
+      failureCount: totalFailure,
       removedTokens,
+      durationMs,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -194,6 +263,7 @@ export async function sendFcmMulticast(
       successCount: 0,
       failureCount: uniqueTokens.length,
       removedTokens: 0,
+      durationMs: Date.now() - startedAt,
       error: msg,
     };
   }

@@ -2,6 +2,7 @@ import { prisma } from "@/backend/db/prisma";
 import webpush from "web-push";
 import { invalidateUserNotifCache } from "@/backend/api/actions/notifications/unifiedNotificationActions";
 import { sendOneSignalPush, ONESIGNAL_APP_ID } from "@/backend/services/push/oneSignalService";
+import { sendFcmMulticast } from "@/lib/firebaseAdmin";
 
 // ============================================================================
 // 1. Direct WebPush Configuration (VAPID)
@@ -354,7 +355,7 @@ export async function dispatchNotification(
     console.warn("[Dispatcher] Outbox insert warning:", outboxErr);
   }
 
-  // 4. Query Push Subscriptions across tables for target users
+  // 4. Respect per-user notificationsEnabled preference & query Push Subscriptions in parallel
   let pushSubs: Array<{
     id: string;
     userId: string | null;
@@ -363,18 +364,36 @@ export async function dispatchNotification(
     auth: string;
     platform: string | null;
   }> = [];
+  const fcmTokens: string[] = [];
 
   try {
+    const enabledUsers = await prisma.user.findMany({
+      where: { id: { in: targetUserIds }, notificationsEnabled: true },
+      select: { id: true },
+    });
+    const enabledUserIds = enabledUsers.map((u) => u.id);
+    if (enabledUserIds.length === 0) {
+      return {
+        success: inAppCount > 0,
+        recipientCount: targetUserIds.length,
+        inAppCount,
+        oneSignalCount: 0,
+        webPushCount: 0,
+        failedCount: 0,
+      };
+    }
+
     const [primarySubs, pwaSubs, registrySubs] = await Promise.all([
       prisma.pushSubscription.findMany({
         where: {
-          userId: { in: targetUserIds },
+          userId: { in: enabledUserIds },
           isActive: true,
         },
         select: {
           id: true,
           userId: true,
           endpoint: true,
+          token: true,
           p256dh: true,
           auth: true,
           platform: true,
@@ -382,7 +401,7 @@ export async function dispatchNotification(
       }),
       prisma.pwaSubscription.findMany({
         where: {
-          userId: { in: targetUserIds },
+          userId: { in: enabledUserIds },
         },
         select: {
           id: true,
@@ -395,7 +414,7 @@ export async function dispatchNotification(
       }).catch(() => []),
       prisma.deviceNotificationsRegistry.findMany({
         where: {
-          userId: { in: targetUserIds },
+          userId: { in: enabledUserIds },
         },
         select: {
           id: true,
@@ -411,7 +430,9 @@ export async function dispatchNotification(
     const endpointMap = new Map<string, typeof pushSubs[0]>();
 
     for (const sub of primarySubs) {
-      if (sub.endpoint && sub.p256dh && sub.auth && !endpointMap.has(sub.endpoint)) {
+      if (sub.token && (sub.endpoint.startsWith("fcm:") || !sub.p256dh || !sub.auth)) {
+        fcmTokens.push(sub.token);
+      } else if (sub.endpoint && sub.p256dh && sub.auth && !endpointMap.has(sub.endpoint)) {
         endpointMap.set(sub.endpoint, {
           id: sub.id,
           userId: sub.userId,
@@ -534,6 +555,25 @@ export async function dispatchNotification(
     (sub) => !sub.userId || !oneSignalDeliveredUsers.has(sub.userId)
   );
   const dispatchTasks: Promise<any>[] = [];
+
+  if (fcmTokens.length > 0) {
+    dispatchTasks.push(
+      sendFcmMulticast(fcmTokens, {
+        title,
+        body,
+        url,
+        tag: deterministicTag,
+        data: {
+          eventType: normalizedType,
+          entityId: entityId || "",
+          tag: deterministicTag,
+        },
+      }).then((fcmRes) => {
+        webPushCount += fcmRes.successCount;
+        failedCount += fcmRes.failureCount;
+      })
+    );
+  }
 
   if (fallbackSubs.length > 0 && vapidReady) {
     const webPayload = JSON.stringify({

@@ -47,9 +47,25 @@ export async function POST(req: Request) {
     }
 
     const userId = session.user.id;
-    const userRole = String(session.user.role || "").toUpperCase();
-    if (userRole !== "ADMIN" && userRole !== "SUPER_ADMIN") {
-      return NextResponse.json({ success: false, error: "Forbidden. Admin role required." }, { status: 403 });
+
+    // Respect per-user notification preference
+    const userPref = await withDbRetry(() =>
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { notificationsEnabled: true },
+      })
+    ).catch(() => null);
+
+    if (userPref && userPref.notificationsEnabled === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          delivered: 0,
+          code: "NOTIFICATIONS_DISABLED",
+          error: "Notifications are turned off in your account settings. Enable them first to receive alerts.",
+        },
+        { status: 200 }
+      );
     }
 
     const bodyPayload = await req.json().catch(() => ({}));

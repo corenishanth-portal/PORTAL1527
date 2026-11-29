@@ -1,10 +1,11 @@
 import { getServerSession } from "next-auth/next";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry } from "@/lib/db";
 import { NextResponse } from "next/server";
 
 const VALID_THEMES = ["light", "dark", "system"] as const;
-type Theme = typeof VALID_THEMES[number];
+type Theme = (typeof VALID_THEMES)[number];
 
 export async function GET() {
   const session = await getServerSession(getAuthOptions());
@@ -13,18 +14,23 @@ export async function GET() {
   }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { theme: true },
-    });
+    const user = await withDbRetry(() =>
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { theme: true, notificationsEnabled: true },
+      })
+    );
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ theme: user.theme });
+    return NextResponse.json({
+      theme: user.theme,
+      notificationsEnabled: user.notificationsEnabled,
+    });
   } catch (error) {
-    console.error("GET /api/user/preferences error:", error);
+    console.error("[GET /api/user/preferences] Error:", error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -36,34 +42,62 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body: unknown = await request.json();
-    if (
-      typeof body !== "object" ||
-      body === null ||
-      !("theme" in body) ||
-      typeof (body as { theme: unknown }).theme !== "string"
-    ) {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
-    const theme = (body as { theme: string }).theme as Theme;
+    const updateData: { theme?: Theme; notificationsEnabled?: boolean } = {};
 
-    if (!VALID_THEMES.includes(theme)) {
-      return NextResponse.json(
-        { error: `Invalid theme. Must be one of: ${VALID_THEMES.join(", ")}` },
-        { status: 400 }
-      );
+    if ("theme" in body) {
+      if (typeof body.theme !== "string" || !VALID_THEMES.includes(body.theme as Theme)) {
+        return NextResponse.json(
+          { error: `Invalid theme. Must be one of: ${VALID_THEMES.join(", ")}` },
+          { status: 400 }
+        );
+      }
+      updateData.theme = body.theme as Theme;
     }
 
-    const updated = await prisma.user.update({
-      where: { id: session.user.id },
-      data: { theme },
-      select: { theme: true },
-    });
+    if ("notificationsEnabled" in body) {
+      if (typeof body.notificationsEnabled !== "boolean") {
+        return NextResponse.json(
+          { error: "notificationsEnabled must be a boolean." },
+          { status: 400 }
+        );
+      }
+      updateData.notificationsEnabled = body.notificationsEnabled;
+    }
 
-    return NextResponse.json({ theme: updated.theme });
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json({ error: "No valid preference fields provided." }, { status: 400 });
+    }
+
+    const updated = await withDbRetry(() =>
+      prisma.user.update({
+        where: { id: session.user.id },
+        data: updateData,
+        select: { id: true, theme: true, notificationsEnabled: true },
+      })
+    );
+
+    // Optionally toggle per-device subscription state if endpoint is passed
+    if (typeof body.notificationsEnabled === "boolean" && typeof body.endpoint === "string" && body.endpoint.trim()) {
+      void prisma.pushSubscription
+        .updateMany({
+          where: { userId: session.user.id, endpoint: body.endpoint.trim() },
+          data: { isActive: body.notificationsEnabled },
+        })
+        .catch(() => {});
+    }
+
+    return NextResponse.json({
+      success: true,
+      theme: updated.theme,
+      notificationsEnabled: updated.notificationsEnabled,
+    });
   } catch (error) {
-    console.error("PATCH /api/user/preferences error:", error);
+    console.error("[PATCH /api/user/preferences] Error:", error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

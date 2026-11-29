@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Bell, BellOff, CheckCircle2, RotateCw, Send } from "lucide-react";
-import { initOneSignal, loginToOneSignal, requestOneSignalPermission } from "@/frontend/lib/onesignal";
+import { Bell, BellOff, CheckCircle2, RotateCw, Send, Info } from "lucide-react";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -18,20 +17,29 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 export default function NotificationStatusCard({
   userId,
   userName = "User",
-  userRole = "User",
 }: {
   userId: string;
   userName?: string;
   userRole?: string;
 }) {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [userEnabled, setUserEnabled] = useState<boolean>(true);
+  const [isIosNonPwa, setIsIosNonPwa] = useState<boolean>(false);
+  const [isTogglingPref, setIsTogglingPref] = useState(false);
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Check live permission status
   const checkStatus = useCallback(() => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
+    if (typeof window === "undefined") return;
+    const ua = navigator.userAgent || "";
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const isStandalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true;
+    setIsIosNonPwa(isIos && !isStandalone);
+
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       setPermission("unsupported");
       return;
     }
@@ -40,63 +48,96 @@ export default function NotificationStatusCard({
 
   useEffect(() => {
     checkStatus();
+    fetch("/api/user/preferences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.notificationsEnabled === "boolean") {
+          setUserEnabled(d.notificationsEnabled);
+        }
+      })
+      .catch(() => {});
   }, [checkStatus]);
 
-  // Sync subscriptions across both WebPush and OneSignal
   const syncSubscriptions = async () => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     try {
-      // 1. OneSignal external_id link
-      await loginToOneSignal(userId).catch(() => {});
+      const reg = await Promise.race([
+        navigator.serviceWorker.getRegistration("/").then((r) => r || navigator.serviceWorker.register("/sw.js")),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 4000)),
+      ]);
+      if (!reg?.pushManager) return;
 
-      // 2. Direct WebPush subscription sync
-      if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        if (reg.pushManager) {
-          let sub = await reg.pushManager.getSubscription();
-          if (!sub) {
-            const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
-            const keyData = await keyRes?.json().catch(() => null);
-            if (keyData?.publicKey) {
-              sub = await reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(keyData.publicKey) as unknown as BufferSource,
-              }).catch(() => null);
-            }
-          }
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
+        const keyData = await keyRes?.json().catch(() => null);
+        if (keyData?.publicKey) {
+          sub = await reg.pushManager
+            .subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(keyData.publicKey) as unknown as BufferSource,
+            })
+            .catch(() => null);
+        }
+      }
 
-          if (sub) {
-            const subJson = sub.toJSON();
-            const p256dh = subJson.keys?.p256dh;
-            const auth = subJson.keys?.auth;
-            if (subJson.endpoint && p256dh && auth) {
-              await Promise.allSettled([
-                fetch("/api/push/subscribe", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    endpoint: subJson.endpoint,
-                    keys: { p256dh, auth },
-                    platform: /android/i.test(navigator.userAgent) ? "ANDROID" : /iphone|ipad/i.test(navigator.userAgent) ? "IOS" : "WEB",
-                    userAgent: navigator.userAgent,
-                  }),
-                }),
-                fetch("/api/notifications/push/subscribe", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    endpoint: subJson.endpoint,
-                    keys: { p256dh, auth },
-                    userAgent: navigator.userAgent,
-                    deviceName: /android/i.test(navigator.userAgent) ? "Android Chrome PWA" : /iphone/i.test(navigator.userAgent) ? "iPhone Safari PWA" : "Desktop PWA",
-                  }),
-                }),
-              ]);
-            }
-          }
+      if (sub) {
+        const subJson = sub.toJSON();
+        const p256dh = subJson.keys?.p256dh;
+        const auth = subJson.keys?.auth;
+        if (subJson.endpoint && p256dh && auth) {
+          await fetch("/api/push/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId,
+              endpoint: subJson.endpoint,
+              keys: { p256dh, auth },
+              platform: /android/i.test(navigator.userAgent)
+                ? "ANDROID"
+                : /iphone|ipad/i.test(navigator.userAgent)
+                ? "IOS"
+                : "WEB",
+              userAgent: navigator.userAgent,
+            }),
+          }).catch(() => {});
         }
       }
     } catch (err) {
-      console.warn("[NotificationStatusCard] Sync error:", err);
+      console.warn("[NotificationStatusCard] Sync note:", err);
+    }
+  };
+
+  const handleToggleAccountNotifications = async () => {
+    setIsTogglingPref(true);
+    const nextValue = !userEnabled;
+    try {
+      let currentEndpoint: string | undefined;
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);
+        const sub = await reg?.pushManager?.getSubscription().catch(() => null);
+        currentEndpoint = sub?.endpoint;
+      }
+
+      const res = await fetch("/api/user/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationsEnabled: nextValue, endpoint: currentEndpoint }),
+      });
+      if (res.ok) {
+        setUserEnabled(nextValue);
+        setFeedback(
+          nextValue
+            ? "Notifications enabled for your account and this device."
+            : "Notifications paused for your account and this device."
+        );
+      } else {
+        setFeedback("Could not update notification preference.");
+      }
+    } catch {
+      setFeedback("Network error while updating preference.");
+    } finally {
+      setIsTogglingPref(false);
     }
   };
 
@@ -104,28 +145,27 @@ export default function NotificationStatusCard({
     setIsSubscribing(true);
     setFeedback(null);
     try {
-      let granted = false;
-      if (typeof Notification !== "undefined" && typeof Notification.requestPermission === "function") {
-        const res = await Notification.requestPermission();
-        if (res === "granted") granted = true;
+      if (isIosNonPwa) {
+        setFeedback("On iPhone/iPad, tap Share → Add to Home Screen first, then open the installed app.");
+        return;
       }
-
-      await requestOneSignalPermission().catch(() => {});
-
-      if (granted || (typeof Notification !== "undefined" && Notification.permission === "granted")) {
-        setPermission("granted");
+      if (typeof Notification === "undefined" || !("Notification" in window)) {
+        setPermission("unsupported");
+        setFeedback("This browser does not support web push notifications.");
+        return;
+      }
+      const res = await Notification.requestPermission();
+      setPermission(res);
+      if (res === "granted") {
         await syncSubscriptions();
-        setFeedback("✅ Push notifications enabled! You will now receive instant alerts.");
+        setFeedback("Push notifications enabled on this device!");
       } else {
-        setPermission(typeof Notification !== "undefined" ? Notification.permission : "denied");
-        setFeedback("⚠️ Notification permission was not granted. Please check browser permissions.");
+        setFeedback("Permission not granted. Check your browser site settings if blocked.");
       }
-    } catch (err) {
-      console.error("[NotificationStatusCard] Enable error:", err);
-      setFeedback("Failed to enable notifications. Please check browser settings.");
+    } catch {
+      setFeedback("Failed to request notification permission.");
     } finally {
       setIsSubscribing(false);
-      setTimeout(() => setFeedback(null), 5000);
     }
   };
 
@@ -139,151 +179,145 @@ export default function NotificationStatusCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: "🔔 SRT Portal Test Alert",
-          message: `${userName}: Live notifications are 100% active on this device!`,
+          message: `${userName}: Live notifications are active on this device!`,
           url: "/dashboard",
-          broadcast: false,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        setFeedback("🔔 Test alert dispatched! Check your device lock screen / notification tray.");
+        setFeedback(`Test notification delivered (${data.delivered || 1} device).`);
       } else {
-        setFeedback("⚠️ Test alert dispatched. If not seen, verify device Do-Not-Disturb is off.");
+        setFeedback(data?.error || "Could not deliver test notification.");
       }
     } catch {
-      setFeedback("⚠️ Dispatched test signal to device.");
+      setFeedback("Network error while sending test notification.");
     } finally {
       setIsTesting(false);
-      setTimeout(() => setFeedback(null), 6000);
     }
   };
-
-  if (permission === "unsupported") {
-    return null;
-  }
-
-  const isGranted = permission === "granted";
 
   return (
     <div
       style={{
-        borderRadius: "12px",
-        padding: "1rem 1.25rem",
-        marginBottom: "1.25rem",
+        padding: "1.1rem 1.25rem",
+        borderRadius: "14px",
+        border: "1px solid var(--border-color, #e2e8f0)",
+        background: "var(--card-bg, #ffffff)",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexWrap: "wrap",
+        flexDirection: "column",
         gap: "0.85rem",
-        border: isGranted ? "1px solid rgba(34, 197, 94, 0.3)" : "1px solid rgba(234, 179, 8, 0.4)",
-        backgroundColor: isGranted ? "rgba(34, 197, 94, 0.05)" : "rgba(234, 179, 8, 0.08)",
-        backdropFilter: "blur(6px)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1, minWidth: "260px" }}>
-        <div
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: isGranted ? "rgba(34, 197, 94, 0.15)" : "rgba(234, 179, 8, 0.2)",
-            color: isGranted ? "#16a34a" : "#ca8a04",
-            flexShrink: 0,
-          }}
-        >
-          {isGranted ? <Bell size={18} /> : <BellOff size={18} />}
-        </div>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--foreground)" }}>
-              {isGranted ? "Device Notifications Active" : "Enable Push Notifications"}
-            </span>
-            <span
-              style={{
-                fontSize: "0.68rem",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                padding: "2px 7px",
-                borderRadius: "10px",
-                backgroundColor: isGranted ? "rgba(34, 197, 94, 0.2)" : "rgba(234, 179, 8, 0.25)",
-                color: isGranted ? "#15803d" : "#a16207",
-              }}
-            >
-              {isGranted ? "Active" : "Disabled"}
-            </span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+          {permission === "granted" && userEnabled ? (
+            <CheckCircle2 size={20} color="#16a34a" />
+          ) : permission === "denied" || !userEnabled ? (
+            <BellOff size={20} color="#dc2626" />
+          ) : (
+            <Bell size={20} color="#2563eb" />
+          )}
+          <div>
+            <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>Push Notifications</div>
+            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary, #64748b)" }}>
+              Browser status: <strong>{permission}</strong> • Account alerts: <strong>{userEnabled ? "On" : "Off"}</strong>
+            </div>
           </div>
-          <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-            {isGranted
-              ? "You will receive instant lock-screen alerts for announcements, messages, homework, and reports."
-              : "Turn on notifications to receive instant alerts for announcements, new homework, report cards, and messages."}
-          </p>
         </div>
-      </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-        {!isGranted ? (
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
           <button
             type="button"
-            onClick={handleEnable}
-            disabled={isSubscribing}
+            onClick={handleToggleAccountNotifications}
+            disabled={isTogglingPref}
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              padding: "0.55rem 1.15rem",
+              padding: "0.45rem 0.8rem",
               borderRadius: "8px",
-              border: "none",
-              backgroundColor: "#2563eb",
-              color: "#ffffff",
-              fontSize: "0.825rem",
+              border: "1px solid var(--border-color, #cbd5e1)",
+              background: userEnabled ? "#f1f5f9" : "#fee2e2",
+              color: "#0f172a",
+              fontSize: "0.8rem",
               fontWeight: 600,
-              cursor: isSubscribing ? "not-allowed" : "pointer",
-              boxShadow: "0 2px 6px rgba(37, 99, 235, 0.3)",
+              cursor: "pointer",
             }}
           >
-            {isSubscribing ? <RotateCw size={14} className="animate-spin" /> : <Bell size={14} />}
-            {isSubscribing ? "Activating..." : "Enable Push Notifications"}
+            {isTogglingPref ? "Saving..." : userEnabled ? "Pause Alerts" : "Resume Alerts"}
           </button>
-        ) : (
-          (userRole === "ADMIN" || userRole === "SUPER_ADMIN") ? (
+
+          {permission !== "granted" && permission !== "unsupported" && (
             <button
               type="button"
-              onClick={handleSendTest}
-              disabled={isTesting}
+              onClick={handleEnable}
+              disabled={isSubscribing}
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.4rem",
-                padding: "0.45rem 0.95rem",
+                padding: "0.45rem 0.85rem",
                 borderRadius: "8px",
-                border: "1px solid var(--border)",
-                backgroundColor: "var(--background)",
-                color: "var(--foreground)",
+                border: "none",
+                background: "#2563eb",
+                color: "#ffffff",
                 fontSize: "0.8rem",
                 fontWeight: 600,
-                cursor: isTesting ? "not-allowed" : "pointer",
+                cursor: "pointer",
               }}
             >
-              {isTesting ? <RotateCw size={13} className="animate-spin" /> : <Send size={13} />}
-              {isTesting ? "Testing..." : "Send Test Alert"}
+              {isSubscribing ? "Enabling..." : "Enable on This Device"}
             </button>
-          ) : (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "#16a34a", fontSize: "0.82rem", fontWeight: 600 }}>
-              <CheckCircle2 size={16} />
-              <span>Active on this device</span>
-            </div>
-          )
-        )}
+          )}
+
+          <button
+            type="button"
+            onClick={handleSendTest}
+            disabled={isTesting || permission === "unsupported"}
+            style={{
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              border: "none",
+              background: "#0f172a",
+              color: "#ffffff",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              cursor: "pointer",
+            }}
+          >
+            {isTesting ? <RotateCw size={14} /> : <Send size={14} />}
+            {isTesting ? "Sending..." : "Send Test Notification to Me"}
+          </button>
+        </div>
       </div>
 
+      {isIosNonPwa && (
+        <div style={{ fontSize: "0.8rem", color: "#92400e", background: "#fef3c7", padding: "0.55rem 0.75rem", borderRadius: "8px" }}>
+          On iPhone/iPad (iOS 16.4+), push notifications only work after tapping <strong>Share → Add to Home Screen</strong> and opening the installed app.
+        </div>
+      )}
+
+      {permission === "denied" && (
+        <div style={{ fontSize: "0.8rem", color: "#991b1b", background: "#fef2f2", padding: "0.55rem 0.75rem", borderRadius: "8px" }}>
+          Notifications are blocked by your browser. Click the <strong>lock / tune icon</strong> next to the URL bar → <strong>Notifications → Allow</strong>, then reload.
+        </div>
+      )}
+
+      {permission === "unsupported" && (
+        <div style={{ fontSize: "0.8rem", color: "#475569", background: "#f8fafc", padding: "0.55rem 0.75rem", borderRadius: "8px" }}>
+          This browser or context does not support Web Push notifications. Try Chrome, Edge, Firefox, or Safari 16+ (installed PWA on iOS).
+        </div>
+      )}
+
       {feedback && (
-        <div style={{ width: "100%", fontSize: "0.8rem", fontWeight: 600, marginTop: "0.25rem", color: isGranted ? "#16a34a" : "#ca8a04" }}>
+        <div role="status" style={{ fontSize: "0.82rem", fontWeight: 600, color: "#1e40af" }}>
           {feedback}
         </div>
       )}
+
+      <div style={{ fontSize: "0.75rem", color: "var(--text-secondary, #64748b)", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+        <Info size={14} style={{ flexShrink: 0 }} />
+        <span>
+          Note: Device Silent Mode or Do Not Disturb (DND) is controlled by your operating system and cannot be overridden by any web or mobile app.
+        </span>
+      </div>
     </div>
   );
 }

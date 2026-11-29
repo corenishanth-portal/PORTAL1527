@@ -210,6 +210,7 @@ export default async function AdminDashboardPage({
           }).catch(() => []),
           prisma.mark.findMany({
             where: { student: { classId, isActive: true } },
+            take: 2000,
             select: {
               studentId: true,
               examId: true,

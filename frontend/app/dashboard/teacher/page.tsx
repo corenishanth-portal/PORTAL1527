@@ -1,5 +1,6 @@
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { getEffectiveTimetable } from "@/backend/lib/timetable/getEffectiveTimetable";
 import { getSchoolNow, startOfSchoolDay } from "@/lib/time";
@@ -50,7 +51,7 @@ export default async function TeacherDashboard() {
     teacherAbsenceToday,
     upcomingEvents,
     upcomingMeetings
-  ] = await Promise.all([
+  ] = await withDbRetry(() => Promise.all([
     getClassCounts({ role: "TEACHER", teacherId: teacher.id }),
     getTotalStudents({ role: "TEACHER", teacherId: teacher.id }),
     prisma.assignment.count({
@@ -72,13 +73,15 @@ export default async function TeacherDashboard() {
         teacherId: teacher.id,
         date: todayDate,
         status: "ACTIVE"
-      }
+      },
+      select: { id: true, status: true, reason: true, fullDay: true, periodNumbers: true },
     }).catch(() => null),
     prisma.calendarEvent.findMany({
       where: {
         date: { gte: todayDate },
         OR: [{ audience: "ALL" }, { audience: "TEACHER" }, { type: "PROGRAM" }]
       },
+      select: { id: true, title: true, date: true, startTime: true, endTime: true, type: true, location: true },
       orderBy: { date: 'asc' },
       take: 4
     }).catch(() => []),
@@ -87,11 +90,24 @@ export default async function TeacherDashboard() {
         teachers: { some: { id: teacher.id } },
         date: { gte: todayDate }
       },
-      include: { parents: { include: { user: true } } },
+      select: {
+        id: true,
+        agenda: true,
+        date: true,
+        time: true,
+        location: true,
+        link: true,
+        parents: {
+          select: {
+            id: true,
+            user: { select: { name: true } },
+          },
+        },
+      },
       orderBy: [{ date: 'asc' }, { time: 'asc' }],
       take: 3
     }).catch(() => [])
-  ]);
+  ]));
 
   const classCount = classStats.totalSections;
   const studentCount = studentStats.activeStudents;

@@ -1,9 +1,11 @@
 export const dynamic = "force-dynamic";
+export const maxDuration = 10;
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry } from "@/lib/db";
 
 export async function GET() {
   try {
@@ -16,36 +18,38 @@ export async function GET() {
 
     // Timeout guard to prevent serverless function hangs under pool contention
     const fetchWork = async () => {
-      // Fetch up to 10 latest unseen notifications for this user (indexed query)
-      const unseen = await prisma.notification.findMany({
-        where: {
-          userId,
-          shownAt: null,
-          isRead: false,
-        },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        select: {
-          id: true,
-          title: true,
-          content: true,
-          body: true,
-          type: true,
-          category: true,
-          priority: true,
-          link: true,
-          data: true,
-          createdAt: true,
-        },
-      });
-
-      const totalUnseen = await prisma.notification.count({
-        where: {
-          userId,
-          shownAt: null,
-          isRead: false,
-        },
-      });
+      const [unseen, totalUnseen] = await withDbRetry(() =>
+        Promise.all([
+          prisma.notification.findMany({
+            where: {
+              userId,
+              shownAt: null,
+              isRead: false,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+            select: {
+              id: true,
+              title: true,
+              content: true,
+              body: true,
+              type: true,
+              category: true,
+              priority: true,
+              link: true,
+              data: true,
+              createdAt: true,
+            },
+          }),
+          prisma.notification.count({
+            where: {
+              userId,
+              shownAt: null,
+              isRead: false,
+            },
+          }),
+        ])
+      );
 
       // Mark fetched notifications as shown in background without blocking response
       if (unseen.length > 0) {

@@ -1,5 +1,6 @@
 import { getParentAndSelectedChild } from "./parentChildHelper";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry } from "@/lib/db";
 import styles from "./ParentDashboard.module.css";
 import {
   Percent, CheckCircle2, AlertCircle, CalendarCheck,
@@ -55,27 +56,34 @@ export default async function ParentDashboard({
     );
   }
 
-  // Helper to fetch latest exam with marks
+  // Helper to fetch latest exam with marks (explicit select, no SELECT *)
   const fetchLatestExam = async (classId: string) => {
+    const examSelect = {
+      id: true,
+      name: true,
+      date: true,
+      marks: {
+        select: {
+          score: true,
+          maxScore: true,
+          remarks: true,
+          studentId: true,
+          subjectId: true,
+          subject: { select: { id: true, name: true, passMarks: true } },
+        },
+      },
+    };
     const withMarks = await prisma.exam.findFirst({
       where: { classId, marks: { some: {} } },
       orderBy: { date: 'desc' },
-      include: {
-        marks: {
-          select: { score: true, maxScore: true, remarks: true, studentId: true, subjectId: true, subject: { select: { id: true, name: true, passMarks: true } } }
-        }
-      }
+      select: examSelect,
     });
     if (withMarks) return withMarks;
 
     return prisma.exam.findFirst({
       where: { classId },
       orderBy: { date: 'desc' },
-      include: {
-        marks: {
-          select: { score: true, maxScore: true, remarks: true, studentId: true, subjectId: true, subject: { select: { id: true, name: true, passMarks: true } } }
-        }
-      }
+      select: examSelect,
     });
   };
 
@@ -84,7 +92,7 @@ export default async function ParentDashboard({
   const todayDate = startOfSchoolDay();
 
   // 1. Fetch attendance summary (full academic range), recent entries, latest exam, schedule, and timetable concurrently
-  const [attSummary, attendanceRecords, lastExamWithMarks, calendarStats, effectiveScheduleSlots, weeklyTimetableSlots] = await Promise.all([
+  const [attSummary, attendanceRecords, lastExamWithMarks, calendarStats, effectiveScheduleSlots, weeklyTimetableSlots] = await withDbRetry(() => Promise.all([
     getStudentAttendanceSummary(selectedChild.id, { classId: selectedChild.classId }),
     prisma.attendance.findMany({
       where: { studentId: selectedChild.id },
@@ -125,7 +133,7 @@ export default async function ParentDashboard({
         })
       : Promise.resolve([])
     ).catch(() => []),
-  ]);
+  ]));
 
   const childClass = selectedChild.class;
   const presentedDays = attSummary.presentCount;

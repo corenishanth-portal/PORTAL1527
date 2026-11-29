@@ -26,6 +26,7 @@ export type AdminStudentItem = {
   absentCount: number;
   lateCount: number;
   leaveCount?: number;
+  onSessionName?: string;
   recentHistory?: {
     id: string;
     date: Date | string;
@@ -74,6 +75,7 @@ export default function AttendanceClient({
         absentCount: s.absentCount,
         lateCount: s.lateCount,
         leaveCount: s.leaveCount || 0,
+        onSessionName: s.onSessionName,
         recentHistory: s.recentHistory,
       };
     });

@@ -28,6 +28,7 @@ export type AttendancePersonItem = {
   absentCount: number;
   lateCount: number;
   leaveCount?: number;
+  onSessionName?: string;
   recentHistory?: {
     id: string;
     date: Date | string;
@@ -268,6 +269,7 @@ export default function AttendanceSessionManager({
     setSessionMap((prev) => {
       const activeMap = { ...prev[session] };
       filteredPeople.forEach((p) => {
+        if (status === "ABSENT" && p.onSessionName) return;
         activeMap[p.id] = {
           status,
           remarks: activeMap[p.id]?.remarks || "",
@@ -579,26 +581,64 @@ export default function AttendanceSessionManager({
 
                     {/* Attendance Status Buttons: P, A, L */}
                     <td className={styles.td} style={{ textAlign: "center" }}>
-                      <div className={styles.statusButtonGroup}>
-                        {/* P: Present */}
-                        <button
-                          type="button"
-                          onClick={() => setMemberStatus(person.id, "PRESENT")}
-                          className={`${styles.statusBtn} ${st === "PRESENT" ? styles.btnP_active : styles.btnP_inactive}`}
-                          title="Present"
-                        >
-                          P
-                        </button>
+                      {person.onSessionName ? (
+                        <div className="inline-flex flex-col items-center gap-1">
+                          <span
+                            style={{
+                              fontSize: "0.72rem",
+                              fontWeight: 700,
+                              color: "#2563eb",
+                              background: "rgba(37, 99, 235, 0.12)",
+                              border: "1px solid rgba(37, 99, 235, 0.25)",
+                              borderRadius: "12px",
+                              padding: "0.2rem 0.55rem",
+                              whiteSpace: "nowrap",
+                            }}
+                            title={`Enrolled in active ClassHub session: ${person.onSessionName}`}
+                          >
+                            On session: {person.onSessionName}
+                          </span>
+                          <div className={styles.statusButtonGroup}>
+                            <button
+                              type="button"
+                              onClick={() => setMemberStatus(person.id, "PRESENT")}
+                              className={`${styles.statusBtn} ${st === "PRESENT" ? styles.btnP_active : styles.btnP_inactive}`}
+                              title="Present"
+                            >
+                              P
+                            </button>
+                            <button
+                              type="button"
+                              disabled
+                              style={{ opacity: 0.35, cursor: "not-allowed" }}
+                              className={`${styles.statusBtn} ${styles.btnA_inactive}`}
+                              title={`Cannot mark absent: On session (${person.onSessionName})`}
+                            >
+                              A
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={styles.statusButtonGroup}>
+                          {/* P: Present */}
+                          <button
+                            type="button"
+                            onClick={() => setMemberStatus(person.id, "PRESENT")}
+                            className={`${styles.statusBtn} ${st === "PRESENT" ? styles.btnP_active : styles.btnP_inactive}`}
+                            title="Present"
+                          >
+                            P
+                          </button>
 
-                        {/* A: Absent */}
-                        <button
-                          type="button"
-                          onClick={() => setMemberStatus(person.id, "ABSENT")}
-                          className={`${styles.statusBtn} ${st === "ABSENT" ? styles.btnA_active : styles.btnA_inactive}`}
-                          title="Absent"
-                        >
-                          A
-                        </button>
+                          {/* A: Absent */}
+                          <button
+                            type="button"
+                            onClick={() => setMemberStatus(person.id, "ABSENT")}
+                            className={`${styles.statusBtn} ${st === "ABSENT" ? styles.btnA_active : styles.btnA_inactive}`}
+                            title="Absent"
+                          >
+                            A
+                          </button>
 
                         {/* L: Late (Replaced Leave) */}
                         <button
@@ -610,6 +650,7 @@ export default function AttendanceSessionManager({
                           L
                         </button>
                       </div>
+                      )}
                     </td>
                   </tr>
                 );

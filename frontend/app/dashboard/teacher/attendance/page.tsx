@@ -12,6 +12,7 @@ import {
   toDateString,
 } from "@/backend/lib/services/attendanceCalculation";
 import { summarizeAttendanceRecords } from "@/backend/services/stats";
+import { getStudentsOnSessionForDate } from "@/lib/sessions/activeSessionLookup";
 
 export default async function TeacherAttendancePage({
   searchParams,
@@ -179,6 +180,10 @@ export default async function TeacherAttendancePage({
   let classData = null;
 
   if (myClass && canManage !== "false") {
+    const onSessionMap = await getStudentsOnSessionForDate(
+      myClass.students.map((s) => s.id),
+      todayStr
+    );
     const serializedStudents: TeacherStudentItem[] = myClass.students.map((s) => {
       const todayRecords = s.attendances.filter((a) => {
         const attDate = toDateString(a.date);
@@ -218,6 +223,7 @@ export default async function TeacherAttendancePage({
         absentCount: sStats.absentCount,
         lateCount: sStats.lateCount,
         leaveCount: sStats.leaveCount,
+        onSessionName: onSessionMap[s.id],
         recentHistory: s.attendances.slice(0, 30).map((a) => {
           const isAN = a.remarks?.toUpperCase().includes("AFTERNOON") || new Date(a.date).getUTCHours() >= 12;
           return {

@@ -1,10 +1,22 @@
 export default function ClassHubLoading() {
   return (
-    <div style={{ padding: "1.5rem", maxWidth: "1000px", margin: "0 auto" }}>
-      <div style={{ height: 28, width: 180, borderRadius: 8, background: "rgba(148,163,184,0.2)", marginBottom: "1rem" }} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
-        <div style={{ height: 160, borderRadius: 16, background: "rgba(148,163,184,0.14)" }} />
-        <div style={{ height: 160, borderRadius: 16, background: "rgba(148,163,184,0.14)" }} />
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+      <div className="h-8 w-48 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] animate-pulse" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="h-20 rounded-2xl bg-[var(--card-bg)] border border-[var(--border-color)] animate-pulse"
+          />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-44 rounded-2xl bg-[var(--card-bg)] border border-[var(--border-color)] animate-pulse"
+          />
+        ))}
       </div>
     </div>
   );

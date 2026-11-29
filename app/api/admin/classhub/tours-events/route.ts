@@ -1,20 +1,56 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
+import { z } from "zod";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
+import {
+  computeSchoolWindows,
+  deriveSessionStatus,
+  summarizeSchoolWindows,
+} from "@/lib/sessions/schoolWindow";
+import { getEffectiveSchoolTiming } from "@/lib/sessions/schoolTiming";
+import {
+  cascadeDeleteSessionAssets,
+  deleteSessionMessage,
+  getSessionAttendanceReport,
+  isMainAdminRole,
+  listSessionMessagesForUser,
+  MarkAttendanceInputSchema,
+  markSessionAttendance,
+  ScheduleInputSchema,
+  sendSessionMessage,
+  SendSessionMessageSchema,
+  validateAndBuildSchedule,
+} from "@/lib/sessions/sessionService";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 async function requireAdmin() {
   const session = await getServerSession(getAuthOptions());
-  const role = String(session?.user?.role || "").toUpperCase();
-  if (!session?.user?.id || (role !== "ADMIN" && role !== "SUPER_ADMIN")) {
+  if (!session?.user?.id || !isMainAdminRole(session.user.role)) {
     return null;
   }
   return session;
 }
+
+const CreateTourEventSchema = z.object({
+  title: z.string().trim().min(1, "Title is required."),
+  type: z.enum(["TOUR", "EVENT"]).optional().default("TOUR"),
+  location: z.string().trim().max(300).optional(),
+  eventDate: z.string().optional(),
+  description: z.string().trim().max(2000).optional(),
+  staffUserIds: z.array(z.string().min(1)).optional().default([]),
+  classId: z.string().trim().optional(),
+  addWholeClass: z.boolean().optional().default(false),
+  studentIds: z.array(z.string().min(1)).optional().default([]),
+  startDate: z.string().optional(),
+  startTime: z.string().optional(),
+  endDate: z.string().optional(),
+  endTime: z.string().optional(),
+  allowPast: z.boolean().optional().default(false),
+});
 
 export async function GET(req: Request) {
   try {
@@ -25,11 +61,60 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId")?.trim() || "";
+    const action = searchParams.get("action")?.trim() || "";
+    const id = searchParams.get("id")?.trim() || "";
 
-    const [toursEvents, classes, staffMembers, classStudents] = await withDbRetry(() =>
+    if (action === "getAttendance" && id) {
+      const report = await getSessionAttendanceReport("TOUR_EVENT", id);
+      if (!report) {
+        return NextResponse.json({ success: false, error: "Tour/Event not found." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, report });
+    }
+
+    if (action === "exportCsv" && id) {
+      const report = await getSessionAttendanceReport("TOUR_EVENT", id);
+      if (!report) {
+        return NextResponse.json({ success: false, error: "Tour/Event not found." }, { status: 404 });
+      }
+      const dateHeaders = report.daySummaries.map((d) => d.date);
+      const headerRow = ["Student Name", "Roll No", "Class", "Present Minutes", "Total School Minutes", "Attendance %", ...dateHeaders];
+      const rows = report.studentSummaries.map((st) => [
+        `"${st.name.replace(/"/g, '""')}"`,
+        `"${(st.rollNumber || "").replace(/"/g, '""')}"`,
+        `"${st.className.replace(/"/g, '""')}"`,
+        String(st.presentMinutes),
+        String(st.totalCountableMinutes),
+        `${st.attendancePercentage}%`,
+        ...dateHeaders.map((d) => st.recordsByDate[d]?.status || "-"),
+      ]);
+      const csv = [headerRow.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      return new NextResponse(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="tour-event-${id}-attendance.csv"`,
+        },
+      });
+    }
+
+    if (action === "getMessages" && id) {
+      const res = await listSessionMessagesForUser({
+        sessionType: "TOUR_EVENT",
+        sessionId: id,
+        userId: session.user.id,
+        role: session.user.role,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, messages: res.messages });
+    }
+
+    const [toursEventsRaw, classes, staffMembers, classStudents, timing] = await withDbRetry(() =>
       Promise.all([
         prisma.tourEvent.findMany({
-          where: { isActive: true },
+          where: { isActive: true, ...(id ? { id } : {}) },
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
@@ -37,6 +122,8 @@ export async function GET(req: Request) {
             type: true,
             location: true,
             eventDate: true,
+            startAt: true,
+            endAt: true,
             description: true,
             createdAt: true,
             staffAssignments: {
@@ -96,8 +183,19 @@ export async function GET(req: Request) {
               select: { id: true, firstName: true, lastName: true, rollNumber: true },
             })
           : Promise.resolve([]),
+        getEffectiveSchoolTiming(),
       ])
     );
+
+    const toursEvents = toursEventsRaw.map((te) => {
+      const windows =
+        te.startAt && te.endAt ? computeSchoolWindows(te.startAt, te.endAt, timing) : [];
+      return {
+        ...te,
+        status: deriveSessionStatus(te.startAt, te.endAt),
+        schoolSummary: te.startAt && te.endAt ? summarizeSchoolWindows(windows) : null,
+      };
+    });
 
     return NextResponse.json({
       success: true,
@@ -105,6 +203,7 @@ export async function GET(req: Request) {
       classes,
       staffMembers,
       classStudents,
+      timing,
     });
   } catch (err) {
     console.error("[GET /api/admin/classhub/tours-events]", err instanceof Error ? err.message : String(err));
@@ -119,29 +218,51 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json().catch(() => null);
-    const title = typeof body?.title === "string" ? body.title.trim() : "";
-    if (!title) {
-      return NextResponse.json({ success: false, error: "Title is required." }, { status: 400 });
+    const rawBody = await req.json().catch(() => null);
+    const parsed = CreateTourEventSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: parsed.error.issues[0]?.message || "Invalid input." },
+        { status: 400 }
+      );
     }
 
-    const type = body?.type === "EVENT" ? "EVENT" : "TOUR";
-    const parsedDate =
-      typeof body?.eventDate === "string" && body.eventDate.trim()
+    const body = parsed.data;
+    let startAt: Date | null = null;
+    let endAt: Date | null = null;
+
+    if (body.startDate || body.endDate || body.startTime || body.endTime) {
+      const schedParsed = ScheduleInputSchema.safeParse({
+        startDate: body.startDate,
+        startTime: body.startTime,
+        endDate: body.endDate,
+        endTime: body.endTime,
+        allowPast: body.allowPast,
+      });
+      if (!schedParsed.success) {
+        return NextResponse.json(
+          { success: false, error: schedParsed.error.issues[0]?.message || "Invalid schedule." },
+          { status: 400 }
+        );
+      }
+      const validated = await validateAndBuildSchedule(schedParsed.data, Boolean(body.allowPast));
+      if (!validated.ok) {
+        return NextResponse.json({ success: false, error: validated.error }, { status: 400 });
+      }
+      startAt = validated.startAt;
+      endAt = validated.endAt;
+    }
+
+    const parsedEventDate =
+      body.eventDate && body.eventDate.trim()
         ? new Date(body.eventDate.trim())
-        : null;
+        : startAt;
 
-    const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
-      ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-      : [];
+    const staffUserIds = Array.from(new Set(body.staffUserIds));
+    const classId = body.classId || "";
+    let studentIds = Array.from(new Set(body.studentIds));
 
-    const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
-    const addWholeClass = Boolean(body?.addWholeClass);
-    let studentIds: string[] = Array.isArray(body?.studentIds)
-      ? Array.from(new Set(body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-      : [];
-
-    if (studentIds.length === 0 && classId && addWholeClass) {
+    if (studentIds.length === 0 && classId && body.addWholeClass) {
       const clsStudents = await withDbRetry(() =>
         prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
       );
@@ -151,11 +272,13 @@ export async function POST(req: Request) {
     const created = await withDbRetry(() =>
       prisma.tourEvent.create({
         data: {
-          title,
-          type,
-          location: typeof body?.location === "string" ? body.location.trim() || null : null,
-          eventDate: parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : null,
-          description: typeof body?.description === "string" ? body.description.trim() || null : null,
+          title: body.title,
+          type: body.type,
+          location: body.location || null,
+          eventDate: parsedEventDate && !isNaN(parsedEventDate.getTime()) ? parsedEventDate : null,
+          startAt,
+          endAt,
+          description: body.description || null,
           ...(staffUserIds.length > 0
             ? {
                 staffAssignments: {
@@ -177,7 +300,17 @@ export async function POST(req: Request) {
               }
             : {}),
         },
-        select: { id: true, title: true, type: true, location: true, eventDate: true, description: true, createdAt: true },
+        select: {
+          id: true,
+          title: true,
+          type: true,
+          location: true,
+          eventDate: true,
+          startAt: true,
+          endAt: true,
+          description: true,
+          createdAt: true,
+        },
       })
     );
 
@@ -199,23 +332,25 @@ export async function PATCH(req: Request) {
     const action = body?.action;
 
     if (action === "addStudents") {
-      const tourEventId = typeof body?.tourEventId === "string" ? body.tourEventId.trim() : "";
-      const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
-      let studentIds: string[] = Array.isArray(body?.studentIds)
-        ? body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)
-        : [];
-
-      if (!tourEventId) {
+      const schema = z.object({
+        tourEventId: z.string().min(1),
+        classId: z.string().optional().default(""),
+        studentIds: z.array(z.string().min(1)).optional().default([]),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
         return NextResponse.json({ success: false, error: "tourEventId is required." }, { status: 400 });
       }
-
-      if (studentIds.length === 0 && classId) {
+      let studentIds = Array.from(new Set(parsed.data.studentIds));
+      if (studentIds.length === 0 && parsed.data.classId) {
         const classStudents = await withDbRetry(() =>
-          prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
+          prisma.student.findMany({
+            where: { classId: parsed.data.classId, isActive: true },
+            select: { id: true },
+          })
         );
         studentIds = classStudents.map((s) => s.id);
       }
-
       if (studentIds.length === 0) {
         return NextResponse.json({ success: false, error: "Select at least one student or class." }, { status: 400 });
       }
@@ -223,64 +358,162 @@ export async function PATCH(req: Request) {
       const result = await withDbRetry(() =>
         prisma.tourEventParticipant.createMany({
           data: studentIds.map((studentId) => ({
-            tourEventId,
+            tourEventId: parsed.data.tourEventId,
             studentId,
             status: "CONFIRMED",
           })),
           skipDuplicates: true,
         })
       );
-
       return NextResponse.json({ success: true, addedCount: result.count });
     }
 
     if (action === "updateParticipant") {
-      const participantId = typeof body?.participantId === "string" ? body.participantId.trim() : "";
-      const status = typeof body?.status === "string" ? body.status.trim().toUpperCase() : "CONFIRMED";
-      const notes = typeof body?.notes === "string" ? body.notes.trim() : undefined;
-
-      if (!participantId) {
-        return NextResponse.json({ success: false, error: "participantId is required." }, { status: 400 });
+      const schema = z.object({
+        participantId: z.string().min(1),
+        status: z.enum(["CONFIRMED", "PENDING", "CANCELLED"]),
+        notes: z.string().max(500).optional().default(""),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json({ success: false, error: "Invalid participant update." }, { status: 400 });
       }
-
-      const validStatus = ["CONFIRMED", "PENDING", "CANCELLED"].includes(status) ? status : "CONFIRMED";
-
       const updated = await withDbRetry(() =>
         prisma.tourEventParticipant.update({
-          where: { id: participantId },
+          where: { id: parsed.data.participantId },
           data: {
-            status: validStatus,
-            ...(notes !== undefined ? { notes: notes || null } : {}),
+            status: parsed.data.status,
+            notes: parsed.data.notes.trim() || null,
           },
-          select: { id: true, status: true, notes: true },
         })
       );
-
       return NextResponse.json({ success: true, participant: updated });
     }
 
     if (action === "updateStaff") {
-      const tourEventId = typeof body?.tourEventId === "string" ? body.tourEventId.trim() : "";
-      const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
-        ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-        : [];
-
-      if (!tourEventId) {
+      const schema = z.object({
+        tourEventId: z.string().min(1),
+        staffUserIds: z.array(z.string().min(1)).default([]),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
         return NextResponse.json({ success: false, error: "tourEventId is required." }, { status: 400 });
       }
+      const staffUserIds = Array.from(new Set(parsed.data.staffUserIds));
 
       await withDbRetry(() =>
         prisma.$transaction(async (tx) => {
-          await tx.tourEventStaff.deleteMany({ where: { tourEventId } });
+          await tx.tourEventStaff.deleteMany({
+            where: { tourEventId: parsed.data.tourEventId },
+          });
           if (staffUserIds.length > 0) {
             await tx.tourEventStaff.createMany({
-              data: staffUserIds.map((userId) => ({ tourEventId, userId })),
+              data: staffUserIds.map((userId) => ({
+                tourEventId: parsed.data.tourEventId,
+                userId,
+              })),
               skipDuplicates: true,
             });
           }
         })
       );
+      return NextResponse.json({ success: true });
+    }
 
+    if (action === "updateSchedule") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : body?.tourEventId;
+      if (!sessionId) {
+        return NextResponse.json({ success: false, error: "sessionId is required." }, { status: 400 });
+      }
+      const parsed = ScheduleInputSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.error.issues[0]?.message || "Invalid schedule." },
+          { status: 400 }
+        );
+      }
+      const validated = await validateAndBuildSchedule(parsed.data, true);
+      if (!validated.ok) {
+        return NextResponse.json({ success: false, error: validated.error }, { status: 400 });
+      }
+      const updated = await withDbRetry(() =>
+        prisma.tourEvent.update({
+          where: { id: sessionId },
+          data: {
+            startAt: validated.startAt,
+            endAt: validated.endAt,
+            eventDate: validated.startAt,
+          },
+          select: { id: true, startAt: true, endAt: true, eventDate: true },
+        })
+      );
+      return NextResponse.json({
+        success: true,
+        tourEvent: updated,
+        schoolSummary: validated.summary,
+      });
+    }
+
+    if (action === "markAttendance") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const parsed = MarkAttendanceInputSchema.safeParse(body);
+      if (!sessionId || !parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.success ? "sessionId is required." : parsed.error.issues[0]?.message },
+          { status: 400 }
+        );
+      }
+      const res = await markSessionAttendance({
+        sessionType: "TOUR_EVENT",
+        sessionId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+        input: parsed.data,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, ...res });
+    }
+
+    if (action === "sendMessage") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const parsed = SendSessionMessageSchema.safeParse(body);
+      if (!sessionId || !parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.success ? "sessionId is required." : parsed.error.issues[0]?.message },
+          { status: 400 }
+        );
+      }
+      const res = await sendSessionMessage({
+        sessionType: "TOUR_EVENT",
+        sessionId,
+        senderId: session.user.id,
+        senderRole: session.user.role,
+        input: parsed.data,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, message: res.message, recipientCount: res.recipientCount }, { status: 202 });
+    }
+
+    if (action === "deleteMessage") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const messageId = typeof body?.messageId === "string" ? body.messageId.trim() : "";
+      if (!sessionId || !messageId) {
+        return NextResponse.json({ success: false, error: "sessionId and messageId are required." }, { status: 400 });
+      }
+      const res = await deleteSessionMessage({
+        sessionType: "TOUR_EVENT",
+        sessionId,
+        messageId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
       return NextResponse.json({ success: true });
     }
 
@@ -308,6 +541,7 @@ export async function DELETE(req: Request) {
     }
 
     if (id) {
+      await cascadeDeleteSessionAssets("TOUR_EVENT", id);
       await withDbRetry(() => prisma.tourEvent.delete({ where: { id } }));
       return NextResponse.json({ success: true });
     }

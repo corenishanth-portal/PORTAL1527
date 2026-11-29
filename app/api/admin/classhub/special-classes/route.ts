@@ -1,20 +1,53 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
+import { z } from "zod";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
+import {
+  computeSchoolWindows,
+  deriveSessionStatus,
+  summarizeSchoolWindows,
+} from "@/lib/sessions/schoolWindow";
+import { getEffectiveSchoolTiming } from "@/lib/sessions/schoolTiming";
+import {
+  cascadeDeleteSessionAssets,
+  deleteSessionMessage,
+  getSessionAttendanceReport,
+  isMainAdminRole,
+  listSessionMessagesForUser,
+  MarkAttendanceInputSchema,
+  markSessionAttendance,
+  ScheduleInputSchema,
+  sendSessionMessage,
+  SendSessionMessageSchema,
+  validateAndBuildSchedule,
+} from "@/lib/sessions/sessionService";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 async function requireAdmin() {
   const session = await getServerSession(getAuthOptions());
-  const role = String(session?.user?.role || "").toUpperCase();
-  if (!session?.user?.id || (role !== "ADMIN" && role !== "SUPER_ADMIN")) {
+  if (!session?.user?.id || !isMainAdminRole(session.user.role)) {
     return null;
   }
   return session;
 }
+
+const CreateSpecialClassSchema = z.object({
+  name: z.string().trim().min(1, "Special class name is required."),
+  description: z.string().trim().max(2000).optional(),
+  staffUserIds: z.array(z.string().min(1)).optional().default([]),
+  classId: z.string().trim().optional(),
+  addWholeClass: z.boolean().optional().default(false),
+  studentIds: z.array(z.string().min(1)).optional().default([]),
+  startDate: z.string().optional(),
+  startTime: z.string().optional(),
+  endDate: z.string().optional(),
+  endTime: z.string().optional(),
+  allowPast: z.boolean().optional().default(false),
+});
 
 export async function GET(req: Request) {
   try {
@@ -25,17 +58,68 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId")?.trim() || "";
+    const action = searchParams.get("action")?.trim() || "";
+    const id = searchParams.get("id")?.trim() || "";
 
-    const [specialClasses, classes, staffMembers, classStudents] = await withDbRetry(() =>
+    if (action === "getAttendance" && id) {
+      const report = await getSessionAttendanceReport("SPECIAL_CLASS", id);
+      if (!report) {
+        return NextResponse.json({ success: false, error: "Special class not found." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, report });
+    }
+
+    if (action === "exportCsv" && id) {
+      const report = await getSessionAttendanceReport("SPECIAL_CLASS", id);
+      if (!report) {
+        return NextResponse.json({ success: false, error: "Special class not found." }, { status: 404 });
+      }
+      const dateHeaders = report.daySummaries.map((d) => d.date);
+      const headerRow = ["Student Name", "Roll No", "Class", "Present Minutes", "Total School Minutes", "Attendance %", ...dateHeaders];
+      const rows = report.studentSummaries.map((st) => [
+        `"${st.name.replace(/"/g, '""')}"`,
+        `"${(st.rollNumber || "").replace(/"/g, '""')}"`,
+        `"${st.className.replace(/"/g, '""')}"`,
+        String(st.presentMinutes),
+        String(st.totalCountableMinutes),
+        `${st.attendancePercentage}%`,
+        ...dateHeaders.map((d) => st.recordsByDate[d]?.status || "-"),
+      ]);
+      const csv = [headerRow.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      return new NextResponse(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="special-class-${id}-attendance.csv"`,
+        },
+      });
+    }
+
+    if (action === "getMessages" && id) {
+      const res = await listSessionMessagesForUser({
+        sessionType: "SPECIAL_CLASS",
+        sessionId: id,
+        userId: session.user.id,
+        role: session.user.role,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, messages: res.messages });
+    }
+
+    const [specialClassesRaw, classes, staffMembers, classStudents, timing] = await withDbRetry(() =>
       Promise.all([
         prisma.specialClass.findMany({
-          where: { isActive: true },
+          where: { isActive: true, ...(id ? { id } : {}) },
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
             name: true,
             description: true,
             teacherName: true,
+            startAt: true,
+            endAt: true,
             createdAt: true,
             staffAssignments: {
               select: {
@@ -94,8 +178,19 @@ export async function GET(req: Request) {
               select: { id: true, firstName: true, lastName: true, rollNumber: true },
             })
           : Promise.resolve([]),
+        getEffectiveSchoolTiming(),
       ])
     );
+
+    const specialClasses = specialClassesRaw.map((sc) => {
+      const windows =
+        sc.startAt && sc.endAt ? computeSchoolWindows(sc.startAt, sc.endAt, timing) : [];
+      return {
+        ...sc,
+        status: deriveSessionStatus(sc.startAt, sc.endAt),
+        schoolSummary: sc.startAt && sc.endAt ? summarizeSchoolWindows(windows) : null,
+      };
+    });
 
     return NextResponse.json({
       success: true,
@@ -103,6 +198,7 @@ export async function GET(req: Request) {
       classes,
       staffMembers,
       classStudents,
+      timing,
     });
   } catch (err) {
     console.error("[GET /api/admin/classhub/special-classes]", err instanceof Error ? err.message : String(err));
@@ -117,23 +213,46 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json().catch(() => null);
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
-    if (!name) {
-      return NextResponse.json({ success: false, error: "Special class name is required." }, { status: 400 });
+    const rawBody = await req.json().catch(() => null);
+    const parsed = CreateSpecialClassSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: parsed.error.issues[0]?.message || "Invalid input." },
+        { status: 400 }
+      );
     }
 
-    const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
-      ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-      : [];
+    const body = parsed.data;
+    let startAt: Date | null = null;
+    let endAt: Date | null = null;
 
-    const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
-    const addWholeClass = Boolean(body?.addWholeClass);
-    let studentIds: string[] = Array.isArray(body?.studentIds)
-      ? Array.from(new Set(body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-      : [];
+    if (body.startDate || body.endDate || body.startTime || body.endTime) {
+      const schedParsed = ScheduleInputSchema.safeParse({
+        startDate: body.startDate,
+        startTime: body.startTime,
+        endDate: body.endDate,
+        endTime: body.endTime,
+        allowPast: body.allowPast,
+      });
+      if (!schedParsed.success) {
+        return NextResponse.json(
+          { success: false, error: schedParsed.error.issues[0]?.message || "Invalid schedule." },
+          { status: 400 }
+        );
+      }
+      const validated = await validateAndBuildSchedule(schedParsed.data, Boolean(body.allowPast));
+      if (!validated.ok) {
+        return NextResponse.json({ success: false, error: validated.error }, { status: 400 });
+      }
+      startAt = validated.startAt;
+      endAt = validated.endAt;
+    }
 
-    if (studentIds.length === 0 && classId && addWholeClass) {
+    const staffUserIds = Array.from(new Set(body.staffUserIds));
+    const classId = body.classId || "";
+    let studentIds = Array.from(new Set(body.studentIds));
+
+    if (studentIds.length === 0 && classId && body.addWholeClass) {
       const clsStudents = await withDbRetry(() =>
         prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
       );
@@ -151,9 +270,11 @@ export async function POST(req: Request) {
     const created = await withDbRetry(() =>
       prisma.specialClass.create({
         data: {
-          name,
-          description: typeof body?.description === "string" ? body.description.trim() || null : null,
+          name: body.name,
+          description: body.description || null,
           teacherName: teacherNames.length > 0 ? teacherNames.join(", ") : null,
+          startAt,
+          endAt,
           ...(staffUserIds.length > 0
             ? {
                 staffAssignments: {
@@ -175,7 +296,15 @@ export async function POST(req: Request) {
               }
             : {}),
         },
-        select: { id: true, name: true, description: true, teacherName: true, createdAt: true },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          teacherName: true,
+          startAt: true,
+          endAt: true,
+          createdAt: true,
+        },
       })
     );
 
@@ -197,90 +326,193 @@ export async function PATCH(req: Request) {
     const action = body?.action;
 
     if (action === "enrollStudents") {
-      const specialClassId = typeof body?.specialClassId === "string" ? body.specialClassId.trim() : "";
-      const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
-      let studentIds: string[] = Array.isArray(body?.studentIds)
-        ? body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)
-        : [];
-
-      if (!specialClassId) {
+      const schema = z.object({
+        specialClassId: z.string().min(1),
+        classId: z.string().optional().default(""),
+        studentIds: z.array(z.string().min(1)).optional().default([]),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
         return NextResponse.json({ success: false, error: "specialClassId is required." }, { status: 400 });
       }
-
-      if (studentIds.length === 0 && classId) {
+      let studentIds = Array.from(new Set(parsed.data.studentIds));
+      if (studentIds.length === 0 && parsed.data.classId) {
         const classStudents = await withDbRetry(() =>
-          prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
+          prisma.student.findMany({
+            where: { classId: parsed.data.classId, isActive: true },
+            select: { id: true },
+          })
         );
         studentIds = classStudents.map((s) => s.id);
       }
-
       if (studentIds.length === 0) {
         return NextResponse.json({ success: false, error: "Select at least one student or class." }, { status: 400 });
       }
 
       const result = await withDbRetry(() =>
         prisma.specialClassEnrollment.createMany({
-          data: studentIds.map((studentId) => ({ specialClassId, studentId })),
+          data: studentIds.map((studentId) => ({
+            specialClassId: parsed.data.specialClassId,
+            studentId,
+          })),
           skipDuplicates: true,
         })
       );
-
       return NextResponse.json({ success: true, addedCount: result.count });
     }
 
     if (action === "assignGrade") {
-      const enrollmentId = typeof body?.enrollmentId === "string" ? body.enrollmentId.trim() : "";
-      const grade = typeof body?.grade === "string" ? body.grade.trim() : "";
-      const remarks = typeof body?.remarks === "string" ? body.remarks.trim() : undefined;
-
-      if (!enrollmentId) {
+      const schema = z.object({
+        enrollmentId: z.string().min(1),
+        grade: z.string().max(40).optional().default(""),
+        remarks: z.string().max(500).optional().default(""),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
         return NextResponse.json({ success: false, error: "enrollmentId is required." }, { status: 400 });
       }
-
       const updated = await withDbRetry(() =>
         prisma.specialClassEnrollment.update({
-          where: { id: enrollmentId },
+          where: { id: parsed.data.enrollmentId },
           data: {
-            grade: grade || null,
-            ...(remarks !== undefined ? { remarks: remarks || null } : {}),
+            grade: parsed.data.grade.trim() || null,
+            remarks: parsed.data.remarks.trim() || null,
           },
-          select: { id: true, grade: true, remarks: true },
         })
       );
-
       return NextResponse.json({ success: true, enrollment: updated });
     }
 
     if (action === "updateStaff") {
-      const specialClassId = typeof body?.specialClassId === "string" ? body.specialClassId.trim() : "";
-      const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
-        ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
-        : [];
-
-      if (!specialClassId) {
+      const schema = z.object({
+        specialClassId: z.string().min(1),
+        staffUserIds: z.array(z.string().min(1)).default([]),
+      });
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
         return NextResponse.json({ success: false, error: "specialClassId is required." }, { status: 400 });
       }
-
-      const users = staffUserIds.length
-        ? await withDbRetry(() => prisma.user.findMany({ where: { id: { in: staffUserIds } }, select: { name: true } }))
-        : [];
+      const staffUserIds = Array.from(new Set(parsed.data.staffUserIds));
+      const users =
+        staffUserIds.length > 0
+          ? await withDbRetry(() =>
+              prisma.user.findMany({ where: { id: { in: staffUserIds } }, select: { name: true } })
+            )
+          : [];
 
       await withDbRetry(() =>
         prisma.$transaction(async (tx) => {
-          await tx.specialClassStaff.deleteMany({ where: { specialClassId } });
+          await tx.specialClassStaff.deleteMany({
+            where: { specialClassId: parsed.data.specialClassId },
+          });
           if (staffUserIds.length > 0) {
             await tx.specialClassStaff.createMany({
-              data: staffUserIds.map((userId) => ({ specialClassId, userId })),
+              data: staffUserIds.map((userId) => ({
+                specialClassId: parsed.data.specialClassId,
+                userId,
+              })),
               skipDuplicates: true,
             });
           }
           await tx.specialClass.update({
-            where: { id: specialClassId },
-            data: { teacherName: users.map((u) => u.name).join(", ") || null },
+            where: { id: parsed.data.specialClassId },
+            data: { teacherName: users.length > 0 ? users.map((u) => u.name).join(", ") : null },
           });
         })
       );
+      return NextResponse.json({ success: true });
+    }
 
+    if (action === "updateSchedule") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : body?.specialClassId;
+      if (!sessionId) {
+        return NextResponse.json({ success: false, error: "sessionId is required." }, { status: 400 });
+      }
+      const parsed = ScheduleInputSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.error.issues[0]?.message || "Invalid schedule." },
+          { status: 400 }
+        );
+      }
+      const validated = await validateAndBuildSchedule(parsed.data, true);
+      if (!validated.ok) {
+        return NextResponse.json({ success: false, error: validated.error }, { status: 400 });
+      }
+      const updated = await withDbRetry(() =>
+        prisma.specialClass.update({
+          where: { id: sessionId },
+          data: { startAt: validated.startAt, endAt: validated.endAt },
+          select: { id: true, startAt: true, endAt: true },
+        })
+      );
+      return NextResponse.json({
+        success: true,
+        specialClass: updated,
+        schoolSummary: validated.summary,
+      });
+    }
+
+    if (action === "markAttendance") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const parsed = MarkAttendanceInputSchema.safeParse(body);
+      if (!sessionId || !parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.success ? "sessionId is required." : parsed.error.issues[0]?.message },
+          { status: 400 }
+        );
+      }
+      const res = await markSessionAttendance({
+        sessionType: "SPECIAL_CLASS",
+        sessionId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+        input: parsed.data,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, ...res });
+    }
+
+    if (action === "sendMessage") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const parsed = SendSessionMessageSchema.safeParse(body);
+      if (!sessionId || !parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.success ? "sessionId is required." : parsed.error.issues[0]?.message },
+          { status: 400 }
+        );
+      }
+      const res = await sendSessionMessage({
+        sessionType: "SPECIAL_CLASS",
+        sessionId,
+        senderId: session.user.id,
+        senderRole: session.user.role,
+        input: parsed.data,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({ success: true, message: res.message, recipientCount: res.recipientCount }, { status: 202 });
+    }
+
+    if (action === "deleteMessage") {
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+      const messageId = typeof body?.messageId === "string" ? body.messageId.trim() : "";
+      if (!sessionId || !messageId) {
+        return NextResponse.json({ success: false, error: "sessionId and messageId are required." }, { status: 400 });
+      }
+      const res = await deleteSessionMessage({
+        sessionType: "SPECIAL_CLASS",
+        sessionId,
+        messageId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
       return NextResponse.json({ success: true });
     }
 
@@ -308,6 +540,7 @@ export async function DELETE(req: Request) {
     }
 
     if (id) {
+      await cascadeDeleteSessionAssets("SPECIAL_CLASS", id);
       await withDbRetry(() => prisma.specialClass.delete({ where: { id } }));
       return NextResponse.json({ success: true });
     }

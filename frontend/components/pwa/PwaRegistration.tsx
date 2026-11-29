@@ -26,6 +26,35 @@ export default function PwaRegistration() {
   const inFlightRef = useRef<boolean>(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && pathname && !pathname.startsWith("/login") && pathname !== "/") {
+      try {
+        const pendingRaw = localStorage.getItem("srt_pending_push_sub");
+        if (pendingRaw) {
+          const parsed = JSON.parse(pendingRaw);
+          if (parsed?.endpoint && parsed?.keys?.p256dh && parsed?.keys?.auth) {
+            fetch("/api/push/subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                endpoint: parsed.endpoint,
+                keys: parsed.keys,
+                platform: /android/i.test(navigator.userAgent)
+                  ? "ANDROID"
+                  : /iphone|ipad/i.test(navigator.userAgent)
+                  ? "IOS"
+                  : "WEB",
+                userAgent: navigator.userAgent,
+              }),
+            })
+              .then((res) => {
+                if (res.ok) localStorage.removeItem("srt_pending_push_sub");
+              })
+              .catch(() => {});
+          }
+        }
+      } catch {}
+    }
+
     // Only trigger push sync on explicit visibility/focus or initial load with 5-min cooldown
     // Avoids spawning redundant DB lambdas on every route navigation
     if (syncFnRef.current && Date.now() - lastSyncRef.current > 5 * 60 * 1000) {

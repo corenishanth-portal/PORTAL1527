@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import SplashScreen from "@/frontend/components/ui/SplashScreen";
+import OnboardingGate from "@/frontend/components/onboarding/OnboardingGate";
 import { getPersistedNativeSession } from "@/frontend/lib/authPersistence";
 
 interface HomeClientProps {
@@ -24,6 +25,7 @@ export default function HomeClient({
   const router = useRouter();
   // Show Home splash screen first on '/', then navigate to '/login' (or dashboard if logged in)
   const [showSplash, setShowSplash] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [targetDashboard, setTargetDashboard] = useState<string | null>(null);
 
   // On native mobile app, immediately hide the native container splash so the rich 3D web animation is visible
@@ -96,30 +98,38 @@ export default function HomeClient({
     }
   }, [authenticatedRole, router]);
 
-  // When splash loading animation completes: go to dashboard if logged in, or navigate to /login
+  const navigateToLogin = () => {
+    const params = new URLSearchParams();
+    if (initialError) params.set("error", initialError);
+    if (initialReason) params.set("reason", initialReason);
+    const qs = params.toString();
+    router.replace(qs ? `/login?${qs}` : "/login");
+  };
+
+  // When splash loading animation completes: go to dashboard if logged in, or run OnboardingGate -> /login
   const handleSplashComplete = () => {
     setShowSplash(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("splash-complete"));
-      if (!targetDashboard) {
-        window.dispatchEvent(new CustomEvent("open-install-prompt"));
-      }
     }
     if (targetDashboard) {
       router.replace(targetDashboard);
     } else {
-      const params = new URLSearchParams();
-      if (initialError) params.set("error", initialError);
-      if (initialReason) params.set("reason", initialReason);
-      const qs = params.toString();
-      router.replace(qs ? `/login?${qs}` : "/login");
+      setShowOnboarding(true);
     }
   };
 
   return (
-    <SplashScreen
-      forceShow={true}
-      onComplete={handleSplashComplete}
-    />
+    <>
+      {showSplash && (
+        <SplashScreen
+          forceShow={true}
+          onComplete={handleSplashComplete}
+        />
+      )}
+      {!showSplash && showOnboarding && (
+        <OnboardingGate onComplete={navigateToLogin} />
+      )}
+    </>
   );
 }

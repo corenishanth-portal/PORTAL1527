@@ -66,94 +66,102 @@ export async function uploadFileWithProgress(
   console.log(`[UploadHelper] Step 1 complete (${Date.now() - uploadStart}ms): directToS3=${directToS3}, attachmentId=${attachmentId}`);
 
   if (directToS3) {
-    // 2. Direct-to-S3 pre-signed PUT with granular progress
-    await new Promise<void>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
+    // 2. Direct-to-S3 pre-signed PUT with automatic 3-try backoff retry
+    const retryDelays = [300, 900, 2000];
+    let lastPutErr: unknown = null;
 
-      if (abortSignal) {
-        abortSignal.addEventListener("abort", () => {
-          xhr.abort();
-          reject(new ApiError({
-            status: 499,
-            code: "ABORTED",
-            userMessage: "Upload was cancelled.",
-          }));
-        });
-      }
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
 
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable && onProgress) {
-          const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
-          onProgress(pct);
-        }
-      };
-
-      xhr.onerror = () => {
-        reject(new ApiError({
-          status: 0,
-          code: "NETWORK_ERROR",
-          userMessage: "Network connection failed during upload. Please check your connection and retry.",
-          isNetworkError: true,
-        }));
-      };
-
-      xhr.ontimeout = () => {
-        reject(new ApiError({
-          status: 408,
-          code: "TIMEOUT",
-          userMessage: "Upload timed out after 3 minutes. Please check your internet connection speed and retry.",
-          isNetworkError: true,
-        }));
-      };
-
-      const reqHeaders = presignRes.headers || { "Content-Type": file.type || "application/octet-stream" };
-      console.log(`[UploadHelper:Debug] Sending PUT to S3:`, {
-        url: uploadUrl,
-        headers: reqHeaders,
-        fileSize: file.size,
-        fileType: file.type,
-      });
-
-      xhr.open("PUT", uploadUrl, true);
-      xhr.timeout = 180000; // 3 minutes timeout for large files
-
-      if (presignRes.headers) {
-        for (const [key, val] of Object.entries(presignRes.headers)) {
-          xhr.setRequestHeader(key, val);
-        }
-      } else {
-        xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-      }
-
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          if (onProgress) onProgress(100);
-          console.log(`[UploadHelper:Debug] S3 upload succeeded with status ${xhr.status}`);
-          resolve();
-        } else {
-          console.error(`[UploadHelper:Debug] S3 PUT failed with status ${xhr.status}:`, {
-            status: xhr.status,
-            statusText: xhr.statusText,
-            responseHeaders: xhr.getAllResponseHeaders(),
-            responseBody: xhr.responseText?.slice(0, 500),
-          });
-          let cleanMessage = "Storage rejected the upload.";
-          if (xhr.status === 403) {
-            cleanMessage = "Storage authorization expired or access was denied. S3 CORS or permissions may need updating.";
-          } else if (xhr.status === 413) {
-            cleanMessage = "File exceeds the storage provider's maximum upload limit.";
+          if (abortSignal) {
+            if (abortSignal.aborted) {
+              reject(new ApiError({ status: 499, code: "ABORTED", userMessage: "Upload was cancelled." }));
+              return;
+            }
+            abortSignal.addEventListener("abort", () => {
+              xhr.abort();
+              reject(new ApiError({ status: 499, code: "ABORTED", userMessage: "Upload was cancelled." }));
+            });
           }
-          reject(new ApiError({
-            status: xhr.status,
-            code: `STORAGE_${xhr.status}`,
-            userMessage: cleanMessage,
-            rawText: xhr.responseText?.slice(0, 300),
-          }));
-        }
-      };
 
-      xhr.send(file);
-    });
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable && onProgress) {
+              const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
+              onProgress(pct);
+            }
+          };
+
+          xhr.onerror = () => {
+            reject(
+              new ApiError({
+                status: 0,
+                code: "NETWORK_ERROR",
+                userMessage: "Network connection failed during upload. Retrying...",
+                isNetworkError: true,
+              })
+            );
+          };
+
+          xhr.ontimeout = () => {
+            reject(
+              new ApiError({
+                status: 408,
+                code: "TIMEOUT",
+                userMessage: "Upload timed out. Please check your connection and retry.",
+                isNetworkError: true,
+              })
+            );
+          };
+
+          xhr.open("PUT", uploadUrl, true);
+          xhr.timeout = 180000;
+
+          if (presignRes.headers) {
+            for (const [key, val] of Object.entries(presignRes.headers)) {
+              xhr.setRequestHeader(key, val);
+            }
+          } else {
+            xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+          }
+
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              if (onProgress) onProgress(100);
+              resolve();
+            } else {
+              let cleanMessage = "Storage rejected the upload.";
+              if (xhr.status === 403) {
+                cleanMessage = "Storage authorization expired or access was denied. Check bucket CORS/permissions.";
+              } else if (xhr.status === 413) {
+                cleanMessage = "File exceeds the storage provider's maximum upload limit.";
+              }
+              reject(
+                new ApiError({
+                  status: xhr.status,
+                  code: `STORAGE_${xhr.status}`,
+                  userMessage: cleanMessage,
+                  rawText: xhr.responseText?.slice(0, 300),
+                })
+              );
+            }
+          };
+
+          xhr.send(file);
+        });
+        lastPutErr = null;
+        break;
+      } catch (err: any) {
+        lastPutErr = err;
+        const isRetryable = err?.code === "NETWORK_ERROR" || err?.code === "TIMEOUT" || (err?.status >= 500 && err?.status < 600);
+        if (!isRetryable || err?.code === "ABORTED" || attempt === retryDelays.length) {
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, retryDelays[attempt]));
+      }
+    }
+    if (lastPutErr) throw lastPutErr;
 
     // 3. Complete and verify upload on backend (instant DB status update)
     console.log(`[UploadHelper] Step 3: Finalizing attachment id=${attachmentId}...`);

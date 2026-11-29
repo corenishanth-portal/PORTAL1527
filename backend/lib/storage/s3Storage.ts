@@ -191,11 +191,14 @@ export async function getPresignedUploadUrl(
 
     const uploadUrl = await withTimeout(
       getSignedUrl(client, command, { expiresIn: expiresInSeconds }),
-      1500,
+      5000,
       "getPresignedUploadUrl"
     );
 
-    const publicUrl = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+    const endpoint = getS3Endpoint();
+    const publicUrl = endpoint
+      ? `${endpoint.replace(/\/$/, "")}/${bucket}/${key}`
+      : `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
     return { uploadUrl, key, publicUrl };
   } catch (err) {
     console.error("[S3Storage] Presigned upload URL generation failed or timed out:", err);
@@ -218,7 +221,7 @@ export async function getS3ObjectMetadata(
       Bucket: bucket,
       Key: key,
     });
-    const head = await withTimeout(client.send(command), 1500, "getS3ObjectMetadata");
+    const head = await withTimeout(client.send(command), 5000, "getS3ObjectMetadata");
     return {
       exists: true,
       size: head.ContentLength,
@@ -274,7 +277,7 @@ export async function deleteS3Object(key: string): Promise<boolean> {
       Bucket: bucket,
       Key: key,
     });
-    await withTimeout(client.send(command), 1500, "deleteS3Object");
+    await withTimeout(client.send(command), 5000, "deleteS3Object");
     return true;
   } catch (err) {
     console.error("[S3Storage] DeleteObject error:", err);

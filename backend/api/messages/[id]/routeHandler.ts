@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
+import { deleteS3Object } from "@/backend/lib/storage/s3Storage";
 
 export async function PATCH(
   request: Request,
@@ -114,13 +115,49 @@ export async function DELETE(
         );
       }
 
-      const deletedMessage = await prisma.message.update({
-        where: { id },
-        data: {
-          isDeleted: true,
-          content: "This message was deleted",
-        },
+      const { deletedMessage, attachments } = await prisma.$transaction(async (tx) => {
+        const linkedAttachments = await tx.attachment.findMany({
+          where: { messageId: id },
+          select: { id: true, storageKey: true },
+        });
+
+        if (linkedAttachments.length > 0) {
+          await tx.attachment.updateMany({
+            where: { id: { in: linkedAttachments.map((a) => a.id) } },
+            data: { status: "PENDING_DELETE", messageId: null },
+          });
+        }
+
+        const updated = await tx.message.update({
+          where: { id },
+          data: {
+            isDeleted: true,
+            content: "This message was deleted",
+            fileUrl: null,
+            fileName: null,
+            fileSize: null,
+            fileType: null,
+          },
+        });
+
+        return { deletedMessage: updated, attachments: linkedAttachments };
       });
+
+      // Delete each object from R2/S3; mark failed deletes as CLEANUP_FAILED for retry
+      if (attachments.length > 0) {
+        await Promise.allSettled(
+          attachments.map(async (att) => {
+            const ok = att.storageKey ? await deleteS3Object(att.storageKey) : true;
+            if (ok) {
+              await prisma.attachment.delete({ where: { id: att.id } }).catch(() => {});
+            } else {
+              await prisma.attachment
+                .update({ where: { id: att.id }, data: { status: "CLEANUP_FAILED" } })
+                .catch(() => {});
+            }
+          })
+        );
+      }
 
       return NextResponse.json({ success: true, message: deletedMessage, mode: 'for_everyone' });
     } else {

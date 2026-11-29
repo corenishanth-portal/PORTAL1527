@@ -60,7 +60,7 @@ const MAX_FILES = 5;
 async function compressImageIfNeeded(file: File): Promise<File> {
   if (
     !file.type.startsWith("image/") ||
-    file.size <= 500 * 1024 ||
+    file.size <= 200 * 1024 ||
     file.type === "image/gif" ||
     file.type === "image/svg+xml"
   ) {
@@ -100,9 +100,10 @@ async function compressImageIfNeeded(file: File): Promise<File> {
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert PNGs > 1MB or JPEGs to image/jpeg 0.85 for massive bandwidth savings
-        const outputFormat = (file.type === "image/png" && file.size > 1024 * 1024) ? "image/jpeg" : file.type;
-        const outputExt = outputFormat === "image/jpeg" ? ".jpg" : ".png";
+        // Prefer WebP for best compression, fallback to JPEG
+        const supportsWebp = canvas.toDataURL("image/webp").startsWith("data:image/webp");
+        const outputFormat = supportsWebp ? "image/webp" : "image/jpeg";
+        const outputExt = outputFormat === "image/webp" ? ".webp" : ".jpg";
         const cleanBaseName = file.name.replace(/\.[^/.]+$/, "");
         const newFileName = `${cleanBaseName}${outputExt}`;
 
@@ -119,7 +120,7 @@ async function compressImageIfNeeded(file: File): Promise<File> {
             }
           },
           outputFormat,
-          0.80
+          0.8
         );
       } catch {
         resolve(file);

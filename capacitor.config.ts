@@ -5,10 +5,10 @@ const config: CapacitorConfig = {
   appName: "SRT Portal",
   webDir: "www",
   server: {
-    url: "https://main.d3bt7u4517jg0f.amplifyapp.com",
+    url: "https://main.d1yybx71gdiffy.amplifyapp.com",
     cleartext: false,
     allowNavigation: [
-      "main.d3bt7u4517jg0f.amplifyapp.com",
+      "main.d1yybx71gdiffy.amplifyapp.com",
       "*.amplifyapp.com",
       "nipoportal.vercel.app",
       "*.vercel.app",

@@ -1,36 +1,26 @@
 {
   "project_info": {
-    "project_number": "520283257490",
-    "project_id": "srt-portal-515708",
-    "storage_bucket": "srt-portal-515708.firebasestorage.app"
+    "project_number": "244282876582",
+    "project_id": "srt-portal-10147",
+    "storage_bucket": "srt-portal-10147.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:520283257490:android:fea44587dbe1099e21844b",
+        "mobilesdk_app_id": "1:244282876582:android:f5741b78b8de4105c98a67",
         "android_client_info": {
           "package_name": "com.srtportal.app"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "520283257490-fnd4k25a1g7tdd750lpu2bhm8qqap72m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDxwB4uvFcBuS0zf24gzUY6cQ42FQFHVJA"
+          "current_key": "AIzaSyCgrKZyh_c7rFMitIIA7IIAfoVZjxTr34k"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "520283257490-fnd4k25a1g7tdd750lpu2bhm8qqap72m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }

@@ -79,6 +79,7 @@ export default function Sidebar({
   const adminLinks: NavItem[] = [
     { href: "/dashboard/admin", label: "Dashboard", icon: <LayoutDashboard size={20} /> },
     { href: "/dashboard/admin/main-roles", label: "Main Roles", icon: <Users size={20} /> },
+    { href: "/dashboard/admin/classhub", label: "ClassHub", icon: <Star size={20} /> },
     { href: "/dashboard/admin/teacher-attendance", label: "Teacher Attendance", icon: <UserCheck size={20} /> },
     { href: "/dashboard/admin/staff-attendance", label: "Staff Attendance", icon: <UserCheck size={20} /> },
     { href: "/admin/buses", label: "Bus Details & Fleet", icon: <Bus size={20} /> },

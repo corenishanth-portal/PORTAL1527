@@ -5,7 +5,7 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v23-live";
+const CACHE_NAME = "srt-pwa-v24-live";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -46,10 +46,7 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// Optional OneSignal Push SDK Integration
-try {
-  importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-} catch (e) {}
+// Firebase FCM + native WebPush handled directly without external OneSignal SW script
 
 // 1. Install Event: Pre-cache static offline shell immediately
 self.addEventListener("install", (event) => {
@@ -219,6 +216,8 @@ self.addEventListener("fetch", (event) => {
     request.headers.get("Next-Router-Prefetch") === "1";
   const isAuthOrPrivate =
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_vercel/") ||
+    url.pathname.startsWith("/_next/data/") ||
     url.pathname.includes("/auth/") ||
     url.pathname.startsWith("/dashboard") ||
     url.pathname.startsWith("/admin") ||

@@ -2,9 +2,7 @@
 
 import OneSignal from "react-onesignal";
 
-export const ONESIGNAL_APP_ID =
-  process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID ||
-  "63a34381-365f-40d4-b3ed-244c408f7243";
+export const ONESIGNAL_APP_ID = (process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID || "").trim();
 
 let isInitialized = false;
 let initPromise: Promise<void> | null = null;
@@ -12,10 +10,11 @@ let currentLoggedInUserId: string | null = null;
 let inFlightLoginPromise: Promise<boolean> | null = null;
 
 /**
- * Initialize OneSignal Web SDK v16 once per browser session
+ * Initialize OneSignal Web SDK v16 once per browser session (only when configured)
  */
 export async function initOneSignal(): Promise<void> {
   if (typeof window === "undefined") return;
+  if (!ONESIGNAL_APP_ID) return;
   if (isInitialized) return;
   if (initPromise) return initPromise;
 

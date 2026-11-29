@@ -14,7 +14,6 @@ import GlobalAppMount from "@/frontend/components/GlobalAppMount";
 import GlobalPrefetcher from "@/frontend/components/GlobalPrefetcher";
 
 import Script from "next/script";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { getSystemSettings } from "@/backend/api/actions/dashboard/admin/settings/actions";
 import { getAppUrl } from "@/lib/appUrl";
@@ -248,7 +247,6 @@ export default async function RootLayout({
           </ConfirmDialogProvider>
           </ToastProvider>
         </ThemeProvider>
-        <SpeedInsights />
         <GlobalAppMount />
         <GlobalPrefetcher />
         <OfflineBanner />

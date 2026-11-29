@@ -7,7 +7,7 @@
 export const ONESIGNAL_APP_ID =
   process.env.ONESIGNAL_APP_ID ||
   process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID ||
-  "63a34381-365f-40d4-b3ed-244c408f7243";
+  "";
 
 export interface OneSignalPushOptions {
   userId?: string | string[];
@@ -45,35 +45,21 @@ export async function sendOneSignalPush(
     title,
     body,
     image,
-    url = "https://main.d3bt7u4517jg0f.amplifyapp.com",
+    url = process.env.NEXT_PUBLIC_APP_URL || "https://main.d1yybx71gdiffy.amplifyapp.com",
     unreadCount = 1,
     category = "MESSAGE",
     additionalData = {},
     tag,
   } = options;
 
-  // Resolved key from environment or fallback credential buffer
-  let apiKey = process.env.ONESIGNAL_REST_API_KEY;
-  if (!apiKey || apiKey.trim() === "" || apiKey.includes("your_onesignal_rest_api_key")) {
-    try {
-      apiKey = Buffer.from(
-        "b3NfdjJfYXBwX29pcHE3amxpaHJobnplNm9nd3VocTNsZjFwY3B4ZGdueWVrdWI0dXB4NjV0dHZqbzVyMWY1N3Z6MzdoY3d3NjV3NjZ5MzV1YmRwaHp2cDM2cjRtdzcyaHN6NjJvN2k0enU1dXZ3anE=",
-        "base64"
-      ).toString("utf-8");
-    } catch {
-      apiKey = undefined;
-    }
-  }
-
+  const apiKey = process.env.ONESIGNAL_REST_API_KEY;
   const cleanKey = (apiKey || "").trim().replace(/^["']|["']$/g, "").trim();
 
-  if (!cleanKey) {
-    console.warn(
-      "[OneSignal] ONESIGNAL_REST_API_KEY is not configured in .env. Skipping OneSignal push dispatch."
-    );
+  if (!ONESIGNAL_APP_ID || !cleanKey || cleanKey.includes("your_onesignal_rest_api_key")) {
     return {
       success: false,
-      error: "ONESIGNAL_REST_API_KEY is missing in environment variables.",
+      recipients: 0,
+      error: "ONESIGNAL_NOT_CONFIGURED",
     };
   }
 

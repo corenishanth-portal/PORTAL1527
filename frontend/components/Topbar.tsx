@@ -104,19 +104,39 @@ export default function Topbar({
             return;
           }
 
-          const granted = await requestOneSignalPermission();
-          if (!granted && typeof Notification !== "undefined" && Notification.permission !== "granted") {
+          const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+            Promise.race([
+              promise,
+              new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+            ]);
+
+          let granted = typeof Notification !== "undefined" && Notification.permission === "granted";
+          if (!granted && typeof Notification !== "undefined" && Notification.permission !== "denied") {
+            const perm = await withTimeout(Notification.requestPermission(), 4000, "default" as NotificationPermission);
+            granted = perm === "granted";
+          }
+          if (!granted) {
+            await withTimeout(requestOneSignalPermission().catch(() => false), 2000, false);
+          }
+
+          if (typeof Notification !== "undefined" && Notification.permission !== "granted") {
             showToast("Please allow browser notifications to receive alerts on this device.", "warning", 4000);
             return;
           }
 
           if (user?.id) {
-            await loginToOneSignal(user.id).catch(() => {});
-            console.log("[Topbar] OneSignal state before test push:", getOneSignalSubscriptionState());
+            await withTimeout(loginToOneSignal(user.id).catch(() => {}), 1500, undefined);
           }
 
-          const reg = await navigator.serviceWorker.ready;
-          if (reg.pushManager) {
+          let reg = await withTimeout(
+            navigator.serviceWorker.getRegistration("/").then((r) => r || navigator.serviceWorker.register("/sw.js")),
+            4000,
+            undefined
+          );
+          if (!reg) {
+            reg = await withTimeout(navigator.serviceWorker.ready, 3000, undefined);
+          }
+          if (reg?.pushManager) {
             let sub = await reg.pushManager.getSubscription();
             if (!sub) {
               const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
@@ -179,9 +199,12 @@ export default function Topbar({
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
       const res = await fetch("/api/push/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           title: "🔔 SRT Portal Alert",
           message: `${user.name || "Administrator"}: Test push alert is active on your device!`,
@@ -189,7 +212,7 @@ export default function Topbar({
           broadcast: false,
           idempotencyKey,
         }),
-      });
+      }).finally(() => clearTimeout(timeoutId));
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success && (data.delivered ?? 0) >= 1) {

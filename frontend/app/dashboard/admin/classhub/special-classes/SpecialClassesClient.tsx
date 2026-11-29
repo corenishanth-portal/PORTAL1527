@@ -1,23 +1,41 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Trash2, UserPlus, Check } from "lucide-react";
+import {
+  ArrowLeft,
+  Award,
+  Check,
+  Loader2,
+  Plus,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 
-interface ClassOption {
+type StaffMember = {
   id: string;
   name: string;
-  section: string;
-}
+  role: string;
+  email: string;
+  staff: { designation: string | null } | null;
+};
 
-interface ClassStudent {
+type ClassItem = {
+  id: string;
+  name: string;
+  section: string | null;
+};
+
+type ClassStudent = {
   id: string;
   firstName: string;
   lastName: string;
-  rollNumber: string;
-}
+  rollNumber: string | null;
+};
 
-interface Enrollment {
+type Enrollment = {
   id: string;
   studentId: string;
   grade: string | null;
@@ -26,400 +44,870 @@ interface Enrollment {
     id: string;
     firstName: string;
     lastName: string;
-    rollNumber: string;
-    class: { id: string; name: string; section: string } | null;
+    rollNumber: string | null;
+    class: { id: string; name: string; section: string | null } | null;
   };
-}
+};
 
-interface SpecialClassItem {
+type StaffAssignment = {
+  id: string;
+  userId: string;
+  user: {
+    id: string;
+    name: string;
+    role: string;
+    email: string;
+  };
+};
+
+type SpecialClassItem = {
   id: string;
   name: string;
   description: string | null;
   teacherName: string | null;
-  schedule: string | null;
+  createdAt: string;
+  staffAssignments: StaffAssignment[];
   enrollments: Enrollment[];
-}
+};
+
+const formatClassName = (c: { name: string; section: string | null }) =>
+  c.section ? `${c.name} - ${c.section}` : c.name;
 
 export default function SpecialClassesClient() {
-  const [items, setItems] = useState<SpecialClassItem[]>([]);
-  const [classes, setClasses] = useState<ClassOption[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [classStudents, setClassStudents] = useState<ClassStudent[]>([]);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
-  const [activeSpecialClassId, setActiveSpecialClassId] = useState<string>("");
-
-  const [name, setName] = useState("");
-  const [teacherName, setTeacherName] = useState("");
-  const [schedule, setSchedule] = useState("");
-  const [description, setDescription] = useState("");
-
-  const [gradeDrafts, setGradeDrafts] = useState<Record<string, string>>({});
+  const [specialClasses, setSpecialClasses] = useState<SpecialClassItem[]>([]);
+  const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const loadData = useCallback(async (classIdFilter = "") => {
+  // Create form state
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
+  const [createClassId, setCreateClassId] = useState("");
+  const [createClassStudents, setCreateClassStudents] = useState<ClassStudent[]>([]);
+  const [loadingCreateStudents, setLoadingCreateStudents] = useState(false);
+  const [addWholeClassOnCreate, setAddWholeClassOnCreate] = useState(true);
+  const [selectedCreateStudentIds, setSelectedCreateStudentIds] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
+
+  // Enroll into existing special class state
+  const [enrollingClassId, setEnrollingClassId] = useState<string | null>(null);
+  const [enrollTargetClassId, setEnrollTargetClassId] = useState("");
+  const [enrollClassStudents, setEnrollClassStudents] = useState<ClassStudent[]>([]);
+  const [loadingEnrollStudents, setLoadingEnrollStudents] = useState(false);
+  const [enrollWholeClass, setEnrollWholeClass] = useState(true);
+  const [selectedEnrollStudentIds, setSelectedEnrollStudentIds] = useState<string[]>([]);
+  const [enrolling, setEnrolling] = useState(false);
+
+  // Edit staff on existing special class
+  const [editingStaffForId, setEditingStaffForId] = useState<string | null>(null);
+  const [editStaffIds, setEditStaffIds] = useState<string[]>([]);
+  const [savingStaff, setSavingStaff] = useState(false);
+
+  // Grade inline edit
+  const [gradeDrafts, setGradeDrafts] = useState<Record<string, { grade: string; remarks: string }>>({});
+  const [savingGradeId, setSavingGradeId] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
     try {
-      const qs = classIdFilter ? `?classId=${encodeURIComponent(classIdFilter)}` : "";
-      const res = await fetch(`/api/admin/classhub/special-classes${qs}`);
+      setLoading(true);
+      setError(null);
+      const res = await fetch("/api/admin/classhub/special-classes", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setItems(data.specialClasses || []);
-        setClasses(data.classes || []);
-        if (classIdFilter) {
-          setClassStudents(data.classStudents || []);
-        }
-        if (!activeSpecialClassId && data.specialClasses?.length > 0) {
-          setActiveSpecialClassId(data.specialClasses[0].id);
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to load special classes.");
+      }
+      setSpecialClasses(data.specialClasses || []);
+      setClasses(data.classes || []);
+      setStaffMembers(data.staffMembers || []);
+
+      const drafts: Record<string, { grade: string; remarks: string }> = {};
+      for (const sc of data.specialClasses || []) {
+        for (const en of sc.enrollments || []) {
+          drafts[en.id] = {
+            grade: en.grade || "",
+            remarks: en.remarks || "",
+          };
         }
       }
-    } catch {
-      setMessage("Failed to load special classes.");
+      setGradeDrafts(drafts);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load data.");
     } finally {
       setLoading(false);
     }
-  }, [activeSpecialClassId]);
+  }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const handleClassChange = async (classId: string) => {
-    setSelectedClassId(classId);
-    setSelectedStudentIds([]);
+  const fetchStudentsForClass = async (
+    classId: string,
+    setStudents: React.Dispatch<React.SetStateAction<ClassStudent[]>>,
+    setSelected: React.Dispatch<React.SetStateAction<string[]>>,
+    setBusy: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
     if (!classId) {
-      setClassStudents([]);
+      setStudents([]);
+      setSelected([]);
       return;
     }
-    await loadData(classId);
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setBusy(true);
-    setMessage(null);
     try {
-      const res = await fetch("/api/admin/classhub/special-classes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, teacherName, schedule, description }),
-      });
+      setBusy(true);
+      const res = await fetch(
+        `/api/admin/classhub/special-classes?classId=${encodeURIComponent(classId)}`,
+        { cache: "no-store" }
+      );
       const data = await res.json();
       if (res.ok && data.success) {
-        setName("");
-        setTeacherName("");
-        setSchedule("");
-        setDescription("");
-        setActiveSpecialClassId(data.specialClass.id);
-        setMessage("Special class created.");
-        await loadData(selectedClassId);
-      } else {
-        setMessage(data.error || "Could not create special class.");
+        const list: ClassStudent[] = data.classStudents || [];
+        setStudents(list);
+        setSelected(list.map((s) => s.id));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const handleEnrollStudents = async (wholeClass: boolean) => {
-    if (!activeSpecialClassId || !selectedClassId) return;
-    setBusy(true);
-    setMessage(null);
+  const handleCreateClassChange = (classId: string) => {
+    setCreateClassId(classId);
+    setAddWholeClassOnCreate(true);
+    fetchStudentsForClass(
+      classId,
+      setCreateClassStudents,
+      setSelectedCreateStudentIds,
+      setLoadingCreateStudents
+    );
+  };
+
+  const handleEnrollClassChange = (classId: string) => {
+    setEnrollTargetClassId(classId);
+    setEnrollWholeClass(true);
+    fetchStudentsForClass(
+      classId,
+      setEnrollClassStudents,
+      setSelectedEnrollStudentIds,
+      setLoadingEnrollStudents
+    );
+  };
+
+  const toggleId = (list: string[], id: string) =>
+    list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("Special Class Name is required.");
+      return;
+    }
     try {
+      setCreating(true);
+      setError(null);
+      setNotice(null);
+
+      const res = await fetch("/api/admin/classhub/special-classes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim() || undefined,
+          staffUserIds: selectedStaffIds,
+          classId: createClassId || undefined,
+          addWholeClass: createClassId ? addWholeClassOnCreate : false,
+          studentIds:
+            createClassId && !addWholeClassOnCreate ? selectedCreateStudentIds : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to create special class.");
+      }
+
+      setName("");
+      setDescription("");
+      setSelectedStaffIds([]);
+      setCreateClassId("");
+      setCreateClassStudents([]);
+      setSelectedCreateStudentIds([]);
+      setAddWholeClassOnCreate(true);
+      setNotice("Special class created successfully.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create special class.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleEnrollSubmit = async (specialClassId: string) => {
+    if (!enrollTargetClassId) {
+      setError("Please select a class first.");
+      return;
+    }
+    if (!enrollWholeClass && selectedEnrollStudentIds.length === 0) {
+      setError("Please select at least one student.");
+      return;
+    }
+    try {
+      setEnrolling(true);
+      setError(null);
+      setNotice(null);
       const res = await fetch("/api/admin/classhub/special-classes", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "enrollStudents",
-          specialClassId: activeSpecialClassId,
-          classId: selectedClassId,
-          studentIds: wholeClass ? [] : selectedStudentIds,
+          specialClassId,
+          classId: enrollTargetClassId,
+          studentIds: enrollWholeClass ? [] : selectedEnrollStudentIds,
         }),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setMessage(`Added ${data.addedCount} student(s) to the special class.`);
-        setSelectedStudentIds([]);
-        await loadData(selectedClassId);
-      } else {
-        setMessage(data.error || "Could not add students.");
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to add students.");
       }
+      setEnrollingClassId(null);
+      setEnrollTargetClassId("");
+      setEnrollClassStudents([]);
+      setSelectedEnrollStudentIds([]);
+      setNotice(`Added ${data.addedCount ?? 0} student(s) to the special class.`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add students.");
     } finally {
-      setBusy(false);
+      setEnrolling(false);
     }
   };
 
-  const handleAssignGrade = async (enrollmentId: string) => {
-    const grade = (gradeDrafts[enrollmentId] ?? "").trim();
-    setBusy(true);
+  const handleSaveStaff = async (specialClassId: string) => {
     try {
+      setSavingStaff(true);
+      setError(null);
       const res = await fetch("/api/admin/classhub/special-classes", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "assignGrade", enrollmentId, grade }),
+        body: JSON.stringify({
+          action: "updateStaff",
+          specialClassId,
+          staffUserIds: editStaffIds,
+        }),
       });
-      if (res.ok) {
-        setMessage("Grade saved.");
-        await loadData(selectedClassId);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update assigned teachers/staff.");
       }
+      setEditingStaffForId(null);
+      setNotice("Assigned teachers/staff updated.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update staff.");
     } finally {
-      setBusy(false);
+      setSavingStaff(false);
+    }
+  };
+
+  const handleSaveGrade = async (enrollmentId: string) => {
+    const draft = gradeDrafts[enrollmentId] || { grade: "", remarks: "" };
+    try {
+      setSavingGradeId(enrollmentId);
+      setError(null);
+      const res = await fetch("/api/admin/classhub/special-classes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "assignGrade",
+          enrollmentId,
+          grade: draft.grade,
+          remarks: draft.remarks,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to save grade.");
+      }
+      setNotice("Grade saved.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save grade.");
+    } finally {
+      setSavingGradeId(null);
     }
   };
 
   const handleDeleteSpecialClass = async (id: string) => {
-    setBusy(true);
+    if (!confirm("Delete this special class and all its enrollments?")) return;
     try {
-      const res = await fetch(`/api/admin/classhub/special-classes?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (res.ok) {
-        if (activeSpecialClassId === id) setActiveSpecialClassId("");
-        await loadData(selectedClassId);
+      setError(null);
+      const res = await fetch(`/api/admin/classhub/special-classes?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete special class.");
       }
-    } finally {
-      setBusy(false);
+      setNotice("Special class deleted.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete special class.");
     }
   };
 
   const handleRemoveEnrollment = async (enrollmentId: string) => {
-    setBusy(true);
     try {
-      const res = await fetch(`/api/admin/classhub/special-classes?enrollmentId=${encodeURIComponent(enrollmentId)}`, { method: "DELETE" });
-      if (res.ok) await loadData(selectedClassId);
-    } finally {
-      setBusy(false);
+      setError(null);
+      const res = await fetch(
+        `/api/admin/classhub/special-classes?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to remove student.");
+      }
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to remove student.");
     }
   };
 
-  const activeItem = items.find((i) => i.id === activeSpecialClassId) || items[0] || null;
-
   return (
-    <div style={{ padding: "1.5rem", maxWidth: "1100px", margin: "0 auto" }}>
-      <Link
-        href="/dashboard/admin/classhub"
-        prefetch={false}
-        style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", textDecoration: "none", fontSize: "0.9rem", marginBottom: "0.75rem" }}
-      >
-        <ArrowLeft size={16} /> Back to ClassHub
-      </Link>
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <div>
+        <Link
+          href="/dashboard/admin/classhub"
+          className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 mb-3"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to ClassHub
+        </Link>
+        <h1 className="text-2xl font-bold text-slate-900">Special Classes</h1>
+        <p className="text-sm text-slate-600 mt-1">
+          Create special classes, assign teachers/staff, add students class-wise, and assign grades.
+        </p>
+      </div>
 
-      <h1 style={{ fontSize: "1.55rem", fontWeight: 800, margin: "0 0 0.25rem" }}>Special Classes</h1>
-      <p style={{ color: "var(--text-secondary)", margin: "0 0 1.25rem", fontSize: "0.9rem" }}>
-        Create special classes, add students class-wise, and assign grades.
-      </p>
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
-      {message && (
-        <div style={{ marginBottom: "1rem", padding: "0.65rem 1rem", borderRadius: 10, background: "#eff6ff", color: "#1e40af", fontSize: "0.86rem", fontWeight: 600 }}>
-          {message}
+      {notice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 flex items-center justify-between">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-emerald-500 hover:text-emerald-700">
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
       {/* Create Special Class Form */}
       <form
         onSubmit={handleCreate}
-        style={{ padding: "1.1rem", borderRadius: 14, border: "1px solid var(--border-color, #e2e8f0)", background: "var(--card-bg, #ffffff)", marginBottom: "1.5rem", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.75rem", alignItems: "end" }}
+        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5"
       >
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Special Class Name *</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Robotics Club" required style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Teacher / Mentor</label>
-          <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Optional" style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Schedule</label>
-          <input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="e.g. Fri 3:30 PM" style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Description</label>
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <button type="submit" disabled={busy} style={{ padding: "0.6rem 1rem", borderRadius: 8, border: "none", background: "#2563eb", color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.35rem", cursor: "pointer" }}>
-          <Plus size={16} /> Create Class
-        </button>
-      </form>
-
-      {loading ? (
-        <p style={{ color: "var(--text-secondary)" }}>Loading special classes...</p>
-      ) : items.length === 0 ? (
-        <div style={{ padding: "2rem", textAlign: "center", borderRadius: 14, border: "1px dashed #cbd5e1", color: "var(--text-secondary)" }}>
-          No special classes yet. Create one above to start adding students class-wise.
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "280px 1fr", gap: "1.25rem", alignItems: "start" }}>
-          {/* Special Class Selector */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            {items.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => setActiveSpecialClassId(item.id)}
-                style={{
-                  padding: "0.85rem 1rem",
-                  borderRadius: 12,
-                  border: activeItem?.id === item.id ? "2px solid #2563eb" : "1px solid var(--border-color, #e2e8f0)",
-                  background: "var(--card-bg, #ffffff)",
-                  cursor: "pointer",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{item.name}</div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                    {item.enrollments.length} student(s) {item.schedule ? `• ${item.schedule}` : ""}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Delete ${item.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteSpecialClass(item.id);
-                  }}
-                  style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", padding: 4 }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Special Class Name *
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Robotics Club"
+              required
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
-          {/* Active Special Class Details */}
-          {activeItem && (
-            <div style={{ padding: "1.25rem", borderRadius: 14, border: "1px solid var(--border-color, #e2e8f0)", background: "var(--card-bg, #ffffff)" }}>
-              <h2 style={{ margin: "0 0 0.25rem", fontSize: "1.2rem", fontWeight: 700 }}>{activeItem.name}</h2>
-              <p style={{ margin: "0 0 1rem", fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-                {[activeItem.teacherName && `Mentor: ${activeItem.teacherName}`, activeItem.schedule, activeItem.description].filter(Boolean).join(" • ") || "Add students class-wise and assign grades below."}
-              </p>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Description
+            </label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
 
-              {/* Class-wise Student Adder */}
-              <div style={{ padding: "0.9rem", borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0", marginBottom: "1.25rem" }}>
-                <div style={{ fontWeight: 700, fontSize: "0.86rem", marginBottom: "0.55rem", display: "flex", alignItems: "center", gap: "0.4rem", color: "#0f172a" }}>
-                  <UserPlus size={16} /> Add Students Class-Wise
-                </div>
-                <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
-                  <select
-                    value={selectedClassId}
-                    onChange={(e) => handleClassChange(e.target.value)}
-                    style={{ padding: "0.5rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1", minWidth: 200 }}
+        {/* Multi-select Teachers & Staff */}
+        <div className="border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-slate-700">
+              Assign Teachers / School Staff ({selectedStaffIds.length} selected)
+            </label>
+            {selectedStaffIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedStaffIds([])}
+                className="text-xs text-blue-600 hover:underline"
+              >
+                Clear selection
+              </button>
+            )}
+          </div>
+          {staffMembers.length === 0 ? (
+            <p className="text-xs text-slate-500">No active teachers or staff found.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50">
+              {staffMembers.map((member) => {
+                const checked = selectedStaffIds.includes(member.id);
+                return (
+                  <label
+                    key={member.id}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs cursor-pointer border transition ${
+                      checked
+                        ? "bg-blue-50 border-blue-300 text-blue-900"
+                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                    }`}
                   >
-                    <option value="">Select Class...</option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.section}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedClassId && (
-                    <>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => setSelectedStaffIds((prev) => toggleId(prev, member.id))}
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{member.name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {member.staff?.designation || member.role}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Class-wise Student Picker on Creation */}
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Add Students Class-wise (Optional)
+              </label>
+              <select
+                value={createClassId}
+                onChange={(e) => handleCreateClassChange(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select a Class --</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {formatClassName(c)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {createClassId && (
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 pb-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={addWholeClassOnCreate}
+                  onChange={(e) => setAddWholeClassOnCreate(e.target.checked)}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                Add all active students in selected class ({createClassStudents.length})
+              </label>
+            )}
+          </div>
+
+          {createClassId && !addWholeClassOnCreate && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {loadingCreateStudents ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading students...
+                </div>
+              ) : createClassStudents.length === 0 ? (
+                <p className="text-xs text-slate-500">No active students in this class.</p>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      Select Students ({selectedCreateStudentIds.length} / {createClassStudents.length})
+                    </span>
+                    <div className="space-x-3">
                       <button
                         type="button"
-                        disabled={busy || classStudents.length === 0}
-                        onClick={() => handleEnrollStudents(true)}
-                        style={{ padding: "0.5rem 0.85rem", borderRadius: 8, border: "none", background: "#0f172a", color: "#fff", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}
+                        onClick={() => setSelectedCreateStudentIds(createClassStudents.map((s) => s.id))}
+                        className="text-blue-600 hover:underline"
                       >
-                        Add Whole Class ({classStudents.length})
+                        Select All
                       </button>
-                      {selectedStudentIds.length > 0 && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleEnrollStudents(false)}
-                          style={{ padding: "0.5rem 0.85rem", borderRadius: 8, border: "none", background: "#2563eb", color: "#fff", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}
-                        >
-                          Add Selected ({selectedStudentIds.length})
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {selectedClassId && classStudents.length > 0 && (
-                  <div style={{ marginTop: "0.75rem", maxHeight: 160, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "0.35rem" }}>
-                    {classStudents.map((st) => {
-                      const checked = selectedStudentIds.includes(st.id);
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCreateStudentIds([])}
+                        className="text-slate-500 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                    {createClassStudents.map((st) => {
+                      const checked = selectedCreateStudentIds.includes(st.id);
                       return (
-                        <label key={st.id} style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.82rem", color: "#1e293b", cursor: "pointer" }}>
+                        <label
+                          key={st.id}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs border cursor-pointer ${
+                            checked
+                              ? "bg-blue-50 border-blue-300 text-blue-900"
+                              : "bg-white border-slate-200 text-slate-700"
+                          }`}
+                        >
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={(e) => {
-                              setSelectedStudentIds((prev) =>
-                                e.target.checked ? [...prev, st.id] : prev.filter((x) => x !== st.id)
-                              );
-                            }}
+                            onChange={() =>
+                              setSelectedCreateStudentIds((prev) => toggleId(prev, st.id))
+                            }
+                            className="rounded border-slate-300 text-blue-600"
                           />
-                          <span>{st.rollNumber} — {st.firstName} {st.lastName}</span>
+                          <span className="truncate">
+                            {st.firstName} {st.lastName}
+                            {st.rollNumber ? ` (#${st.rollNumber})` : ""}
+                          </span>
                         </label>
                       );
                     })}
                   </div>
-                )}
-              </div>
-
-              {/* Enrolled Students & Grades Table */}
-              <h3 style={{ margin: "0 0 0.65rem", fontSize: "0.95rem", fontWeight: 700 }}>
-                Enrolled Students &amp; Grades ({activeItem.enrollments.length})
-              </h3>
-              {activeItem.enrollments.length === 0 ? (
-                <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>No students enrolled yet.</p>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
-                        <th style={{ padding: "0.5rem" }}>Roll</th>
-                        <th style={{ padding: "0.5rem" }}>Student</th>
-                        <th style={{ padding: "0.5rem" }}>Class</th>
-                        <th style={{ padding: "0.5rem" }}>Grade</th>
-                        <th style={{ padding: "0.5rem" }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeItem.enrollments.map((en) => (
-                        <tr key={en.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                          <td style={{ padding: "0.5rem" }}>{en.student.rollNumber}</td>
-                          <td style={{ padding: "0.5rem", fontWeight: 600 }}>{en.student.firstName} {en.student.lastName}</td>
-                          <td style={{ padding: "0.5rem" }}>{en.student.class ? `${en.student.class.name} ${en.student.class.section}` : "-"}</td>
-                          <td style={{ padding: "0.5rem" }}>
-                            <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
-                              <input
-                                value={gradeDrafts[en.id] ?? en.grade ?? ""}
-                                onChange={(e) => setGradeDrafts((prev) => ({ ...prev, [en.id]: e.target.value }))}
-                                placeholder="e.g. A+"
-                                style={{ width: 80, padding: "0.3rem 0.5rem", borderRadius: 6, border: "1px solid #cbd5e1" }}
-                              />
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => handleAssignGrade(en.id)}
-                                title="Save Grade"
-                                style={{ padding: "0.32rem 0.55rem", borderRadius: 6, border: "none", background: "#16a34a", color: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3 }}
-                              >
-                                <Check size={14} /> Save
-                              </button>
-                            </div>
-                          </td>
-                          <td style={{ padding: "0.5rem" }}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleRemoveEnrollment(en.id)}
-                              style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer" }}
-                            >
-                              Remove
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
               )}
             </div>
           )}
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={creating}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold px-6 py-2.5 transition"
+          >
+            {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            Create Class
+          </button>
+        </div>
+      </form>
+
+      {/* Existing Special Classes */}
+      {loading ? (
+        <div className="flex items-center justify-center py-12 text-slate-500 gap-2 text-sm">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading special classes...
+        </div>
+      ) : specialClasses.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 py-10 text-center text-sm text-slate-500">
+          No special classes yet. Create one above to start adding students class-wise.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {specialClasses.map((sc) => (
+            <div
+              key={sc.id}
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">{sc.name}</h2>
+                  {sc.description && (
+                    <p className="text-sm text-slate-600 mt-0.5">{sc.description}</p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-xs font-medium text-slate-500">Teachers / Staff:</span>
+                    {sc.staffAssignments.length > 0 ? (
+                      sc.staffAssignments.map((sa) => (
+                        <span
+                          key={sa.id}
+                          className="inline-flex items-center rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium"
+                        >
+                          {sa.user.name}
+                        </span>
+                      ))
+                    ) : sc.teacherName ? (
+                      <span className="text-xs text-slate-600">{sc.teacherName}</span>
+                    ) : (
+                      <span className="text-xs text-slate-400">None assigned</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingStaffForId(editingStaffForId === sc.id ? null : sc.id);
+                        setEditStaffIds(sc.staffAssignments.map((s) => s.userId));
+                      }}
+                      className="text-xs text-blue-600 hover:underline ml-1"
+                    >
+                      {editingStaffForId === sc.id ? "Cancel" : "Edit Staff"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEnrollingClassId(enrollingClassId === sc.id ? null : sc.id);
+                      setEnrollTargetClassId("");
+                      setEnrollClassStudents([]);
+                      setSelectedEnrollStudentIds([]);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    Add Students (Class-wise)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSpecialClass(sc.id)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              {/* Edit Staff Panel */}
+              {editingStaffForId === sc.id && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div className="text-xs font-semibold text-slate-700">
+                    Update Assigned Teachers / Staff
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                    {staffMembers.map((member) => {
+                      const checked = editStaffIds.includes(member.id);
+                      return (
+                        <label
+                          key={member.id}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs border cursor-pointer ${
+                            checked
+                              ? "bg-blue-50 border-blue-300 text-blue-900"
+                              : "bg-white border-slate-200 text-slate-700"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => setEditStaffIds((prev) => toggleId(prev, member.id))}
+                            className="rounded border-slate-300 text-blue-600"
+                          />
+                          <span className="truncate">
+                            {member.name} ({member.staff?.designation || member.role})
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={savingStaff}
+                      onClick={() => handleSaveStaff(sc.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5"
+                    >
+                      {savingStaff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                      Save Staff
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Add Students Class-wise Panel */}
+              {enrollingClassId === sc.id && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Select Class
+                      </label>
+                      <select
+                        value={enrollTargetClassId}
+                        onChange={(e) => handleEnrollClassChange(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                      >
+                        <option value="">-- Choose Class --</option>
+                        {classes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {formatClassName(c)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {enrollTargetClassId && (
+                      <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 pb-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={enrollWholeClass}
+                          onChange={(e) => setEnrollWholeClass(e.target.checked)}
+                          className="rounded border-slate-300 text-blue-600"
+                        />
+                        Add whole class ({enrollClassStudents.length} students)
+                      </label>
+                    )}
+                  </div>
+
+                  {enrollTargetClassId && !enrollWholeClass && (
+                    <div className="rounded-lg border border-slate-200 bg-white p-2.5 max-h-40 overflow-y-auto">
+                      {loadingEnrollStudents ? (
+                        <div className="text-xs text-slate-500">Loading students...</div>
+                      ) : enrollClassStudents.length === 0 ? (
+                        <div className="text-xs text-slate-500">No students in this class.</div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                          {enrollClassStudents.map((st) => {
+                            const checked = selectedEnrollStudentIds.includes(st.id);
+                            return (
+                              <label
+                                key={st.id}
+                                className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedEnrollStudentIds((prev) => toggleId(prev, st.id))
+                                  }
+                                  className="rounded border-slate-300 text-blue-600"
+                                />
+                                <span className="truncate">
+                                  {st.firstName} {st.lastName}
+                                  {st.rollNumber ? ` (#${st.rollNumber})` : ""}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEnrollingClassId(null)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={enrolling || !enrollTargetClassId}
+                      onClick={() => handleEnrollSubmit(sc.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      {enrolling && <Loader2 className="w-3 h-3 animate-spin" />}
+                      Add Students
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Enrolled Students & Grades */}
+              <div className="border-t border-slate-100 pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-2">
+                  <Users className="w-3.5 h-3.5 text-slate-500" />
+                  Enrolled Students ({sc.enrollments.length})
+                </div>
+
+                {sc.enrollments.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    No students enrolled yet. Use &ldquo;Add Students (Class-wise)&rdquo; above.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-2 pr-3 font-semibold">Student</th>
+                          <th className="py-2 pr-3 font-semibold">Class</th>
+                          <th className="py-2 pr-3 font-semibold">Grade</th>
+                          <th className="py-2 pr-3 font-semibold">Remarks</th>
+                          <th className="py-2 text-right font-semibold">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {sc.enrollments.map((en) => {
+                          const draft = gradeDrafts[en.id] || { grade: "", remarks: "" };
+                          return (
+                            <tr key={en.id}>
+                              <td className="py-2 pr-3 font-medium text-slate-800">
+                                {en.student.firstName} {en.student.lastName}
+                                {en.student.rollNumber ? ` (#${en.student.rollNumber})` : ""}
+                              </td>
+                              <td className="py-2 pr-3 text-slate-600">
+                                {en.student.class ? formatClassName(en.student.class) : "-"}
+                              </td>
+                              <td className="py-2 pr-3">
+                                <input
+                                  type="text"
+                                  value={draft.grade}
+                                  onChange={(e) =>
+                                    setGradeDrafts((prev) => ({
+                                      ...prev,
+                                      [en.id]: { ...draft, grade: e.target.value },
+                                    }))
+                                  }
+                                  placeholder="e.g. A+"
+                                  className="w-20 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                                />
+                              </td>
+                              <td className="py-2 pr-3">
+                                <input
+                                  type="text"
+                                  value={draft.remarks}
+                                  onChange={(e) =>
+                                    setGradeDrafts((prev) => ({
+                                      ...prev,
+                                      [en.id]: { ...draft, remarks: e.target.value },
+                                    }))
+                                  }
+                                  placeholder="Remarks"
+                                  className="w-40 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                                />
+                              </td>
+                              <td className="py-2 text-right space-x-2 whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  disabled={savingGradeId === en.id}
+                                  onClick={() => handleSaveGrade(en.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-semibold"
+                                >
+                                  {savingGradeId === en.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Award className="w-3 h-3" />
+                                  )}
+                                  Save Grade
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveEnrollment(en.id)}
+                                  className="inline-flex items-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 px-2 py-1 text-[11px]"
+                                  title="Remove student"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

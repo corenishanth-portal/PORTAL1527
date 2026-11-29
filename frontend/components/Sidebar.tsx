@@ -113,6 +113,7 @@ export default function Sidebar({
     {
       title: "SCHOOL ACTIVITIES",
       items: [
+        { href: "/dashboard/teacher/classhub", label: "ClassHub", icon: <Star size={20} /> },
         { href: "/dashboard/teacher/programs", label: "School Programs", icon: <Star size={20} /> },
         { href: "/dashboard/teacher/calendar", label: "Calendar", icon: <Calendar size={20} /> },
         { href: "/staff/my-bus", label: "My Assigned Bus", icon: <Bus size={20} /> },
@@ -177,6 +178,7 @@ export default function Sidebar({
     {
       title: "SCHOOL",
       items: [
+        { href: "/dashboard/parent/classhub", label: "ClassHub", icon: <Star size={20} /> },
         { href: "/dashboard/parent/programs", label: "School Programs", icon: <Star size={20} /> },
         { href: "/parent/bus", label: "Child's Bus & Alerts", icon: <Bus size={20} /> },
         { href: "/dashboard/parent/announcements", label: "Announcements", icon: <Megaphone size={20} /> },

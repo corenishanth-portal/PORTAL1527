@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId")?.trim() || "";
 
-    const [specialClasses, classes, classStudents] = await withDbRetry(() =>
+    const [specialClasses, classes, staffMembers, classStudents] = await withDbRetry(() =>
       Promise.all([
         prisma.specialClass.findMany({
           where: { isActive: true },
@@ -36,8 +36,14 @@ export async function GET(req: Request) {
             name: true,
             description: true,
             teacherName: true,
-            schedule: true,
             createdAt: true,
+            staffAssignments: {
+              select: {
+                id: true,
+                userId: true,
+                user: { select: { id: true, name: true, role: true, email: true } },
+              },
+            },
             enrollments: {
               orderBy: { createdAt: "desc" },
               select: {
@@ -63,6 +69,24 @@ export async function GET(req: Request) {
           orderBy: [{ name: "asc" }, { section: "asc" }],
           select: { id: true, name: true, section: true },
         }),
+        prisma.user.findMany({
+          where: {
+            status: "ACTIVE",
+            OR: [
+              { role: { in: ["TEACHER", "STAFF", "NON_TEACHING_STAFF"] } },
+              { teacher: { isActive: true } },
+              { staff: { isActive: true } },
+            ],
+          },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            role: true,
+            email: true,
+            staff: { select: { designation: true } },
+          },
+        }),
         classId
           ? prisma.student.findMany({
               where: { classId, isActive: true },
@@ -77,6 +101,7 @@ export async function GET(req: Request) {
       success: true,
       specialClasses,
       classes,
+      staffMembers,
       classStudents,
     });
   } catch (err) {
@@ -98,15 +123,59 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "Special class name is required." }, { status: 400 });
     }
 
+    const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
+      ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+      : [];
+
+    const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
+    const addWholeClass = Boolean(body?.addWholeClass);
+    let studentIds: string[] = Array.isArray(body?.studentIds)
+      ? Array.from(new Set(body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+      : [];
+
+    if (studentIds.length === 0 && classId && addWholeClass) {
+      const clsStudents = await withDbRetry(() =>
+        prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
+      );
+      studentIds = clsStudents.map((s) => s.id);
+    }
+
+    let teacherNames: string[] = [];
+    if (staffUserIds.length > 0) {
+      const users = await withDbRetry(() =>
+        prisma.user.findMany({ where: { id: { in: staffUserIds } }, select: { name: true } })
+      );
+      teacherNames = users.map((u) => u.name);
+    }
+
     const created = await withDbRetry(() =>
       prisma.specialClass.create({
         data: {
           name,
           description: typeof body?.description === "string" ? body.description.trim() || null : null,
-          teacherName: typeof body?.teacherName === "string" ? body.teacherName.trim() || null : null,
-          schedule: typeof body?.schedule === "string" ? body.schedule.trim() || null : null,
+          teacherName: teacherNames.length > 0 ? teacherNames.join(", ") : null,
+          ...(staffUserIds.length > 0
+            ? {
+                staffAssignments: {
+                  createMany: {
+                    data: staffUserIds.map((userId) => ({ userId })),
+                    skipDuplicates: true,
+                  },
+                },
+              }
+            : {}),
+          ...(studentIds.length > 0
+            ? {
+                enrollments: {
+                  createMany: {
+                    data: studentIds.map((studentId) => ({ studentId })),
+                    skipDuplicates: true,
+                  },
+                },
+              }
+            : {}),
         },
-        select: { id: true, name: true, description: true, teacherName: true, schedule: true, createdAt: true },
+        select: { id: true, name: true, description: true, teacherName: true, createdAt: true },
       })
     );
 
@@ -140,10 +209,7 @@ export async function PATCH(req: Request) {
 
       if (studentIds.length === 0 && classId) {
         const classStudents = await withDbRetry(() =>
-          prisma.student.findMany({
-            where: { classId, isActive: true },
-            select: { id: true },
-          })
+          prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
         );
         studentIds = classStudents.map((s) => s.id);
       }
@@ -154,10 +220,7 @@ export async function PATCH(req: Request) {
 
       const result = await withDbRetry(() =>
         prisma.specialClassEnrollment.createMany({
-          data: studentIds.map((studentId) => ({
-            specialClassId,
-            studentId,
-          })),
+          data: studentIds.map((studentId) => ({ specialClassId, studentId })),
           skipDuplicates: true,
         })
       );
@@ -186,6 +249,39 @@ export async function PATCH(req: Request) {
       );
 
       return NextResponse.json({ success: true, enrollment: updated });
+    }
+
+    if (action === "updateStaff") {
+      const specialClassId = typeof body?.specialClassId === "string" ? body.specialClassId.trim() : "";
+      const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
+        ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+        : [];
+
+      if (!specialClassId) {
+        return NextResponse.json({ success: false, error: "specialClassId is required." }, { status: 400 });
+      }
+
+      const users = staffUserIds.length
+        ? await withDbRetry(() => prisma.user.findMany({ where: { id: { in: staffUserIds } }, select: { name: true } }))
+        : [];
+
+      await withDbRetry(() =>
+        prisma.$transaction(async (tx) => {
+          await tx.specialClassStaff.deleteMany({ where: { specialClassId } });
+          if (staffUserIds.length > 0) {
+            await tx.specialClassStaff.createMany({
+              data: staffUserIds.map((userId) => ({ specialClassId, userId })),
+              skipDuplicates: true,
+            });
+          }
+          await tx.specialClass.update({
+            where: { id: specialClassId },
+            data: { teacherName: users.map((u) => u.name).join(", ") || null },
+          });
+        })
+      );
+
+      return NextResponse.json({ success: true });
     }
 
     return NextResponse.json({ success: false, error: "Unsupported action." }, { status: 400 });

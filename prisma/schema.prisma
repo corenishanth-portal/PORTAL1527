@@ -53,6 +53,8 @@ model User {
   sessions         UserSession[]
   reportCardExtractions ReportCardExtraction[]
   uploadedAttachments   Attachment[]           @relation("UploaderAttachments")
+  specialClassStaff     SpecialClassStaff[]
+  tourEventStaff        TourEventStaff[]
 
   @@index([role, status])
   @@index([googleEmail])
@@ -1662,17 +1664,31 @@ model SyncOutbox {
 
 // ClassHub: Special Classes & Tours/Events
 model SpecialClass {
-  id          String                   @id @default(cuid())
-  name        String
-  description String?
-  teacherName String?
-  schedule    String?
-  isActive    Boolean                  @default(true)
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
-  enrollments SpecialClassEnrollment[]
+  id               String                   @id @default(cuid())
+  name             String
+  description      String?
+  teacherName      String?
+  schedule         String?
+  isActive         Boolean                  @default(true)
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  enrollments      SpecialClassEnrollment[]
+  staffAssignments SpecialClassStaff[]
 
   @@index([isActive, createdAt])
+}
+
+model SpecialClassStaff {
+  id             String       @id @default(cuid())
+  specialClassId String
+  specialClass   SpecialClass @relation(fields: [specialClassId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([specialClassId, userId])
+  @@index([specialClassId])
+  @@index([userId])
 }
 
 model SpecialClassEnrollment {
@@ -1692,18 +1708,32 @@ model SpecialClassEnrollment {
 }
 
 model TourEvent {
-  id           String                 @id @default(cuid())
-  title        String
-  type         String                 @default("TOUR") // TOUR | EVENT
-  location     String?
-  eventDate    DateTime?
-  description  String?
-  isActive     Boolean                @default(true)
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
-  participants TourEventParticipant[]
+  id               String                 @id @default(cuid())
+  title            String
+  type             String                 @default("TOUR") // TOUR | EVENT
+  location         String?
+  eventDate        DateTime?
+  description      String?
+  isActive         Boolean                @default(true)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  participants     TourEventParticipant[]
+  staffAssignments TourEventStaff[]
 
   @@index([isActive, eventDate])
+}
+
+model TourEventStaff {
+  id          String    @id @default(cuid())
+  tourEventId String
+  tourEvent   TourEvent @relation(fields: [tourEventId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([tourEventId, userId])
+  @@index([tourEventId])
+  @@index([userId])
 }
 
 model TourEventParticipant {

@@ -1,422 +1,995 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Trash2, UserPlus } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  Loader2,
+  MapPin,
+  Plus,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 
-interface ClassOption {
+type StaffMember = {
   id: string;
   name: string;
-  section: string;
-}
+  role: string;
+  email: string;
+  staff: { designation: string | null } | null;
+};
 
-interface ClassStudent {
+type ClassItem = {
+  id: string;
+  name: string;
+  section: string | null;
+};
+
+type ClassStudent = {
   id: string;
   firstName: string;
   lastName: string;
-  rollNumber: string;
-}
+  rollNumber: string | null;
+};
 
-interface Participant {
+type Participant = {
   id: string;
   studentId: string;
-  status: string;
+  status: "CONFIRMED" | "PENDING" | "CANCELLED";
   notes: string | null;
   student: {
     id: string;
     firstName: string;
     lastName: string;
-    rollNumber: string;
-    class: { id: string; name: string; section: string } | null;
+    rollNumber: string | null;
+    class: { id: string; name: string; section: string | null } | null;
   };
-}
+};
 
-interface TourEventItem {
+type StaffAssignment = {
+  id: string;
+  userId: string;
+  user: {
+    id: string;
+    name: string;
+    role: string;
+    email: string;
+  };
+};
+
+type TourEventItem = {
   id: string;
   title: string;
-  type: string;
+  type: "TOUR" | "EVENT";
   location: string | null;
   eventDate: string | null;
   description: string | null;
+  createdAt: string;
+  staffAssignments: StaffAssignment[];
   participants: Participant[];
-}
+};
+
+const formatClassName = (c: { name: string; section: string | null }) =>
+  c.section ? `${c.name} - ${c.section}` : c.name;
 
 export default function ToursEventsClient() {
-  const [items, setItems] = useState<TourEventItem[]>([]);
-  const [classes, setClasses] = useState<ClassOption[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [classStudents, setClassStudents] = useState<ClassStudent[]>([]);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
-  const [activeTourId, setActiveTourId] = useState<string>("");
+  const [toursEvents, setToursEvents] = useState<TourEventItem[]>([]);
+  const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
+  // Create form state
   const [title, setTitle] = useState("");
   const [type, setType] = useState<"TOUR" | "EVENT">("TOUR");
   const [location, setLocation] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [description, setDescription] = useState("");
+  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
+  const [createClassId, setCreateClassId] = useState("");
+  const [createClassStudents, setCreateClassStudents] = useState<ClassStudent[]>([]);
+  const [loadingCreateStudents, setLoadingCreateStudents] = useState(false);
+  const [addWholeClassOnCreate, setAddWholeClassOnCreate] = useState(true);
+  const [selectedCreateStudentIds, setSelectedCreateStudentIds] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
 
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  // Add students to existing tour/event
+  const [addingForId, setAddingForId] = useState<string | null>(null);
+  const [addTargetClassId, setAddTargetClassId] = useState("");
+  const [addClassStudents, setAddClassStudents] = useState<ClassStudent[]>([]);
+  const [loadingAddStudents, setLoadingAddStudents] = useState(false);
+  const [addWholeClass, setAddWholeClass] = useState(true);
+  const [selectedAddStudentIds, setSelectedAddStudentIds] = useState<string[]>([]);
+  const [addingStudents, setAddingStudents] = useState(false);
 
-  const loadData = useCallback(async (classIdFilter = "") => {
+  // Edit staff on existing tour/event
+  const [editingStaffForId, setEditingStaffForId] = useState<string | null>(null);
+  const [editStaffIds, setEditStaffIds] = useState<string[]>([]);
+  const [savingStaff, setSavingStaff] = useState(false);
+
+  // Participant inline edits
+  const [participantDrafts, setParticipantDrafts] = useState<
+    Record<string, { status: "CONFIRMED" | "PENDING" | "CANCELLED"; notes: string }>
+  >({});
+  const [savingParticipantId, setSavingParticipantId] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
     try {
-      const qs = classIdFilter ? `?classId=${encodeURIComponent(classIdFilter)}` : "";
-      const res = await fetch(`/api/admin/classhub/tours-events${qs}`);
+      setLoading(true);
+      setError(null);
+      const res = await fetch("/api/admin/classhub/tours-events", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setItems(data.toursEvents || []);
-        setClasses(data.classes || []);
-        if (classIdFilter) {
-          setClassStudents(data.classStudents || []);
-        }
-        if (!activeTourId && data.toursEvents?.length > 0) {
-          setActiveTourId(data.toursEvents[0].id);
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to load tours & events.");
+      }
+      setToursEvents(data.toursEvents || []);
+      setClasses(data.classes || []);
+      setStaffMembers(data.staffMembers || []);
+
+      const drafts: Record<string, { status: "CONFIRMED" | "PENDING" | "CANCELLED"; notes: string }> = {};
+      for (const te of data.toursEvents || []) {
+        for (const p of te.participants || []) {
+          drafts[p.id] = {
+            status: p.status || "CONFIRMED",
+            notes: p.notes || "",
+          };
         }
       }
-    } catch {
-      setMessage("Failed to load tours & events.");
+      setParticipantDrafts(drafts);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load data.");
     } finally {
       setLoading(false);
     }
-  }, [activeTourId]);
+  }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const handleClassChange = async (classId: string) => {
-    setSelectedClassId(classId);
-    setSelectedStudentIds([]);
+  const fetchStudentsForClass = async (
+    classId: string,
+    setStudents: React.Dispatch<React.SetStateAction<ClassStudent[]>>,
+    setSelected: React.Dispatch<React.SetStateAction<string[]>>,
+    setBusy: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
     if (!classId) {
-      setClassStudents([]);
+      setStudents([]);
+      setSelected([]);
       return;
     }
-    await loadData(classId);
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    setBusy(true);
-    setMessage(null);
     try {
-      const res = await fetch("/api/admin/classhub/tours-events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, type, location, eventDate, description }),
-      });
+      setBusy(true);
+      const res = await fetch(
+        `/api/admin/classhub/tours-events?classId=${encodeURIComponent(classId)}`,
+        { cache: "no-store" }
+      );
       const data = await res.json();
       if (res.ok && data.success) {
-        setTitle("");
-        setLocation("");
-        setEventDate("");
-        setDescription("");
-        setActiveTourId(data.tourEvent.id);
-        setMessage(`${type === "TOUR" ? "Tour" : "Event"} created.`);
-        await loadData(selectedClassId);
-      } else {
-        setMessage(data.error || "Could not create tour/event.");
+        const list: ClassStudent[] = data.classStudents || [];
+        setStudents(list);
+        setSelected(list.map((s) => s.id));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const handleAddStudents = async (wholeClass: boolean) => {
-    if (!activeTourId || !selectedClassId) return;
-    setBusy(true);
-    setMessage(null);
+  const handleCreateClassChange = (classId: string) => {
+    setCreateClassId(classId);
+    setAddWholeClassOnCreate(true);
+    fetchStudentsForClass(
+      classId,
+      setCreateClassStudents,
+      setSelectedCreateStudentIds,
+      setLoadingCreateStudents
+    );
+  };
+
+  const handleAddClassChange = (classId: string) => {
+    setAddTargetClassId(classId);
+    setAddWholeClass(true);
+    fetchStudentsForClass(
+      classId,
+      setAddClassStudents,
+      setSelectedAddStudentIds,
+      setLoadingAddStudents
+    );
+  };
+
+  const toggleId = (list: string[], id: string) =>
+    list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setError("Title is required.");
+      return;
+    }
     try {
+      setCreating(true);
+      setError(null);
+      setNotice(null);
+
+      const res = await fetch("/api/admin/classhub/tours-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          type,
+          location: location.trim() || undefined,
+          eventDate: eventDate || undefined,
+          description: description.trim() || undefined,
+          staffUserIds: selectedStaffIds,
+          classId: createClassId || undefined,
+          addWholeClass: createClassId ? addWholeClassOnCreate : false,
+          studentIds:
+            createClassId && !addWholeClassOnCreate ? selectedCreateStudentIds : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to create tour/event.");
+      }
+
+      setTitle("");
+      setType("TOUR");
+      setLocation("");
+      setEventDate("");
+      setDescription("");
+      setSelectedStaffIds([]);
+      setCreateClassId("");
+      setCreateClassStudents([]);
+      setSelectedCreateStudentIds([]);
+      setAddWholeClassOnCreate(true);
+      setNotice("Tour/Event created successfully.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create tour/event.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleAddStudentsSubmit = async (tourEventId: string) => {
+    if (!addTargetClassId) {
+      setError("Please select a class first.");
+      return;
+    }
+    if (!addWholeClass && selectedAddStudentIds.length === 0) {
+      setError("Please select at least one student.");
+      return;
+    }
+    try {
+      setAddingStudents(true);
+      setError(null);
+      setNotice(null);
       const res = await fetch("/api/admin/classhub/tours-events", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "addStudents",
-          tourEventId: activeTourId,
-          classId: selectedClassId,
-          studentIds: wholeClass ? [] : selectedStudentIds,
+          tourEventId,
+          classId: addTargetClassId,
+          studentIds: addWholeClass ? [] : selectedAddStudentIds,
         }),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setMessage(`Added ${data.addedCount} participant(s).`);
-        setSelectedStudentIds([]);
-        await loadData(selectedClassId);
-      } else {
-        setMessage(data.error || "Could not add participants.");
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to add participants.");
       }
+      setAddingForId(null);
+      setAddTargetClassId("");
+      setAddClassStudents([]);
+      setSelectedAddStudentIds([]);
+      setNotice(`Added ${data.addedCount ?? 0} participant(s).`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add participants.");
     } finally {
-      setBusy(false);
+      setAddingStudents(false);
     }
   };
 
-  const handleUpdateStatus = async (participantId: string, status: string) => {
-    setBusy(true);
+  const handleSaveStaff = async (tourEventId: string) => {
     try {
+      setSavingStaff(true);
+      setError(null);
       const res = await fetch("/api/admin/classhub/tours-events", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "updateParticipant", participantId, status }),
+        body: JSON.stringify({
+          action: "updateStaff",
+          tourEventId,
+          staffUserIds: editStaffIds,
+        }),
       });
-      if (res.ok) await loadData(selectedClassId);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update assigned teachers/staff.");
+      }
+      setEditingStaffForId(null);
+      setNotice("Assigned teachers/staff updated.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update staff.");
     } finally {
-      setBusy(false);
+      setSavingStaff(false);
     }
   };
 
-  const handleDeleteTour = async (id: string) => {
-    setBusy(true);
+  const handleSaveParticipant = async (participantId: string) => {
+    const draft = participantDrafts[participantId] || { status: "CONFIRMED", notes: "" };
     try {
-      const res = await fetch(`/api/admin/classhub/tours-events?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (res.ok) {
-        if (activeTourId === id) setActiveTourId("");
-        await loadData(selectedClassId);
+      setSavingParticipantId(participantId);
+      setError(null);
+      const res = await fetch("/api/admin/classhub/tours-events", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "updateParticipant",
+          participantId,
+          status: draft.status,
+          notes: draft.notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update participant.");
       }
+      setNotice("Participant updated.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update participant.");
     } finally {
-      setBusy(false);
+      setSavingParticipantId(null);
+    }
+  };
+
+  const handleDeleteTourEvent = async (id: string) => {
+    if (!confirm("Delete this tour/event and all its participants?")) return;
+    try {
+      setError(null);
+      const res = await fetch(`/api/admin/classhub/tours-events?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete tour/event.");
+      }
+      setNotice("Tour/Event deleted.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete tour/event.");
     }
   };
 
   const handleRemoveParticipant = async (participantId: string) => {
-    setBusy(true);
     try {
-      const res = await fetch(`/api/admin/classhub/tours-events?participantId=${encodeURIComponent(participantId)}`, { method: "DELETE" });
-      if (res.ok) await loadData(selectedClassId);
-    } finally {
-      setBusy(false);
+      setError(null);
+      const res = await fetch(
+        `/api/admin/classhub/tours-events?participantId=${encodeURIComponent(participantId)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to remove participant.");
+      }
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to remove participant.");
     }
   };
 
-  const activeItem = items.find((i) => i.id === activeTourId) || items[0] || null;
-
   return (
-    <div style={{ padding: "1.5rem", maxWidth: "1100px", margin: "0 auto" }}>
-      <Link
-        href="/dashboard/admin/classhub"
-        prefetch={false}
-        style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", textDecoration: "none", fontSize: "0.9rem", marginBottom: "0.75rem" }}
-      >
-        <ArrowLeft size={16} /> Back to ClassHub
-      </Link>
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <div>
+        <Link
+          href="/dashboard/admin/classhub"
+          className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 mb-3"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to ClassHub
+        </Link>
+        <h1 className="text-2xl font-bold text-slate-900">Tours &amp; Events</h1>
+        <p className="text-sm text-slate-600 mt-1">
+          Create tours or school events, assign teachers/staff, add students class-wise, and manage participants.
+        </p>
+      </div>
 
-      <h1 style={{ fontSize: "1.55rem", fontWeight: 800, margin: "0 0 0.25rem" }}>Tours &amp; Events</h1>
-      <p style={{ color: "var(--text-secondary)", margin: "0 0 1.25rem", fontSize: "0.9rem" }}>
-        Create tours or school events, add students class-wise, and manage participants.
-      </p>
-
-      {message && (
-        <div style={{ marginBottom: "1rem", padding: "0.65rem 1rem", borderRadius: 10, background: "#eff6ff", color: "#1e40af", fontSize: "0.86rem", fontWeight: 600 }}>
-          {message}
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* Create Tour/Event Form */}
+      {notice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 flex items-center justify-between">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-emerald-500 hover:text-emerald-700">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Create Tour / Event Form */}
       <form
         onSubmit={handleCreate}
-        style={{ padding: "1.1rem", borderRadius: 14, border: "1px solid var(--border-color, #e2e8f0)", background: "var(--card-bg, #ffffff)", marginBottom: "1.5rem", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "0.75rem", alignItems: "end" }}
+        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5"
       >
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Title *</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Science Museum Tour" required style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Type</label>
-          <select value={type} onChange={(e) => setType(e.target.value as "TOUR" | "EVENT")} style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }}>
-            <option value="TOUR">Tour</option>
-            <option value="EVENT">Event</option>
-          </select>
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Location</label>
-          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Optional" style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Date</label>
-          <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <div>
-          <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: 4 }}>Description</label>
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1" }} />
-        </div>
-        <button type="submit" disabled={busy} style={{ padding: "0.6rem 1rem", borderRadius: 8, border: "none", background: "#2563eb", color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.35rem", cursor: "pointer" }}>
-          <Plus size={16} /> Create
-        </button>
-      </form>
-
-      {loading ? (
-        <p style={{ color: "var(--text-secondary)" }}>Loading tours &amp; events...</p>
-      ) : items.length === 0 ? (
-        <div style={{ padding: "2rem", textAlign: "center", borderRadius: 14, border: "1px dashed #cbd5e1", color: "var(--text-secondary)" }}>
-          No tours or events yet. Create one above to add participants class-wise.
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "280px 1fr", gap: "1.25rem", alignItems: "start" }}>
-          {/* Tour/Event Selector */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            {items.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => setActiveTourId(item.id)}
-                style={{
-                  padding: "0.85rem 1rem",
-                  borderRadius: 12,
-                  border: activeItem?.id === item.id ? "2px solid #2563eb" : "1px solid var(--border-color, #e2e8f0)",
-                  background: "var(--card-bg, #ffffff)",
-                  cursor: "pointer",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{item.title}</div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                    {item.type} • {item.participants.length} participant(s)
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Delete ${item.title}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteTour(item.id);
-                  }}
-                  style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", padding: 4 }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ))}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Title *</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Science Museum Tour"
+              required
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
-          {/* Active Tour/Event Details */}
-          {activeItem && (
-            <div style={{ padding: "1.25rem", borderRadius: 14, border: "1px solid var(--border-color, #e2e8f0)", background: "var(--card-bg, #ffffff)" }}>
-              <h2 style={{ margin: "0 0 0.25rem", fontSize: "1.2rem", fontWeight: 700 }}>{activeItem.title}</h2>
-              <p style={{ margin: "0 0 1rem", fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-                {[activeItem.type, activeItem.location, activeItem.eventDate && new Date(activeItem.eventDate).toLocaleDateString(), activeItem.description].filter(Boolean).join(" • ")}
-              </p>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Type</label>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as "TOUR" | "EVENT")}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="TOUR">Tour</option>
+              <option value="EVENT">Event</option>
+            </select>
+          </div>
 
-              {/* Class-wise Participant Adder */}
-              <div style={{ padding: "0.9rem", borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0", marginBottom: "1.25rem" }}>
-                <div style={{ fontWeight: 700, fontSize: "0.86rem", marginBottom: "0.55rem", display: "flex", alignItems: "center", gap: "0.4rem", color: "#0f172a" }}>
-                  <UserPlus size={16} /> Add Participants Class-Wise
-                </div>
-                <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
-                  <select
-                    value={selectedClassId}
-                    onChange={(e) => handleClassChange(e.target.value)}
-                    style={{ padding: "0.5rem 0.75rem", borderRadius: 8, border: "1px solid #cbd5e1", minWidth: 200 }}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Location</label>
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Optional"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+            <input
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Description</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        {/* Multi-select Teachers & Staff */}
+        <div className="border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-slate-700">
+              Assign Teachers / School Staff ({selectedStaffIds.length} selected)
+            </label>
+            {selectedStaffIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedStaffIds([])}
+                className="text-xs text-blue-600 hover:underline"
+              >
+                Clear selection
+              </button>
+            )}
+          </div>
+          {staffMembers.length === 0 ? (
+            <p className="text-xs text-slate-500">No active teachers or staff found.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50">
+              {staffMembers.map((member) => {
+                const checked = selectedStaffIds.includes(member.id);
+                return (
+                  <label
+                    key={member.id}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs cursor-pointer border transition ${
+                      checked
+                        ? "bg-blue-50 border-blue-300 text-blue-900"
+                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                    }`}
                   >
-                    <option value="">Select Class...</option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.section}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedClassId && (
-                    <>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => setSelectedStaffIds((prev) => toggleId(prev, member.id))}
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{member.name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {member.staff?.designation || member.role}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Class-wise Student Picker on Creation */}
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Add Students Class-wise (Optional)
+              </label>
+              <select
+                value={createClassId}
+                onChange={(e) => handleCreateClassChange(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select a Class --</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {formatClassName(c)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {createClassId && (
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 pb-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={addWholeClassOnCreate}
+                  onChange={(e) => setAddWholeClassOnCreate(e.target.checked)}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                Add all active students in selected class ({createClassStudents.length})
+              </label>
+            )}
+          </div>
+
+          {createClassId && !addWholeClassOnCreate && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {loadingCreateStudents ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading students...
+                </div>
+              ) : createClassStudents.length === 0 ? (
+                <p className="text-xs text-slate-500">No active students in this class.</p>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      Select Students ({selectedCreateStudentIds.length} / {createClassStudents.length})
+                    </span>
+                    <div className="space-x-3">
                       <button
                         type="button"
-                        disabled={busy || classStudents.length === 0}
-                        onClick={() => handleAddStudents(true)}
-                        style={{ padding: "0.5rem 0.85rem", borderRadius: 8, border: "none", background: "#0f172a", color: "#fff", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}
+                        onClick={() => setSelectedCreateStudentIds(createClassStudents.map((s) => s.id))}
+                        className="text-blue-600 hover:underline"
                       >
-                        Add Whole Class ({classStudents.length})
+                        Select All
                       </button>
-                      {selectedStudentIds.length > 0 && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleAddStudents(false)}
-                          style={{ padding: "0.5rem 0.85rem", borderRadius: 8, border: "none", background: "#2563eb", color: "#fff", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}
-                        >
-                          Add Selected ({selectedStudentIds.length})
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {selectedClassId && classStudents.length > 0 && (
-                  <div style={{ marginTop: "0.75rem", maxHeight: 160, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "0.35rem" }}>
-                    {classStudents.map((st) => {
-                      const checked = selectedStudentIds.includes(st.id);
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCreateStudentIds([])}
+                        className="text-slate-500 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                    {createClassStudents.map((st) => {
+                      const checked = selectedCreateStudentIds.includes(st.id);
                       return (
-                        <label key={st.id} style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.82rem", color: "#1e293b", cursor: "pointer" }}>
+                        <label
+                          key={st.id}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs border cursor-pointer ${
+                            checked
+                              ? "bg-blue-50 border-blue-300 text-blue-900"
+                              : "bg-white border-slate-200 text-slate-700"
+                          }`}
+                        >
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={(e) => {
-                              setSelectedStudentIds((prev) =>
-                                e.target.checked ? [...prev, st.id] : prev.filter((x) => x !== st.id)
-                              );
-                            }}
+                            onChange={() =>
+                              setSelectedCreateStudentIds((prev) => toggleId(prev, st.id))
+                            }
+                            className="rounded border-slate-300 text-blue-600"
                           />
-                          <span>{st.rollNumber} — {st.firstName} {st.lastName}</span>
+                          <span className="truncate">
+                            {st.firstName} {st.lastName}
+                            {st.rollNumber ? ` (#${st.rollNumber})` : ""}
+                          </span>
                         </label>
                       );
                     })}
                   </div>
-                )}
-              </div>
-
-              {/* Participants Table */}
-              <h3 style={{ margin: "0 0 0.65rem", fontSize: "0.95rem", fontWeight: 700 }}>
-                Participants ({activeItem.participants.length})
-              </h3>
-              {activeItem.participants.length === 0 ? (
-                <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>No participants added yet.</p>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
-                        <th style={{ padding: "0.5rem" }}>Roll</th>
-                        <th style={{ padding: "0.5rem" }}>Student</th>
-                        <th style={{ padding: "0.5rem" }}>Class</th>
-                        <th style={{ padding: "0.5rem" }}>Status</th>
-                        <th style={{ padding: "0.5rem" }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeItem.participants.map((p) => (
-                        <tr key={p.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                          <td style={{ padding: "0.5rem" }}>{p.student.rollNumber}</td>
-                          <td style={{ padding: "0.5rem", fontWeight: 600 }}>{p.student.firstName} {p.student.lastName}</td>
-                          <td style={{ padding: "0.5rem" }}>{p.student.class ? `${p.student.class.name} ${p.student.class.section}` : "-"}</td>
-                          <td style={{ padding: "0.5rem" }}>
-                            <select
-                              value={p.status}
-                              disabled={busy}
-                              onChange={(e) => handleUpdateStatus(p.id, e.target.value)}
-                              style={{ padding: "0.3rem 0.5rem", borderRadius: 6, border: "1px solid #cbd5e1" }}
-                            >
-                              <option value="CONFIRMED">Confirmed</option>
-                              <option value="PENDING">Pending</option>
-                              <option value="CANCELLED">Cancelled</option>
-                            </select>
-                          </td>
-                          <td style={{ padding: "0.5rem" }}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleRemoveParticipant(p.id)}
-                              style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer" }}
-                            >
-                              Remove
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
               )}
             </div>
           )}
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={creating}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold px-6 py-2.5 transition"
+          >
+            {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            Create
+          </button>
+        </div>
+      </form>
+
+      {/* Existing Tours & Events */}
+      {loading ? (
+        <div className="flex items-center justify-center py-12 text-slate-500 gap-2 text-sm">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading tours &amp; events...
+        </div>
+      ) : toursEvents.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 py-10 text-center text-sm text-slate-500">
+          No tours or events yet. Create one above to add participants class-wise.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {toursEvents.map((te) => (
+            <div
+              key={te.id}
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        te.type === "TOUR"
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : "bg-purple-50 text-purple-700 border border-purple-200"
+                      }`}
+                    >
+                      {te.type}
+                    </span>
+                    <h2 className="text-lg font-bold text-slate-900">{te.title}</h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 mt-1.5">
+                    {te.location && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {te.location}
+                      </span>
+                    )}
+                    {te.eventDate && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        {new Date(te.eventDate).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+
+                  {te.description && (
+                    <p className="text-sm text-slate-600 mt-1">{te.description}</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-xs font-medium text-slate-500">Teachers / Staff:</span>
+                    {te.staffAssignments.length > 0 ? (
+                      te.staffAssignments.map((sa) => (
+                        <span
+                          key={sa.id}
+                          className="inline-flex items-center rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium"
+                        >
+                          {sa.user.name}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-slate-400">None assigned</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingStaffForId(editingStaffForId === te.id ? null : te.id);
+                        setEditStaffIds(te.staffAssignments.map((s) => s.userId));
+                      }}
+                      className="text-xs text-blue-600 hover:underline ml-1"
+                    >
+                      {editingStaffForId === te.id ? "Cancel" : "Edit Staff"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingForId(addingForId === te.id ? null : te.id);
+                      setAddTargetClassId("");
+                      setAddClassStudents([]);
+                      setSelectedAddStudentIds([]);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    Add Students (Class-wise)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTourEvent(te.id)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              {/* Edit Staff Panel */}
+              {editingStaffForId === te.id && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div className="text-xs font-semibold text-slate-700">
+                    Update Assigned Teachers / Staff
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                    {staffMembers.map((member) => {
+                      const checked = editStaffIds.includes(member.id);
+                      return (
+                        <label
+                          key={member.id}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs border cursor-pointer ${
+                            checked
+                              ? "bg-blue-50 border-blue-300 text-blue-900"
+                              : "bg-white border-slate-200 text-slate-700"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => setEditStaffIds((prev) => toggleId(prev, member.id))}
+                            className="rounded border-slate-300 text-blue-600"
+                          />
+                          <span className="truncate">
+                            {member.name} ({member.staff?.designation || member.role})
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={savingStaff}
+                      onClick={() => handleSaveStaff(te.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5"
+                    >
+                      {savingStaff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                      Save Staff
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Add Students Class-wise Panel */}
+              {addingForId === te.id && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Select Class
+                      </label>
+                      <select
+                        value={addTargetClassId}
+                        onChange={(e) => handleAddClassChange(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                      >
+                        <option value="">-- Choose Class --</option>
+                        {classes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {formatClassName(c)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {addTargetClassId && (
+                      <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 pb-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={addWholeClass}
+                          onChange={(e) => setAddWholeClass(e.target.checked)}
+                          className="rounded border-slate-300 text-blue-600"
+                        />
+                        Add whole class ({addClassStudents.length} students)
+                      </label>
+                    )}
+                  </div>
+
+                  {addTargetClassId && !addWholeClass && (
+                    <div className="rounded-lg border border-slate-200 bg-white p-2.5 max-h-40 overflow-y-auto">
+                      {loadingAddStudents ? (
+                        <div className="text-xs text-slate-500">Loading students...</div>
+                      ) : addClassStudents.length === 0 ? (
+                        <div className="text-xs text-slate-500">No students in this class.</div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                          {addClassStudents.map((st) => {
+                            const checked = selectedAddStudentIds.includes(st.id);
+                            return (
+                              <label
+                                key={st.id}
+                                className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedAddStudentIds((prev) => toggleId(prev, st.id))
+                                  }
+                                  className="rounded border-slate-300 text-blue-600"
+                                />
+                                <span className="truncate">
+                                  {st.firstName} {st.lastName}
+                                  {st.rollNumber ? ` (#${st.rollNumber})` : ""}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAddingForId(null)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={addingStudents || !addTargetClassId}
+                      onClick={() => handleAddStudentsSubmit(te.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      {addingStudents && <Loader2 className="w-3 h-3 animate-spin" />}
+                      Add Participants
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Participants Table */}
+              <div className="border-t border-slate-100 pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-2">
+                  <Users className="w-3.5 h-3.5 text-slate-500" />
+                  Participants ({te.participants.length})
+                </div>
+
+                {te.participants.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    No participants yet. Use &ldquo;Add Students (Class-wise)&rdquo; above.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-2 pr-3 font-semibold">Student</th>
+                          <th className="py-2 pr-3 font-semibold">Class</th>
+                          <th className="py-2 pr-3 font-semibold">Status</th>
+                          <th className="py-2 pr-3 font-semibold">Notes</th>
+                          <th className="py-2 text-right font-semibold">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {te.participants.map((p) => {
+                          const draft = participantDrafts[p.id] || {
+                            status: "CONFIRMED",
+                            notes: "",
+                          };
+                          return (
+                            <tr key={p.id}>
+                              <td className="py-2 pr-3 font-medium text-slate-800">
+                                {p.student.firstName} {p.student.lastName}
+                                {p.student.rollNumber ? ` (#${p.student.rollNumber})` : ""}
+                              </td>
+                              <td className="py-2 pr-3 text-slate-600">
+                                {p.student.class ? formatClassName(p.student.class) : "-"}
+                              </td>
+                              <td className="py-2 pr-3">
+                                <select
+                                  value={draft.status}
+                                  onChange={(e) =>
+                                    setParticipantDrafts((prev) => ({
+                                      ...prev,
+                                      [p.id]: {
+                                        ...draft,
+                                        status: e.target.value as
+                                          | "CONFIRMED"
+                                          | "PENDING"
+                                          | "CANCELLED",
+                                      },
+                                    }))
+                                  }
+                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                                >
+                                  <option value="CONFIRMED">Confirmed</option>
+                                  <option value="PENDING">Pending</option>
+                                  <option value="CANCELLED">Cancelled</option>
+                                </select>
+                              </td>
+                              <td className="py-2 pr-3">
+                                <input
+                                  type="text"
+                                  value={draft.notes}
+                                  onChange={(e) =>
+                                    setParticipantDrafts((prev) => ({
+                                      ...prev,
+                                      [p.id]: { ...draft, notes: e.target.value },
+                                    }))
+                                  }
+                                  placeholder="Notes"
+                                  className="w-40 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                                />
+                              </td>
+                              <td className="py-2 text-right space-x-2 whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  disabled={savingParticipantId === p.id}
+                                  onClick={() => handleSaveParticipant(p.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-semibold"
+                                >
+                                  {savingParticipantId === p.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Check className="w-3 h-3" />
+                                  )}
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveParticipant(p.id)}
+                                  className="inline-flex items-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 px-2 py-1 text-[11px]"
+                                  title="Remove participant"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

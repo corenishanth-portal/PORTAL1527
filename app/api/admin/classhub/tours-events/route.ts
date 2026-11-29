@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId")?.trim() || "";
 
-    const [toursEvents, classes, classStudents] = await withDbRetry(() =>
+    const [toursEvents, classes, staffMembers, classStudents] = await withDbRetry(() =>
       Promise.all([
         prisma.tourEvent.findMany({
           where: { isActive: true },
@@ -39,6 +39,13 @@ export async function GET(req: Request) {
             eventDate: true,
             description: true,
             createdAt: true,
+            staffAssignments: {
+              select: {
+                id: true,
+                userId: true,
+                user: { select: { id: true, name: true, role: true, email: true } },
+              },
+            },
             participants: {
               orderBy: { createdAt: "desc" },
               select: {
@@ -64,6 +71,24 @@ export async function GET(req: Request) {
           orderBy: [{ name: "asc" }, { section: "asc" }],
           select: { id: true, name: true, section: true },
         }),
+        prisma.user.findMany({
+          where: {
+            status: "ACTIVE",
+            OR: [
+              { role: { in: ["TEACHER", "STAFF", "NON_TEACHING_STAFF"] } },
+              { teacher: { isActive: true } },
+              { staff: { isActive: true } },
+            ],
+          },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            role: true,
+            email: true,
+            staff: { select: { designation: true } },
+          },
+        }),
         classId
           ? prisma.student.findMany({
               where: { classId, isActive: true },
@@ -78,6 +103,7 @@ export async function GET(req: Request) {
       success: true,
       toursEvents,
       classes,
+      staffMembers,
       classStudents,
     });
   } catch (err) {
@@ -105,6 +131,23 @@ export async function POST(req: Request) {
         ? new Date(body.eventDate.trim())
         : null;
 
+    const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
+      ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+      : [];
+
+    const classId = typeof body?.classId === "string" ? body.classId.trim() : "";
+    const addWholeClass = Boolean(body?.addWholeClass);
+    let studentIds: string[] = Array.isArray(body?.studentIds)
+      ? Array.from(new Set(body.studentIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+      : [];
+
+    if (studentIds.length === 0 && classId && addWholeClass) {
+      const clsStudents = await withDbRetry(() =>
+        prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
+      );
+      studentIds = clsStudents.map((s) => s.id);
+    }
+
     const created = await withDbRetry(() =>
       prisma.tourEvent.create({
         data: {
@@ -113,6 +156,26 @@ export async function POST(req: Request) {
           location: typeof body?.location === "string" ? body.location.trim() || null : null,
           eventDate: parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : null,
           description: typeof body?.description === "string" ? body.description.trim() || null : null,
+          ...(staffUserIds.length > 0
+            ? {
+                staffAssignments: {
+                  createMany: {
+                    data: staffUserIds.map((userId) => ({ userId })),
+                    skipDuplicates: true,
+                  },
+                },
+              }
+            : {}),
+          ...(studentIds.length > 0
+            ? {
+                participants: {
+                  createMany: {
+                    data: studentIds.map((studentId) => ({ studentId, status: "CONFIRMED" })),
+                    skipDuplicates: true,
+                  },
+                },
+              }
+            : {}),
         },
         select: { id: true, title: true, type: true, location: true, eventDate: true, description: true, createdAt: true },
       })
@@ -148,10 +211,7 @@ export async function PATCH(req: Request) {
 
       if (studentIds.length === 0 && classId) {
         const classStudents = await withDbRetry(() =>
-          prisma.student.findMany({
-            where: { classId, isActive: true },
-            select: { id: true },
-          })
+          prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
         );
         studentIds = classStudents.map((s) => s.id);
       }
@@ -197,6 +257,31 @@ export async function PATCH(req: Request) {
       );
 
       return NextResponse.json({ success: true, participant: updated });
+    }
+
+    if (action === "updateStaff") {
+      const tourEventId = typeof body?.tourEventId === "string" ? body.tourEventId.trim() : "";
+      const staffUserIds: string[] = Array.isArray(body?.staffUserIds)
+        ? Array.from(new Set(body.staffUserIds.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)))
+        : [];
+
+      if (!tourEventId) {
+        return NextResponse.json({ success: false, error: "tourEventId is required." }, { status: 400 });
+      }
+
+      await withDbRetry(() =>
+        prisma.$transaction(async (tx) => {
+          await tx.tourEventStaff.deleteMany({ where: { tourEventId } });
+          if (staffUserIds.length > 0) {
+            await tx.tourEventStaff.createMany({
+              data: staffUserIds.map((userId) => ({ tourEventId, userId })),
+              skipDuplicates: true,
+            });
+          }
+        })
+      );
+
+      return NextResponse.json({ success: true });
     }
 
     return NextResponse.json({ success: false, error: "Unsupported action." }, { status: 400 });

@@ -155,7 +155,7 @@ export function TeacherBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              prefetch={true}
+              prefetch={false}
               onMouseEnter={() => {
                 try { router.prefetch(item.href); } catch { }
               }}
@@ -214,7 +214,7 @@ export function TeacherBottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={true}
+                prefetch={false}
                 onMouseEnter={() => {
                   try { router.prefetch(item.href); } catch { }
                 }}

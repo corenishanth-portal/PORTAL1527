@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { getPersistedNativeSession } from "@/frontend/lib/authPersistence";
 
 /**
  * GlobalPrefetcher
@@ -53,27 +52,8 @@ export default function GlobalPrefetcher() {
       warmDatabase();
     }
 
-    // 2. Prefetch ONLY the role dashboard when already on an authenticated route (never poison login Router Cache)
-    if (path !== "/" && !path.startsWith("/login")) {
-      getPersistedNativeSession()
-        .then((session) => {
-          if (session?.role) {
-            const role = session.role.toUpperCase();
-            const target =
-              role === "ADMIN"
-                ? "/dashboard/admin"
-                : role === "TEACHER"
-                ? "/dashboard/teacher"
-                : role === "PARENT"
-                ? "/dashboard/parent"
-                : role === "STAFF" || role === "NON_TEACHING_STAFF"
-                ? "/staff/my-bus"
-                : "/dashboard";
-            safePrefetch(target);
-          }
-        })
-        .catch(() => {});
-    }
+    // 2. Rely on hover/touch anticipatory prefetching instead of eager mount prefetches
+    // (eliminates _rsc prefetch floods on initial dashboard load).
 
     // 3. Anticipatory Hover & Touch Prefetching for all internal links
     const handlePointerOrTouch = (e: Event) => {

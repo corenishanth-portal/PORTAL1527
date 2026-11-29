@@ -169,7 +169,7 @@ export function ParentBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              prefetch={true}
+              prefetch={false}
               onMouseEnter={() => {
                 try { router.prefetch(item.href); } catch {}
               }}
@@ -228,7 +228,7 @@ export function ParentBottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={true}
+                prefetch={false}
                 onMouseEnter={() => {
                   try { router.prefetch(item.href); } catch {}
                 }}

@@ -286,7 +286,7 @@ export default function Sidebar({
                   <div key={link.href} className={styles.navItemWrapper}>
                     <Link
                       href={link.href}
-                      prefetch={true}
+                      prefetch={false}
                       onMouseEnter={() => {
                         try { router.prefetch(link.href); } catch { }
                       }}

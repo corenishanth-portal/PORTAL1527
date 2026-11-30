@@ -112,3 +112,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS "SessionMessageRead_messageId_userId_key"
   ON "SessionMessageRead"("messageId", "userId");
 CREATE INDEX IF NOT EXISTS "SessionMessageRead_userId_idx"
   ON "SessionMessageRead"("userId");
+
+-- 5. HealthCheckLog (24/7 Uptime & Performance Monitoring)
+CREATE TABLE IF NOT EXISTS "HealthCheckLog" (
+  "id" TEXT NOT NULL,
+  "checkedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "target" TEXT NOT NULL,
+  "ok" BOOLEAN NOT NULL,
+  "statusCode" INTEGER NOT NULL,
+  "durationMs" INTEGER NOT NULL,
+  "error" TEXT,
+  CONSTRAINT "HealthCheckLog_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX IF NOT EXISTS "HealthCheckLog_checkedAt_idx"
+  ON "HealthCheckLog"("checkedAt");
+CREATE INDEX IF NOT EXISTS "HealthCheckLog_target_checkedAt_idx"
+  ON "HealthCheckLog"("target", "checkedAt");

@@ -10,6 +10,7 @@ import {
   summarizeSchoolWindows,
 } from "@/lib/sessions/schoolWindow";
 import { getEffectiveSchoolTiming } from "@/lib/sessions/schoolTiming";
+import { classifyPrismaError, invalidateClassHubCaches } from "@/lib/sessions/hubQueryCache";
 import {
   cascadeDeleteSessionAssets,
   deleteSessionMessage,
@@ -111,53 +112,122 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: true, messages: res.messages });
     }
 
-    const [toursEventsRaw, classes, staffMembers, classStudents, timing] = await withDbRetry(() =>
-      Promise.all([
-        prisma.tourEvent.findMany({
-          where: { isActive: true, ...(id ? { id } : {}) },
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            title: true,
-            type: true,
-            location: true,
-            eventDate: true,
-            startAt: true,
-            endAt: true,
-            description: true,
-            createdAt: true,
-            staffAssignments: {
-              select: {
-                id: true,
-                userId: true,
-                user: { select: { id: true, name: true, role: true, email: true } },
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "50") || 50));
+    const skip = (page - 1) * limit;
+
+    let migrationPending = false;
+
+    const loadToursEvents = async () => {
+      try {
+        return await withDbRetry(() =>
+          prisma.tourEvent.findMany({
+            where: { isActive: true, ...(id ? { id } : {}) },
+            orderBy: { createdAt: "desc" },
+            skip: id ? 0 : skip,
+            take: id ? 1 : limit,
+            select: {
+              id: true,
+              title: true,
+              type: true,
+              location: true,
+              eventDate: true,
+              startAt: true,
+              endAt: true,
+              description: true,
+              createdAt: true,
+              staffAssignments: {
+                select: {
+                  id: true,
+                  userId: true,
+                  user: { select: { id: true, name: true, role: true, email: true } },
+                },
               },
-            },
-            participants: {
-              orderBy: { createdAt: "desc" },
-              select: {
-                id: true,
-                studentId: true,
-                status: true,
-                notes: true,
-                student: {
-                  select: {
-                    id: true,
-                    firstName: true,
-                    lastName: true,
-                    rollNumber: true,
-                    class: { select: { id: true, name: true, section: true } },
+              participants: {
+                orderBy: { createdAt: "desc" },
+                select: {
+                  id: true,
+                  studentId: true,
+                  status: true,
+                  notes: true,
+                  student: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      rollNumber: true,
+                      class: { select: { id: true, name: true, section: true } },
+                    },
                   },
                 },
               },
             },
-          },
-        }),
+          })
+        );
+      } catch (err) {
+        const anyErr = err as { code?: string; message?: string };
+        if (anyErr?.code === "P2022" || (anyErr?.message || "").includes("does not exist")) {
+          migrationPending = true;
+          console.warn("[GET /api/admin/classhub/tours-events] P2022_MIGRATION_PENDING: falling back without startAt/endAt");
+          const legacyRows = await withDbRetry(() =>
+            prisma.tourEvent.findMany({
+              where: { isActive: true, ...(id ? { id } : {}) },
+              orderBy: { createdAt: "desc" },
+              skip: id ? 0 : skip,
+              take: id ? 1 : limit,
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                location: true,
+                eventDate: true,
+                description: true,
+                createdAt: true,
+                staffAssignments: {
+                  select: {
+                    id: true,
+                    userId: true,
+                    user: { select: { id: true, name: true, role: true, email: true } },
+                  },
+                },
+                participants: {
+                  orderBy: { createdAt: "desc" },
+                  select: {
+                    id: true,
+                    studentId: true,
+                    status: true,
+                    notes: true,
+                    student: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        rollNumber: true,
+                        class: { select: { id: true, name: true, section: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            })
+          );
+          return legacyRows.map((r) => ({ ...r, startAt: null, endAt: null }));
+        }
+        throw err;
+      }
+    };
+
+    const [toursEventsRaw, totalCount, classes, staffMembers, classStudents, timing] = await Promise.all([
+      loadToursEvents(),
+      withDbRetry(() => prisma.tourEvent.count({ where: { isActive: true } })),
+      withDbRetry(() =>
         prisma.class.findMany({
           where: { isActive: true },
           orderBy: [{ name: "asc" }, { section: "asc" }],
           select: { id: true, name: true, section: true },
-        }),
+        })
+      ),
+      withDbRetry(() =>
         prisma.user.findMany({
           where: {
             status: "ACTIVE",
@@ -175,17 +245,19 @@ export async function GET(req: Request) {
             email: true,
             staff: { select: { designation: true } },
           },
-        }),
-        classId
-          ? prisma.student.findMany({
+        })
+      ),
+      classId
+        ? withDbRetry(() =>
+            prisma.student.findMany({
               where: { classId, isActive: true },
               orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
               select: { id: true, firstName: true, lastName: true, rollNumber: true },
             })
-          : Promise.resolve([]),
-        getEffectiveSchoolTiming(),
-      ])
-    );
+          )
+        : Promise.resolve([]),
+      getEffectiveSchoolTiming(),
+    ]);
 
     const toursEvents = toursEventsRaw.map((te) => {
       const windows =
@@ -197,17 +269,29 @@ export async function GET(req: Request) {
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      toursEvents,
-      classes,
-      staffMembers,
-      classStudents,
-      timing,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        migrationPending,
+        pagination: { page, limit, totalCount },
+        toursEvents,
+        classes,
+        staffMembers,
+        classStudents,
+        timing,
+      },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
+        },
+      }
+    );
   } catch (err) {
-    console.error("[GET /api/admin/classhub/tours-events]", err instanceof Error ? err.message : String(err));
-    return NextResponse.json({ success: false, error: "Failed to load tours & events." }, { status: 500 });
+    const classified = classifyPrismaError("GET /api/admin/classhub/tours-events", err);
+    return NextResponse.json(
+      { success: false, code: classified.code, error: classified.error, migrationPending: classified.isMigrationPending },
+      { status: classified.status }
+    );
   }
 }
 
@@ -314,6 +398,7 @@ export async function POST(req: Request) {
       })
     );
 
+    invalidateClassHubCaches();
     return NextResponse.json({ success: true, tourEvent: created }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/admin/classhub/tours-events]", err instanceof Error ? err.message : String(err));
@@ -537,12 +622,14 @@ export async function DELETE(req: Request) {
 
     if (participantId) {
       await withDbRetry(() => prisma.tourEventParticipant.delete({ where: { id: participantId } }));
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true });
     }
 
     if (id) {
       await cascadeDeleteSessionAssets("TOUR_EVENT", id);
       await withDbRetry(() => prisma.tourEvent.delete({ where: { id } }));
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true });
     }
 

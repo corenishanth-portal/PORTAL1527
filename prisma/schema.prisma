@@ -1840,3 +1840,16 @@ model SessionMessageRead {
   @@unique([messageId, userId])
   @@index([userId])
 }
+
+model HealthCheckLog {
+  id         String   @id @default(cuid())
+  checkedAt  DateTime @default(now())
+  target     String
+  ok         Boolean
+  statusCode Int
+  durationMs Int
+  error      String?
+
+  @@index([checkedAt])
+  @@index([target, checkedAt])
+}

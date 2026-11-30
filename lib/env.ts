@@ -14,6 +14,7 @@ const envSchema = z.object({
   NEXTAUTH_SECRET: z.string().min(16, "NEXTAUTH_SECRET must be at least 16 characters"),
   NEXTAUTH_URL: z.string().url().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  APP_BASE_URL: z.string().url().optional(),
   ALLOWED_ORIGINS: z.string().optional(),
   SETTINGS_INITIAL_PASSWORD: z.string().optional(),
   CRON_SECRET: z.string().optional(),

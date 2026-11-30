@@ -10,6 +10,7 @@ import {
   summarizeSchoolWindows,
 } from "@/lib/sessions/schoolWindow";
 import { getEffectiveSchoolTiming } from "@/lib/sessions/schoolTiming";
+import { classifyPrismaError, invalidateClassHubCaches } from "@/lib/sessions/hubQueryCache";
 import {
   cascadeDeleteSessionAssets,
   deleteSessionMessage,
@@ -108,51 +109,118 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: true, messages: res.messages });
     }
 
-    const [specialClassesRaw, classes, staffMembers, classStudents, timing] = await withDbRetry(() =>
-      Promise.all([
-        prisma.specialClass.findMany({
-          where: { isActive: true, ...(id ? { id } : {}) },
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            name: true,
-            description: true,
-            teacherName: true,
-            startAt: true,
-            endAt: true,
-            createdAt: true,
-            staffAssignments: {
-              select: {
-                id: true,
-                userId: true,
-                user: { select: { id: true, name: true, role: true, email: true } },
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "50") || 50));
+    const skip = (page - 1) * limit;
+
+    let migrationPending = false;
+
+    const loadSpecialClasses = async () => {
+      try {
+        return await withDbRetry(() =>
+          prisma.specialClass.findMany({
+            where: { isActive: true, ...(id ? { id } : {}) },
+            orderBy: { createdAt: "desc" },
+            skip: id ? 0 : skip,
+            take: id ? 1 : limit,
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              teacherName: true,
+              startAt: true,
+              endAt: true,
+              createdAt: true,
+              staffAssignments: {
+                select: {
+                  id: true,
+                  userId: true,
+                  user: { select: { id: true, name: true, role: true, email: true } },
+                },
               },
-            },
-            enrollments: {
-              orderBy: { createdAt: "desc" },
-              select: {
-                id: true,
-                studentId: true,
-                grade: true,
-                remarks: true,
-                student: {
-                  select: {
-                    id: true,
-                    firstName: true,
-                    lastName: true,
-                    rollNumber: true,
-                    class: { select: { id: true, name: true, section: true } },
+              enrollments: {
+                orderBy: { createdAt: "desc" },
+                select: {
+                  id: true,
+                  studentId: true,
+                  grade: true,
+                  remarks: true,
+                  student: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      rollNumber: true,
+                      class: { select: { id: true, name: true, section: true } },
+                    },
                   },
                 },
               },
             },
-          },
-        }),
+          })
+        );
+      } catch (err) {
+        const anyErr = err as { code?: string; message?: string };
+        if (anyErr?.code === "P2022" || (anyErr?.message || "").includes("does not exist")) {
+          migrationPending = true;
+          console.warn("[GET /api/admin/classhub/special-classes] P2022_MIGRATION_PENDING: falling back without startAt/endAt");
+          const legacyRows = await withDbRetry(() =>
+            prisma.specialClass.findMany({
+              where: { isActive: true, ...(id ? { id } : {}) },
+              orderBy: { createdAt: "desc" },
+              skip: id ? 0 : skip,
+              take: id ? 1 : limit,
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                teacherName: true,
+                createdAt: true,
+                staffAssignments: {
+                  select: {
+                    id: true,
+                    userId: true,
+                    user: { select: { id: true, name: true, role: true, email: true } },
+                  },
+                },
+                enrollments: {
+                  orderBy: { createdAt: "desc" },
+                  select: {
+                    id: true,
+                    studentId: true,
+                    grade: true,
+                    remarks: true,
+                    student: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        rollNumber: true,
+                        class: { select: { id: true, name: true, section: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            })
+          );
+          return legacyRows.map((r) => ({ ...r, startAt: null, endAt: null }));
+        }
+        throw err;
+      }
+    };
+
+    const [specialClassesRaw, totalCount, classes, staffMembers, classStudents, timing] = await Promise.all([
+      loadSpecialClasses(),
+      withDbRetry(() => prisma.specialClass.count({ where: { isActive: true } })),
+      withDbRetry(() =>
         prisma.class.findMany({
           where: { isActive: true },
           orderBy: [{ name: "asc" }, { section: "asc" }],
           select: { id: true, name: true, section: true },
-        }),
+        })
+      ),
+      withDbRetry(() =>
         prisma.user.findMany({
           where: {
             status: "ACTIVE",
@@ -170,17 +238,19 @@ export async function GET(req: Request) {
             email: true,
             staff: { select: { designation: true } },
           },
-        }),
-        classId
-          ? prisma.student.findMany({
+        })
+      ),
+      classId
+        ? withDbRetry(() =>
+            prisma.student.findMany({
               where: { classId, isActive: true },
               orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
               select: { id: true, firstName: true, lastName: true, rollNumber: true },
             })
-          : Promise.resolve([]),
-        getEffectiveSchoolTiming(),
-      ])
-    );
+          )
+        : Promise.resolve([]),
+      getEffectiveSchoolTiming(),
+    ]);
 
     const specialClasses = specialClassesRaw.map((sc) => {
       const windows =
@@ -192,17 +262,29 @@ export async function GET(req: Request) {
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      specialClasses,
-      classes,
-      staffMembers,
-      classStudents,
-      timing,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        migrationPending,
+        pagination: { page, limit, totalCount },
+        specialClasses,
+        classes,
+        staffMembers,
+        classStudents,
+        timing,
+      },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
+        },
+      }
+    );
   } catch (err) {
-    console.error("[GET /api/admin/classhub/special-classes]", err instanceof Error ? err.message : String(err));
-    return NextResponse.json({ success: false, error: "Failed to load special classes." }, { status: 500 });
+    const classified = classifyPrismaError("GET /api/admin/classhub/special-classes", err);
+    return NextResponse.json(
+      { success: false, code: classified.code, error: classified.error, migrationPending: classified.isMigrationPending },
+      { status: classified.status }
+    );
   }
 }
 
@@ -308,6 +390,7 @@ export async function POST(req: Request) {
       })
     );
 
+    invalidateClassHubCaches();
     return NextResponse.json({ success: true, specialClass: created }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/admin/classhub/special-classes]", err instanceof Error ? err.message : String(err));
@@ -536,12 +619,14 @@ export async function DELETE(req: Request) {
 
     if (enrollmentId) {
       await withDbRetry(() => prisma.specialClassEnrollment.delete({ where: { id: enrollmentId } }));
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true });
     }
 
     if (id) {
       await cascadeDeleteSessionAssets("SPECIAL_CLASS", id);
       await withDbRetry(() => prisma.specialClass.delete({ where: { id } }));
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true });
     }
 

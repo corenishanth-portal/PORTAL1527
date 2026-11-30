@@ -112,6 +112,36 @@ export default async function SystemHealthPage() {
     },
   };
 
-  return <SystemHealthClient initialData={initialData} />;
+  // 24h HealthCheckLog history (safe fallback before migration)
+  let healthHistory: Array<{
+    id: string;
+    checkedAt: string;
+    target: string;
+    ok: boolean;
+    statusCode: number;
+    durationMs: number;
+    error: string | null;
+  }> = [];
+  try {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const logs = await prisma.healthCheckLog.findMany({
+      where: { checkedAt: { gte: since } },
+      orderBy: { checkedAt: "desc" },
+      take: 100,
+    });
+    healthHistory = logs.map((l) => ({
+      id: l.id,
+      checkedAt: l.checkedAt.toISOString(),
+      target: l.target,
+      ok: l.ok,
+      statusCode: l.statusCode,
+      durationMs: l.durationMs,
+      error: l.error,
+    }));
+  } catch {
+    healthHistory = [];
+  }
+
+  return <SystemHealthClient initialData={initialData} healthHistory={healthHistory} />;
 }
 

@@ -75,8 +75,18 @@ interface BrowserPerfMetrics {
 
 export default function SystemHealthClient({
   initialData,
+  healthHistory = [],
 }: {
   initialData: DiagnosticsData | null;
+  healthHistory?: Array<{
+    id: string;
+    checkedAt: string;
+    target: string;
+    ok: boolean;
+    statusCode: number;
+    durationMs: number;
+    error: string | null;
+  }>;
 }) {
   const [data, setData] = useState<DiagnosticsData | null>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -421,6 +431,95 @@ export default function SystemHealthClient({
               <span className={styles.metricVal}>{data?.nodeServer.platform ?? "--"}</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* 24h Keep-Alive Uptime & Latency History */}
+      <div className={styles.panel} style={{ marginTop: "1.25rem" }}>
+        <div className={styles.panelHeader}>
+          <Activity size={18} />
+          <span>24-Hour Keep-Alive Uptime &amp; Response Times</span>
+        </div>
+        <div style={{ padding: "1rem" }}>
+          {healthHistory.length === 0 ? (
+            <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+              No keep-alive logs recorded in the last 24 hours yet. Run <code>docs/MIGRATION_HUBS.md</code> and enable <code>.github/workflows/keepalive.yml</code>.
+            </p>
+          ) : (
+            (() => {
+              const total = healthHistory.length;
+              const okCount = healthHistory.filter((h) => h.ok).length;
+              const uptimePct = Math.round((okCount / total) * 1000) / 10;
+              const avgMs = Math.round(
+                healthHistory.reduce((s, h) => s + h.durationMs, 0) / total
+              );
+              const maxMs = Math.max(100, ...healthHistory.map((h) => h.durationMs));
+              const failures = healthHistory.filter((h) => !h.ok).slice(0, 10);
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.88rem" }}>
+                    <span>
+                      <strong>24h Uptime:</strong> {uptimePct}% ({okCount}/{total} checks)
+                    </span>
+                    <span>
+                      <strong>Avg Response:</strong> {avgMs} ms
+                    </span>
+                    <span>
+                      <strong>Failures:</strong> {failures.length}
+                    </span>
+                  </div>
+
+                  {/* Mini 24h Latency Bar Strip */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-end",
+                      gap: "3px",
+                      height: "64px",
+                      padding: "0.5rem",
+                      borderRadius: "10px",
+                      background: "var(--background)",
+                      border: "1px solid var(--border-color)",
+                      overflowX: "auto",
+                    }}
+                    aria-label="24h response time chart"
+                  >
+                    {[...healthHistory].reverse().map((h) => {
+                      const heightPct = Math.max(12, Math.round((h.durationMs / maxMs) * 100));
+                      return (
+                        <div
+                          key={h.id}
+                          title={`${new Date(h.checkedAt).toLocaleTimeString()} • ${h.durationMs}ms • ${h.ok ? "OK" : "FAIL"}`}
+                          style={{
+                            width: "8px",
+                            minWidth: "6px",
+                            height: `${heightPct}%`,
+                            borderRadius: "3px",
+                            background: h.ok ? "var(--success)" : "var(--danger)",
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {failures.length > 0 && (
+                    <div style={{ fontSize: "0.82rem" }}>
+                      <strong>Recent Failures:</strong>
+                      <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.2rem" }}>
+                        {failures.map((f) => (
+                          <li key={f.id}>
+                            {new Date(f.checkedAt).toLocaleString()} — HTTP {f.statusCode} ({f.durationMs}ms):{" "}
+                            {f.error || "Unknown error"}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
-import ModernLoginForm from "@/frontend/components/ModernLoginForm";
+import LoginGateShell from "@/frontend/components/onboarding/LoginGateShell";
 import { resolveLaunchRedirect } from "@/shared/roles/roleRegistry";
 
 interface LoginPageProps {
@@ -24,7 +24,7 @@ export default async function LoginPage(props: LoginPageProps) {
   }
 
   return (
-    <ModernLoginForm
+    <LoginGateShell
       schoolName="SRT UNIVERSAL SCHOOL"
       schoolLogo="/logo/srt-logo.svg"
       initialError={searchParams.error}

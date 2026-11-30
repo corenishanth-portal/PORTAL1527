@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 import styles from "./LoginPwaPrompt.module.css";
 import { Smartphone, Download, X } from "lucide-react";
-
-interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{
-    outcome: "accepted" | "dismissed";
-    platform: string;
-  }>;
-  prompt(): Promise<void>;
-}
+import {
+  clearDeferredInstallPrompt,
+  getDeferredInstallPrompt,
+  isAppInstalledFlag,
+  subscribeInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from "@/frontend/lib/pwa/installPromptStore";
 
 export default function LoginPwaPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -48,35 +46,30 @@ export default function LoginPwaPrompt() {
       setIsIosSafari(true);
     }
 
-    // 4. Android & Desktop Chrome / Edge install prompt
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    // 4. Reuse shared install prompt store (prevents competing listeners)
+    const syncPrompt = () => {
+      setDeferredPrompt(getDeferredInstallPrompt());
+      if (isAppInstalledFlag()) {
+        setIsStandalone(true);
+        try {
+          localStorage.setItem("srt_pwa_login_banner_dismissed", String(Date.now() + 365 * 86400000));
+        } catch {}
+      }
     };
 
-    const handleAppInstalled = () => {
-      setDeferredPrompt(null);
-      setIsStandalone(true);
-      try {
-        localStorage.setItem("srt_pwa_login_banner_dismissed", String(Date.now() + 365 * 86400000));
-      } catch {}
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
-    window.addEventListener("appinstalled", handleAppInstalled);
-
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
-      window.removeEventListener("appinstalled", handleAppInstalled);
-    };
+    syncPrompt();
+    const unsubscribe = subscribeInstallPrompt(syncPrompt);
+    return unsubscribe;
   }, []);
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
+    const promptObj = deferredPrompt || getDeferredInstallPrompt();
+    if (promptObj) {
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
+        await promptObj.prompt();
+        const choice = await promptObj.userChoice;
         if (choice.outcome === "accepted") {
+          clearDeferredInstallPrompt();
           setDeferredPrompt(null);
         }
       } catch (err) {

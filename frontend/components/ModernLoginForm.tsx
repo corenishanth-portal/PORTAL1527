@@ -88,7 +88,7 @@ export default function ModernLoginForm({
     }
   }, [error]);
 
-  // Check URL reason parameter and once-only notification prompt on mount
+  // Check URL reason parameter on mount
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
@@ -96,14 +96,6 @@ export default function ModernLoginForm({
         const reasonParam = params.get("reason");
         if (reasonParam && REASON_MESSAGES[reasonParam]) {
           setError(REASON_MESSAGES[reasonParam]);
-        }
-
-        // Show enable notification prompt whenever system permission is not yet decided
-        if (
-          typeof Notification !== "undefined" &&
-          Notification.permission === "default"
-        ) {
-          setShowNotifQuick(true);
         }
       } catch {}
     }
@@ -233,6 +225,28 @@ export default function ModernLoginForm({
           }
         }
       }
+
+      // Flush any pre-login pending push subscription saved during OnboardingGate (non-blocking 1.5s race)
+      try {
+        const pendingRaw = localStorage.getItem("srt_pending_push_sub");
+        if (pendingRaw) {
+          const pendingSub = JSON.parse(pendingRaw);
+          if (pendingSub?.endpoint && pendingSub?.keys?.p256dh && pendingSub?.keys?.auth) {
+            await Promise.race([
+              fetch("/api/push/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(pendingSub),
+              })
+                .then((r) => {
+                  if (r.ok) localStorage.removeItem("srt_pending_push_sub");
+                })
+                .catch(() => {}),
+              new Promise((resolve) => setTimeout(resolve, 1500)),
+            ]);
+          }
+        }
+      } catch {}
 
       // Full navigation with the freshly set HttpOnly session cookie (bypasses any stale unauthenticated Router Cache)
       window.location.replace(target);

@@ -24,6 +24,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 export default function PushNotificationManager() {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [showInstallReminder, setShowInstallReminder] = useState(false);
   const [loading, setLoading] = useState(false);
   const [testStatus, setTestStatus] = useState<string | null>(null);
 
@@ -78,6 +79,16 @@ export default function PushNotificationManager() {
   useEffect(() => {
     checkCurrentSubscription();
     loadData();
+    try {
+      const standalone =
+        window.matchMedia?.("(display-mode: standalone)")?.matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const raw = window.localStorage.getItem("srt_onboarding_v2");
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!standalone && parsed?.install === "dismissed") {
+        setShowInstallReminder(true);
+      }
+    } catch {}
   }, [checkCurrentSubscription, loadData]);
 
   // Request browser permission and register push
@@ -351,6 +362,43 @@ export default function PushNotificationManager() {
 
   return (
     <div className={styles.container}>
+      {showInstallReminder && (
+        <div
+          style={{
+            marginBottom: "0.75rem",
+            padding: "0.85rem 1rem",
+            borderRadius: "12px",
+            border: "1px solid rgba(59, 130, 246, 0.35)",
+            background: "rgba(59, 130, 246, 0.08)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+            fontSize: "0.84rem",
+          }}
+        >
+          <span>
+            Install <strong>SRT Portal</strong> to your Home Screen for one-tap launch and reliable OS notifications.
+          </span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-install-prompt"))}
+            style={{
+              padding: "0.4rem 0.8rem",
+              borderRadius: "8px",
+              border: "none",
+              background: "#2563eb",
+              color: "#ffffff",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Install App
+          </button>
+        </div>
+      )}
       {/* 1. Device Push Status Card */}
       <div className={styles.card}>
         <div className={styles.headerRow}>

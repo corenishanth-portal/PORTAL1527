@@ -15,6 +15,7 @@ import {
   Send,
   WifiOff,
 } from "lucide-react";
+import styles from "./ClassHub.module.css";
 
 export type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
 
@@ -76,6 +77,13 @@ type ReportData = {
 
 const OFFLINE_QUEUE_KEY = "classhub_attendance_offline_queue_v1";
 
+const STATUS_ACTIVE_CLASS: Record<AttendanceStatus, string> = {
+  PRESENT: styles.statusBtnPresent,
+  ABSENT: styles.statusBtnAbsent,
+  LATE: styles.statusBtnLate,
+  EXCUSED: styles.statusBtnExcused,
+};
+
 function formatIstTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat("en-IN", {
@@ -122,9 +130,9 @@ export default function SessionAttendancePanel({
         `/api/classhub/sessions?action=getAttendance&sessionType=${sessionType}&sessionId=${encodeURIComponent(sessionId)}`,
         { cache: "no-store" }
       );
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to load attendance.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "Failed to load attendance.");
       }
       const rep: ReportData = data.report;
       setReport(rep);
@@ -148,7 +156,6 @@ export default function SessionAttendancePanel({
     loadReport();
   }, [loadReport]);
 
-  // Populate draftStatuses when selectedDate or report changes
   useEffect(() => {
     if (!report || !selectedDate) return;
     const map: Record<string, AttendanceStatus> = {};
@@ -167,7 +174,6 @@ export default function SessionAttendancePanel({
     setDraftStatuses(map);
   }, [report, selectedDate]);
 
-  // Offline queue sync
   const flushOfflineQueue = useCallback(async () => {
     if (typeof window === "undefined") return;
     try {
@@ -208,7 +214,7 @@ export default function SessionAttendancePanel({
         await loadReport();
       }
     } catch {
-      // Ignore storage errors
+      // Ignore
     }
   }, [loadReport]);
 
@@ -291,9 +297,7 @@ export default function SessionAttendancePanel({
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to save.");
-      }
+      if (!res.ok || !data.success) throw new Error(data.error || "Failed to save.");
     } catch (err) {
       if (!navigator.onLine) {
         queueOffline([{ studentId, status }]);
@@ -391,29 +395,28 @@ export default function SessionAttendancePanel({
   };
 
   if (loading) {
-    return (
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-8 flex items-center justify-center gap-2 text-sm text-[var(--text-secondary)]">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading school-hours attendance...
-      </div>
-    );
+    return <div className={styles.skeletonCard} />;
   }
 
   if (!report) {
     return (
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 text-sm text-[var(--danger)]">
-        {error || "Unable to load attendance report."}
+      <div className={styles.alertError} role="alert">
+        <span>{error || "Unable to load attendance report."}</span>
+        <button type="button" onClick={loadReport} className={styles.btnSecondary}>
+          <RefreshCw size={15} /> Retry
+        </button>
       </div>
     );
   }
 
   if (!report.session.startAt || !report.session.endAt || report.daySummaries.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--card-bg)] p-6 text-center space-y-2">
-        <Calendar className="w-8 h-8 mx-auto text-[var(--text-muted)]" />
-        <p className="text-sm font-semibold text-[var(--text-primary)]">
+      <div className={styles.emptyState}>
+        <Calendar size={30} color="var(--text-muted)" />
+        <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
           Schedule not set or no school-hour windows found
-        </p>
-        <p className="text-xs text-[var(--text-secondary)]">
+        </div>
+        <p className={styles.subtitle}>
           Set a Start and End date/time overlapping school hours to enable school-day attendance.
         </p>
       </div>
@@ -421,75 +424,59 @@ export default function SessionAttendancePanel({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Top Summary & Export */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[var(--primary)]" />
-            {report.summary.previewText} ({report.summary.totalMinutes} mins)
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
+      <div className={styles.panelCard}>
+        <div className={styles.headerRow}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+            <div className={styles.metaHighlight}>
+              <Clock size={15} />
+              <span>
+                {report.summary.previewText} ({report.summary.totalMinutes} mins)
+              </span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+              <span className={styles.badgeOngoing}>Present: {liveCounts.present}</span>
+              <span className={styles.badgeUnscheduled} style={{ color: "var(--danger)", background: "var(--danger-bg)" }}>
+                Absent: {liveCounts.absent}
+              </span>
+              <span className={styles.badgeUnscheduled}>Late: {liveCounts.late}</span>
+              <span className={styles.badgeUpcoming}>Excused: {liveCounts.excused}</span>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-bg)] text-[var(--success)] font-semibold">
-              Present: {liveCounts.present}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--danger-bg)] text-[var(--danger)] font-semibold">
-              Absent: {liveCounts.absent}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] font-semibold">
-              Late: {liveCounts.late}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--primary-bg)] text-[var(--primary)] font-semibold">
-              Excused: {liveCounts.excused}
-            </span>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {pendingOfflineCount > 0 && (
-            <button
-              type="button"
-              onClick={flushOfflineQueue}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--warning-bg)] text-[var(--warning)] px-3 py-2 text-xs font-semibold"
-            >
-              <WifiOff className="w-3.5 h-3.5" />
-              Sync {pendingOfflineCount} offline
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            {pendingOfflineCount > 0 && (
+              <button type="button" onClick={flushOfflineQueue} className={styles.btnSecondary}>
+                <WifiOff size={15} /> Sync {pendingOfflineCount}
+              </button>
+            )}
+            <button type="button" onClick={loadReport} className={styles.btnSecondary}>
+              <RefreshCw size={15} /> Refresh
             </button>
-          )}
-          <button
-            type="button"
-            onClick={loadReport}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
-          {isAdmin && exportCsvUrl && (
-            <a
-              href={exportCsvUrl}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] text-white px-3.5 py-2 text-xs font-semibold"
-            >
-              <Download className="w-3.5 h-3.5" /> Export CSV
-            </a>
-          )}
+            {isAdmin && exportCsvUrl && (
+              <a href={exportCsvUrl} className={styles.btnPrimary}>
+                <Download size={15} /> Export CSV
+              </a>
+            )}
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-2.5 text-xs text-[var(--danger)] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div className={styles.alertError} role="alert">
+          <span style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            <AlertCircle size={16} /> {error}
+          </span>
         </div>
       )}
-
       {toast && (
-        <div className="rounded-xl border border-[var(--success)]/30 bg-[var(--success-bg)] px-4 py-2.5 text-xs text-[var(--success)] flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
+        <div className={styles.alertSuccess}>
+          <Check size={16} /> {toast}
         </div>
       )}
 
       {/* Valid School Days Strip */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className={styles.tabStrip}>
         {report.daySummaries.map((day) => {
           const active = day.date === selectedDate;
           return (
@@ -497,22 +484,16 @@ export default function SessionAttendancePanel({
               key={day.date}
               type="button"
               onClick={() => setSelectedDate(day.date)}
-              className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-left transition min-w-[140px] ${
-                active
-                  ? "border-[var(--primary)] bg-[var(--primary-bg)]"
-                  : "border-[var(--border-color)] bg-[var(--card-bg)]"
-              }`}
+              className={`${styles.dayCard} ${active ? styles.dayCardActive : ""}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--text-primary)]">{day.date}</span>
-                {!day.markingOpen && !isAdmin && (
-                  <Lock className="w-3 h-3 text-[var(--text-muted)]" />
-                )}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem" }}>
+                <span style={{ fontWeight: 700, fontSize: "0.82rem" }}>{day.date}</span>
+                {!day.markingOpen && !isAdmin && <Lock size={13} color="var(--text-muted)" />}
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <div style={{ fontSize: "0.72rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
                 {formatIstTime(day.windowStart)} - {formatIstTime(day.windowEnd)} ({day.minutes}m)
               </div>
-              <div className="text-[11px] font-medium text-[var(--primary)] mt-1">
+              <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--primary)", marginTop: "0.2rem" }}>
                 {day.markedCount}/{day.totalStudents} marked
               </div>
             </button>
@@ -520,120 +501,110 @@ export default function SessionAttendancePanel({
         })}
       </div>
 
-      {/* Lock Banner */}
       {activeDay && !canMarkActiveDay && (
-        <div className="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-bg)] px-4 py-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
-          <Lock className="w-4 h-4 text-[var(--warning)] shrink-0 mt-0.5" />
+        <div className={styles.alertWarning}>
+          <Lock size={16} />
           <div>
-            <div className="font-semibold">Attendance Locked for {activeDay.date}</div>
-            <div className="text-[var(--text-secondary)] mt-0.5">
-              {activeDay.lockReason} Window: {formatIstTime(activeDay.windowStart)} –{" "}
-              {formatIstTime(activeDay.windowEnd)} IST (grace until {formatIstTime(activeDay.closesAt)}).
-            </div>
+            <strong>Attendance Locked for {activeDay.date}:</strong> {activeDay.lockReason} Window:{" "}
+            {formatIstTime(activeDay.windowStart)} – {formatIstTime(activeDay.windowEnd)} IST.
           </div>
         </div>
       )}
 
-      {/* Search, Filter & Quick Actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search student or roll no..."
-            className="w-full rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] pl-9 pr-3 py-2.5 text-xs text-[var(--text-primary)]"
-          />
+      {/* Filter & Actions */}
+      <div className={styles.toolbarCard}>
+        <div className={styles.formGrid2}>
+          <div className={styles.searchWrap}>
+            <Search size={16} className={styles.searchIcon} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student or roll no..."
+              className={styles.searchInput}
+            />
+          </div>
+          <select
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+            className={styles.select}
+          >
+            <option value="ALL">All Classes</option>
+            {classOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </div>
-        <select
-          value={classFilter}
-          onChange={(e) => setClassFilter(e.target.value)}
-          className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2.5 text-xs text-[var(--text-primary)]"
-        >
-          <option value="ALL">All Classes</option>
-          {classOptions.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+
         {canMarkActiveDay && (
-          <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <button
               type="button"
               disabled={submitting}
               onClick={handleMarkAllPresent}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--success)]/40 bg-[var(--success-bg)] text-[var(--success)] px-3.5 py-2.5 text-xs font-semibold"
+              className={styles.btnSecondary}
             >
-              <CheckCheck className="w-4 h-4" /> Mark All Present
+              <CheckCheck size={16} /> Mark All Present
             </button>
             <button
               type="button"
               disabled={submitting}
               onClick={() => setConfirmSubmit(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] text-white px-4 py-2.5 text-xs font-semibold"
+              className={styles.btnPrimary}
             >
-              <Send className="w-3.5 h-3.5" /> Submit &amp; Notify Absent
+              <Send size={15} /> Submit &amp; Notify Absent
             </button>
-          </>
+          </div>
         )}
       </div>
 
       {confirmSubmit && (
-        <div className="rounded-xl border border-[var(--primary)]/40 bg-[var(--primary-bg)] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-[var(--text-primary)]">
-            <span className="font-bold">Confirm Submit for {selectedDate}?</span> Absent parents will
-            receive an FCM push alert (idempotent — won&apos;t re-send for already notified absences).
+        <div className={styles.panelCard} style={{ borderColor: "var(--primary)" }}>
+          <div style={{ fontSize: "0.84rem" }}>
+            <strong>Confirm Submit for {selectedDate}?</strong> Absent parents will receive an FCM
+            push alert (idempotent — won&apos;t re-send for already notified absences).
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmSubmit(false)}
-              className="rounded-lg border border-[var(--border-color)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium"
-            >
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <button type="button" onClick={() => setConfirmSubmit(false)} className={styles.btnSecondary}>
               Cancel
             </button>
             <button
               type="button"
               disabled={submitting}
               onClick={handleSubmitAndNotify}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] text-white px-3.5 py-1.5 text-xs font-semibold"
+              className={styles.btnPrimary}
             >
-              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {submitting && <Loader2 size={15} />}
               Confirm Submit
             </button>
           </div>
         </div>
       )}
 
-      {/* Mobile-first Student Roster */}
-      <div className="space-y-2.5">
+      {/* Roster */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
         {filteredStudents.map((st) => {
           const current = draftStatuses[st.studentId];
           const isSaving = savingStudentId === st.studentId;
           return (
-            <div
-              key={st.studentId}
-              className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-                    {st.name}
-                  </span>
-                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />}
+            <div key={st.studentId} className={styles.rosterRow}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.92rem" }}>
+                  <span>{st.name}</span>
+                  {isSaving && <Loader2 size={14} />}
                 </div>
-                <div className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2 mt-0.5">
-                  <span>{st.className}</span>
-                  {st.rollNumber && <span>• Roll #{st.rollNumber}</span>}
-                  <span className="font-semibold text-[var(--primary)]">
-                    • {st.attendancePercentage}% ({st.presentMinutes}/{st.totalCountableMinutes}m)
-                  </span>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
+                  {st.className}
+                  {st.rollNumber ? ` • Roll #${st.rollNumber}` : ""} •{" "}
+                  <strong style={{ color: "var(--primary)" }}>
+                    {st.attendancePercentage}% ({st.presentMinutes}/{st.totalCountableMinutes}m)
+                  </strong>
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center">
+              <div className={styles.statusBtnGrid}>
                 {(["PRESENT", "ABSENT", "LATE", "EXCUSED"] as AttendanceStatus[]).map((status) => {
                   const active = current === status;
                   const shortLabel =
@@ -644,15 +615,6 @@ export default function SessionAttendancePanel({
                         : status === "LATE"
                           ? "Late"
                           : "Excused";
-                  const activeStyle =
-                    status === "PRESENT"
-                      ? "bg-emerald-600 text-white border-emerald-600"
-                      : status === "ABSENT"
-                        ? "bg-red-600 text-white border-red-600"
-                        : status === "LATE"
-                          ? "bg-amber-500 text-white border-amber-500"
-                          : "bg-blue-600 text-white border-blue-600";
-
                   return (
                     <button
                       key={status}
@@ -660,11 +622,7 @@ export default function SessionAttendancePanel({
                       disabled={!canMarkActiveDay}
                       onClick={() => handleTapStatus(st.studentId, status)}
                       aria-pressed={active}
-                      className={`min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-semibold border transition disabled:opacity-50 ${
-                        active
-                          ? activeStyle
-                          : "bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border-color)] hover:border-[var(--primary)]"
-                      }`}
+                      className={`${styles.statusBtn} ${active ? STATUS_ACTIVE_CLASS[status] : ""}`}
                     >
                       {shortLabel}
                     </button>

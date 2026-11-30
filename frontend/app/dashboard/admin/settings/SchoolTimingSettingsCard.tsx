@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Calendar, Clock, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import styles from "@/frontend/components/classhub/ClassHub.module.css";
 
 const WEEKDAYS = [
   "MONDAY",
@@ -102,74 +103,53 @@ export default function SchoolTimingSettingsCard() {
   };
 
   if (loading) {
-    return (
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading school timing...
-      </div>
-    );
+    return <div className={styles.skeletonCard} />;
   }
 
   return (
-    <form
-      onSubmit={handleSave}
-      className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 space-y-5 shadow-sm"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Clock className="w-5 h-5 text-[var(--primary)]" />
-            School Timing &amp; Working Days (IST)
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Used by ClassHub (Special Classes &amp; Tours/Events) to calculate countable school-hour attendance windows in Asia/Kolkata.
-          </p>
-        </div>
+    <form onSubmit={handleSave} className={styles.panelCard}>
+      <div>
+        <h2 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <Clock size={18} color="var(--primary)" />
+          School Timing &amp; Working Days (IST)
+        </h2>
+        <p className={styles.subtitle}>
+          Used by ClassHub (Special Classes &amp; Tours/Events) to calculate countable school-hour attendance windows in Asia/Kolkata.
+        </p>
       </div>
 
       {message && (
-        <div
-          className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
-            message.type === "ok"
-              ? "bg-[var(--success-bg)] text-[var(--success)] border-[var(--success)]/30"
-              : "bg-[var(--danger-bg)] text-[var(--danger)] border-[var(--danger)]/30"
-          }`}
-        >
+        <div className={message.type === "ok" ? styles.alertSuccess : styles.alertError}>
           {message.text}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={styles.formGrid2}>
         <div>
-          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-            School Start Time (IST)
-          </label>
+          <label className={styles.fieldLabel}>School Start Time (IST)</label>
           <input
             type="time"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
             required
-            className="w-full rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+            className={styles.input}
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-            School End Time (IST)
-          </label>
+          <label className={styles.fieldLabel}>School End Time (IST)</label>
           <input
             type="time"
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
             required
-            className="w-full rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+            className={styles.input}
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">
-          Regular School Days
-        </label>
-        <div className="flex flex-wrap gap-2">
+        <label className={styles.fieldLabel}>Regular School Days</label>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {WEEKDAYS.map((day) => {
             const active = schoolDays.includes(day);
             return (
@@ -177,11 +157,7 @@ export default function SchoolTimingSettingsCard() {
                 key={day}
                 type="button"
                 onClick={() => toggleDay(day)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                  active
-                    ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                    : "bg-[var(--input-bg)] text-[var(--text-secondary)] border-[var(--border-color)]"
-                }`}
+                className={`${styles.tabBtn} ${active ? styles.tabBtnActive : ""}`}
               >
                 {day.slice(0, 3)}
               </button>
@@ -191,40 +167,32 @@ export default function SchoolTimingSettingsCard() {
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5" />
-          Additional Holiday Dates (Merged automatically with School Calendar holidays)
+        <label className={styles.fieldLabel} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+          <Calendar size={14} /> Additional Holiday Dates (Merged with School Calendar)
         </label>
-        <div className="flex gap-2 mb-2">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}>
           <input
             type="date"
             value={newHoliday}
             onChange={(e) => setNewHoliday(e.target.value)}
-            className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            className={styles.dateInput}
           />
-          <button
-            type="button"
-            onClick={addHoliday}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-color)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--primary-bg)]"
-          >
-            <Plus className="w-3.5 h-3.5" /> Add Holiday
+          <button type="button" onClick={addHoliday} className={styles.btnSecondary}>
+            <Plus size={14} /> Add Holiday
           </button>
         </div>
         {holidays.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className={styles.avatarRow}>
             {holidays.map((h) => (
-              <span
-                key={h}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--background)] border border-[var(--border-color)] px-3 py-1 text-xs text-[var(--text-primary)]"
-              >
-                {h}
+              <span key={h} className={styles.avatarChip}>
+                <span>{h}</span>
                 <button
                   type="button"
                   onClick={() => setHolidays((prev) => prev.filter((x) => x !== h))}
-                  className="text-[var(--danger)] hover:opacity-80"
+                  style={{ background: "none", border: "none", color: "var(--danger)", cursor: "pointer" }}
                   aria-label={`Remove holiday ${h}`}
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 size={12} />
                 </button>
               </span>
             ))}
@@ -232,13 +200,9 @@ export default function SchoolTimingSettingsCard() {
         )}
       </div>
 
-      <div className="flex justify-end pt-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button type="submit" disabled={saving} className={styles.btnPrimary}>
+          {saving ? <Loader2 size={16} /> : <Save size={16} />}
           Save School Timing
         </button>
       </div>

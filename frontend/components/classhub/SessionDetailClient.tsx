@@ -12,11 +12,13 @@ import {
   Loader2,
   MapPin,
   MessageSquare,
+  RefreshCw,
   Settings,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
+import styles from "./ClassHub.module.css";
 import SessionAttendancePanel from "./SessionAttendancePanel";
 import SessionMessagesPanel from "./SessionMessagesPanel";
 
@@ -50,22 +52,18 @@ export default function SessionDetailClient({
   const [classes, setClasses] = useState<Array<{ id: string; name: string; section: string | null }>>([]);
   const [staffMembers, setStaffMembers] = useState<any[]>([]);
 
-  // Schedule editor
   const [startDate, setStartDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [endDate, setEndDate] = useState("");
   const [endTime, setEndTime] = useState("15:30");
   const [savingSchedule, setSavingSchedule] = useState(false);
 
-  // Staff editor
   const [staffIds, setStaffIds] = useState<string[]>([]);
   const [savingStaff, setSavingStaff] = useState(false);
 
-  // Enroll class
   const [enrollClassId, setEnrollClassId] = useState("");
   const [enrolling, setEnrolling] = useState(false);
 
-  // Inline drafts
   const [drafts, setDrafts] = useState<Record<string, { a: string; b: string }>>({});
   const [savingRowId, setSavingRowId] = useState<string | null>(null);
 
@@ -74,8 +72,8 @@ export default function SessionDetailClient({
       setLoading(true);
       setError(null);
       const res = await fetch(`${baseApi}?id=${encodeURIComponent(sessionId)}`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || "Failed to load session.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.error || "Failed to load session.");
       const list = mode === "SPECIAL_CLASS" ? data.specialClasses : data.toursEvents;
       const found = (list || [])[0];
       if (!found) throw new Error("Session not found.");
@@ -232,16 +230,25 @@ export default function SessionDetailClient({
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-10 flex items-center justify-center gap-2 text-sm text-[var(--text-secondary)]">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading session details...
+      <div className={styles.page}>
+        <div className={styles.skeletonCard} />
+        <div className={styles.skeletonCard} />
       </div>
     );
   }
 
   if (!item) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-10 text-sm text-[var(--danger)]">
-        {error || "Session not found."}
+      <div className={styles.page}>
+        <Link href={backHref} prefetch={false} className={styles.backLink}>
+          <ArrowLeft size={16} /> Back
+        </Link>
+        <div className={styles.alertError} role="alert">
+          <span>{error || "Session not found."}</span>
+          <button type="button" onClick={loadDetail} className={styles.btnSecondary}>
+            <RefreshCw size={15} /> Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -250,55 +257,49 @@ export default function SessionDetailClient({
   const rows = mode === "SPECIAL_CLASS" ? item.enrollments || [] : item.participants || [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
-      <Link
-        href={backHref}
-        prefetch={false}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to {mode === "SPECIAL_CLASS" ? "Special Classes" : "Tours & Events"}
-      </Link>
+    <div className={styles.page}>
+      <div>
+        <Link href={backHref} prefetch={false} className={styles.backLink}>
+          <ArrowLeft size={16} />
+          Back to {mode === "SPECIAL_CLASS" ? "Special Classes" : "Tours & Events"}
+        </Link>
 
-      {/* Header */}
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">{title}</h1>
-            <span className="rounded-full bg-[var(--primary-bg)] text-[var(--primary)] px-2.5 py-0.5 text-[11px] font-bold">
+        <div className={styles.panelCard}>
+          <div className={styles.cardHeader}>
+            <div>
+              <h1 className={styles.title}>{title}</h1>
+              {item.description && <p className={styles.subtitle}>{item.description}</p>}
+            </div>
+            <span className={styles.badgeUpcoming}>
               {item.status === "UNSCHEDULED" ? "Schedule not set" : item.status}
             </span>
           </div>
-          {item.description && (
-            <p className="text-sm text-[var(--text-secondary)]">{item.description}</p>
-          )}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+
+          <div className={styles.metaList}>
             {item.location && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" /> {item.location}
-              </span>
+              <div className={styles.metaItem}>
+                <MapPin size={15} /> <span>{item.location}</span>
+              </div>
             )}
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              {item.schoolSummary?.previewText || "Schedule not set"}
-            </span>
+            <div className={styles.metaHighlight}>
+              <Clock size={15} /> <span>{item.schoolSummary?.previewText || "Schedule not set"}</span>
+            </div>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-2.5 text-xs text-[var(--danger)]">
-          {error}
+        <div className={styles.alertError} role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={loadDetail} className={styles.btnSecondary}>
+            <RefreshCw size={15} /> Retry
+          </button>
         </div>
       )}
-      {toast && (
-        <div className="rounded-xl border border-[var(--success)]/30 bg-[var(--success-bg)] px-4 py-2.5 text-xs text-[var(--success)]">
-          {toast}
-        </div>
-      )}
+      {toast && <div className={styles.alertSuccess}>{toast}</div>}
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className={styles.tabStrip} role="tablist" aria-label="Session sections">
         {(
           [
             { id: "OVERVIEW", label: "Overview", icon: Calendar },
@@ -313,49 +314,61 @@ export default function SessionDetailClient({
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-                tab === t.id
-                  ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                  : "bg-[var(--card-bg)] text-[var(--text-secondary)] border-[var(--border-color)]"
-              }`}
+              className={`${styles.tabBtn} ${tab === t.id ? styles.tabBtnActive : ""}`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
+              <Icon size={15} />
+              <span>{t.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Tab Content */}
       {tab === "OVERVIEW" && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4">
-            <div className="text-xs text-[var(--text-secondary)]">Enrolled Students</div>
-            <div className="text-2xl font-bold text-[var(--text-primary)] mt-1">{rows.length}</div>
-          </div>
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4">
-            <div className="text-xs text-[var(--text-secondary)]">Assigned Staff</div>
-            <div className="text-2xl font-bold text-[var(--text-primary)] mt-1">
-              {(item.staffAssignments || []).length}
+        <div className={styles.statsGrid}>
+          <div className={styles.statCard}>
+            <div>
+              <div className={styles.statLabel}>Enrolled Students</div>
+              <div className={styles.statValue}>{rows.length}</div>
+            </div>
+            <div className={styles.statIconWrap}>
+              <Users size={18} />
             </div>
           </div>
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4">
-            <div className="text-xs text-[var(--text-secondary)]">School-Hours Window</div>
-            <div className="text-sm font-bold text-[var(--primary)] mt-1">
-              {item.schoolSummary?.previewText || "Schedule not set"}
+          <div className={styles.statCard}>
+            <div>
+              <div className={styles.statLabel}>Assigned Staff</div>
+              <div className={styles.statValue}>{(item.staffAssignments || []).length}</div>
+            </div>
+            <div className={styles.statIconWrap}>
+              <Users size={18} />
+            </div>
+          </div>
+          <div className={styles.statCard} style={{ gridColumn: "span 2" }}>
+            <div>
+              <div className={styles.statLabel}>School-Hours Window</div>
+              <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--primary)", marginTop: "0.25rem" }}>
+                {item.schoolSummary?.previewText || "Schedule not set"}
+              </div>
+            </div>
+            <div className={styles.statIconWrap}>
+              <Clock size={18} />
             </div>
           </div>
         </div>
       )}
 
       {tab === "PARTICIPANTS" && (
-        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.panelCard}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", alignItems: "center" }}>
             <select
               value={enrollClassId}
               onChange={(e) => setEnrollClassId(e.target.value)}
-              className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              className={styles.select}
+              style={{ flex: "1 1 220px" }}
+              aria-label="Add whole class"
             >
               <option value="">-- Add Whole Class --</option>
               {classes.map((c) => (
@@ -368,39 +381,40 @@ export default function SessionDetailClient({
               type="button"
               disabled={!enrollClassId || enrolling}
               onClick={handleEnrollWholeClass}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] text-white px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+              className={styles.btnPrimary}
             >
-              <UserPlus className="w-3.5 h-3.5" /> Add Class
+              {enrolling ? <Loader2 size={15} /> : <UserPlus size={15} />}
+              Add Class
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
               <thead>
-                <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
-                  <th className="py-2 pr-3">Student</th>
-                  <th className="py-2 pr-3">Class</th>
-                  <th className="py-2 pr-3">{mode === "SPECIAL_CLASS" ? "Grade" : "Status"}</th>
-                  <th className="py-2 pr-3">{mode === "SPECIAL_CLASS" ? "Remarks" : "Notes"}</th>
-                  <th className="py-2 text-right">Action</th>
+                <tr>
+                  <th>Student</th>
+                  <th>Class</th>
+                  <th>{mode === "SPECIAL_CLASS" ? "Grade" : "Status"}</th>
+                  <th>{mode === "SPECIAL_CLASS" ? "Remarks" : "Notes"}</th>
+                  <th style={{ textAlign: "right" }}>Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-color)]">
+              <tbody>
                 {rows.map((r: any) => {
                   const d = drafts[r.id] || { a: "", b: "" };
                   return (
                     <tr key={r.id}>
-                      <td className="py-2 pr-3 font-semibold text-[var(--text-primary)]">
+                      <td style={{ fontWeight: 700 }}>
                         {r.student.firstName} {r.student.lastName}
                       </td>
-                      <td className="py-2 pr-3 text-[var(--text-secondary)]">
+                      <td>
                         {r.student.class
                           ? r.student.class.section
                             ? `${r.student.class.name} - ${r.student.class.section}`
                             : r.student.class.name
                           : "-"}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         {mode === "SPECIAL_CLASS" ? (
                           <input
                             type="text"
@@ -409,7 +423,8 @@ export default function SessionDetailClient({
                               setDrafts((p) => ({ ...p, [r.id]: { ...d, a: e.target.value } }))
                             }
                             placeholder="Grade"
-                            className="w-20 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-2 py-1 text-xs"
+                            className={styles.input}
+                            style={{ minWidth: 90 }}
                           />
                         ) : (
                           <select
@@ -417,7 +432,7 @@ export default function SessionDetailClient({
                             onChange={(e) =>
                               setDrafts((p) => ({ ...p, [r.id]: { ...d, a: e.target.value } }))
                             }
-                            className="rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-2 py-1 text-xs"
+                            className={styles.select}
                           >
                             <option value="CONFIRMED">Confirmed</option>
                             <option value="PENDING">Pending</option>
@@ -425,7 +440,7 @@ export default function SessionDetailClient({
                           </select>
                         )}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         <input
                           type="text"
                           value={d.b}
@@ -433,17 +448,18 @@ export default function SessionDetailClient({
                             setDrafts((p) => ({ ...p, [r.id]: { ...d, b: e.target.value } }))
                           }
                           placeholder={mode === "SPECIAL_CLASS" ? "Remarks" : "Notes"}
-                          className="w-40 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-2 py-1 text-xs"
+                          className={styles.input}
+                          style={{ minWidth: 160 }}
                         />
                       </td>
-                      <td className="py-2 text-right">
+                      <td style={{ textAlign: "right" }}>
                         <button
                           type="button"
                           disabled={savingRowId === r.id}
                           onClick={() => handleSaveRow(r.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-[11px] font-semibold"
+                          className={styles.btnPrimary}
                         >
-                          <Check className="w-3 h-3" /> Save
+                          <Check size={14} /> Save
                         </button>
                       </td>
                     </tr>
@@ -475,60 +491,67 @@ export default function SessionDetailClient({
       )}
 
       {tab === "SETTINGS" && (
-        <div className="space-y-4">
-          <form
-            onSubmit={handleUpdateSchedule}
-            className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 space-y-3"
-          >
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">Update Schedule (IST)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-                className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs"
-              />
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                required
-                className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs"
-              />
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                required
-                className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs"
-              />
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                required
-                className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-xs"
-              />
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <form onSubmit={handleUpdateSchedule} className={styles.panelCard}>
+            <h3 style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Update Schedule (IST)</h3>
+            <div className={styles.formGrid4}>
+              <div>
+                <label className={styles.fieldLabel}>Start Date</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  required
+                  className={styles.input}
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Start Time</label>
+                <input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  required
+                  className={styles.input}
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>End Date</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  required
+                  className={styles.input}
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>End Time</label>
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  required
+                  className={styles.input}
+                />
+              </div>
             </div>
-            <button
-              type="submit"
-              disabled={savingSchedule}
-              className="rounded-xl bg-[var(--primary)] text-white px-4 py-2 text-xs font-semibold"
-            >
-              {savingSchedule ? "Saving..." : "Save Schedule"}
-            </button>
+            <div>
+              <button type="submit" disabled={savingSchedule} className={styles.btnPrimary}>
+                {savingSchedule ? "Saving..." : "Save Schedule"}
+              </button>
+            </div>
           </form>
 
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">Assigned Staff</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+          <div className={styles.panelCard}>
+            <h3 style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Assigned Staff</h3>
+            <div className={styles.selectGrid}>
               {staffMembers.map((m) => {
                 const checked = staffIds.includes(m.id);
                 return (
                   <label
                     key={m.id}
-                    className="flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-2.5 py-2 text-xs cursor-pointer"
+                    className={`${styles.selectCard} ${checked ? styles.selectCardActive : ""}`}
                   >
                     <input
                       type="checkbox"
@@ -539,34 +562,27 @@ export default function SessionDetailClient({
                         )
                       }
                     />
-                    <span className="truncate">{m.name}</span>
+                    <span>{m.name}</span>
                   </label>
                 );
               })}
             </div>
-            <button
-              type="button"
-              disabled={savingStaff}
-              onClick={handleSaveStaff}
-              className="rounded-xl bg-[var(--primary)] text-white px-4 py-2 text-xs font-semibold"
-            >
-              {savingStaff ? "Saving..." : "Save Staff"}
-            </button>
+            <div>
+              <button type="button" disabled={savingStaff} onClick={handleSaveStaff} className={styles.btnPrimary}>
+                {savingStaff ? "Saving..." : "Save Staff"}
+              </button>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] p-4 flex items-center justify-between">
+          <div className={styles.alertError}>
             <div>
-              <h3 className="text-sm font-bold text-[var(--danger)]">Danger Zone</h3>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <div style={{ fontWeight: 800 }}>Danger Zone</div>
+              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
                 Deletes this session, attendance records, and all messages/images.
-              </p>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={handleDeleteSession}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--danger)] text-white px-4 py-2 text-xs font-semibold"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Delete Session
+            <button type="button" onClick={handleDeleteSession} className={styles.btnDanger}>
+              <Trash2 size={15} /> Delete Session
             </button>
           </div>
         </div>

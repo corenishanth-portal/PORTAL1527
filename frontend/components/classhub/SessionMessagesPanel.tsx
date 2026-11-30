@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Image as ImageIcon, Loader2, Send, Trash2, Users, X } from "lucide-react";
+import { Image as ImageIcon, Loader2, RefreshCw, Send, Trash2, Users, X } from "lucide-react";
+import styles from "./ClassHub.module.css";
 
 type SessionMessageItem = {
   id: string;
@@ -66,9 +67,9 @@ export default function SessionMessagesPanel({
         `/api/classhub/sessions?action=getMessages&sessionType=${sessionType}&sessionId=${encodeURIComponent(sessionId)}`,
         { cache: "no-store" }
       );
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to load messages.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "Failed to load messages.");
       }
       setMessages(data.messages || []);
     } catch (err) {
@@ -200,26 +201,25 @@ export default function SessionMessagesPanel({
   };
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
       {error && (
-        <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-2.5 text-xs text-[var(--danger)]">
-          {error}
+        <div className={styles.alertError} role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={loadMessages} className={styles.btnSecondary}>
+            <RefreshCw size={15} /> Retry
+          </button>
         </div>
       )}
 
       {canSend && (
-        <form
-          onSubmit={handleSend}
-          className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-primary)]">
-              Send Session Update (Push + In-App)
-            </span>
+        <form onSubmit={handleSend} className={styles.panelCard}>
+          <div className={styles.headerRow}>
+            <strong style={{ fontSize: "0.88rem" }}>Send Session Update (Push + In-App)</strong>
             <select
               value={audience}
               onChange={(e) => setAudience(e.target.value as "PARENTS" | "TEACHERS" | "BOTH")}
-              className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+              className={styles.select}
+              style={{ width: "auto" }}
               aria-label="Message audience"
             >
               <option value="BOTH">Parents &amp; Teachers</option>
@@ -228,8 +228,7 @@ export default function SessionMessagesPanel({
             </select>
           </div>
 
-          {/* Quick Templates */}
-          <div className="flex flex-wrap gap-1.5">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
             {QUICK_TEMPLATES.map((tpl) => (
               <button
                 key={tpl.label}
@@ -238,7 +237,8 @@ export default function SessionMessagesPanel({
                   setTitle(tpl.title);
                   setBody(tpl.body);
                 }}
-                className="rounded-full border border-[var(--border-color)] bg-[var(--background)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                className={styles.btnSecondary}
+                style={{ minHeight: 36, padding: "0.3rem 0.7rem", fontSize: "0.76rem" }}
               >
                 + {tpl.label}
               </button>
@@ -251,7 +251,7 @@ export default function SessionMessagesPanel({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title *"
             required
-            className="w-full rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)]"
+            className={styles.input}
           />
 
           <textarea
@@ -260,15 +260,15 @@ export default function SessionMessagesPanel({
             placeholder="Write message to parents/teachers..."
             rows={3}
             required
-            className="w-full rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)]"
+            className={styles.textarea}
           />
 
           {imagePreview && (
-            <div className="relative inline-block">
+            <div style={{ position: "relative", display: "inline-block", width: "fit-content" }}>
               <img
                 src={imagePreview}
                 alt="Attachment preview"
-                className="h-24 w-auto rounded-xl border border-[var(--border-color)] object-cover"
+                style={{ height: 96, borderRadius: 12, border: "1px solid var(--border-color)", objectFit: "cover" }}
               />
               <button
                 type="button"
@@ -276,53 +276,44 @@ export default function SessionMessagesPanel({
                   setImageKey(null);
                   setImagePreview(null);
                 }}
-                className="absolute -top-2 -right-2 rounded-full bg-[var(--danger)] text-white p-1"
+                className={styles.btnIconDanger}
+                style={{ position: "absolute", top: -8, right: -8, minWidth: 30, minHeight: 30 }}
                 aria-label="Remove image"
               >
-                <X className="w-3 h-3" />
+                <X size={14} />
               </button>
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer">
-              {uploadingImage ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <ImageIcon className="w-3.5 h-3.5" />
-              )}
-              {uploadingImage ? "Uploading..." : "Attach Image"}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+            <label className={styles.btnSecondary}>
+              {uploadingImage ? <Loader2 size={15} /> : <ImageIcon size={15} />}
+              <span>{uploadingImage ? "Uploading..." : "Attach Image"}</span>
+              <input type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
             </label>
 
             <button
               type="submit"
               disabled={sending || uploadingImage}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-60 text-white px-4 py-2 text-xs font-semibold"
+              className={styles.btnPrimary}
             >
-              {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {sending ? <Loader2 size={15} /> : <Send size={15} />}
               Send Message
             </button>
           </div>
         </form>
       )}
 
-      {/* Message Thread */}
       {loading ? (
-        <div className="py-8 flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)]">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading messages...
-        </div>
+        <div className={styles.skeletonCard} />
       ) : messages.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--card-bg)] py-8 text-center text-xs text-[var(--text-muted)]">
-          No session messages yet.
+        <div className={styles.emptyState}>
+          <div style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
+            No session messages yet.
+          </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
           {messages.map((m) => {
             const isRead = m.reads && m.reads.length > 0;
             const allowDelete = canDelete || (currentUserId && m.sender.id === currentUserId);
@@ -330,26 +321,21 @@ export default function SessionMessagesPanel({
               <div
                 key={m.id}
                 onClick={() => !isRead && handleMarkRead(m.id)}
-                className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 space-y-2"
+                className={styles.panelCard}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className={styles.cardHeader}>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm font-bold text-[var(--text-primary)]">{m.title}</h4>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-bg)] text-[var(--primary)] px-2 py-0.5 text-[10px] font-semibold">
-                        <Users className="w-2.5 h-2.5" />
-                        {m.audience}
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
+                      <strong style={{ fontSize: "0.94rem" }}>{m.title}</strong>
+                      <span className={styles.badgeUpcoming}>
+                        <Users size={11} /> {m.audience}
                       </span>
-                      {!isRead && !canSend && (
-                        <span className="rounded-full bg-[var(--warning-bg)] text-[var(--warning)] px-2 py-0.5 text-[10px] font-semibold">
-                          New
-                        </span>
-                      )}
+                      {!isRead && !canSend && <span className={styles.badgeUnscheduled}>New</span>}
                     </div>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.2rem" }}>
                       {m.sender.name} • {new Date(m.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
                       {typeof m._count?.reads === "number" && ` • ${m._count.reads} read`}
-                    </p>
+                    </div>
                   </div>
 
                   {allowDelete && (
@@ -359,31 +345,30 @@ export default function SessionMessagesPanel({
                         e.stopPropagation();
                         handleDelete(m.id);
                       }}
-                      className="text-[var(--danger)] hover:opacity-80 p-1"
+                      className={styles.btnIconDanger}
                       aria-label="Delete message"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 size={15} />
                     </button>
                   )}
                 </div>
 
-                <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap">{m.body}</p>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
+                  {m.body}
+                </p>
 
                 {m.imageKey && (
-                  <div className="pt-1">
-                    <a
-                      href={`/api/uploads/stream?key=${encodeURIComponent(m.imageKey)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-block"
-                    >
-                      <img
-                        src={`/api/uploads/stream?key=${encodeURIComponent(m.imageKey)}`}
-                        alt={m.title}
-                        className="max-h-56 rounded-xl border border-[var(--border-color)] object-cover"
-                      />
-                    </a>
-                  </div>
+                  <a
+                    href={`/api/uploads/stream?key=${encodeURIComponent(m.imageKey)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <img
+                      src={`/api/uploads/stream?key=${encodeURIComponent(m.imageKey)}`}
+                      alt={m.title}
+                      style={{ maxHeight: 220, borderRadius: 12, border: "1px solid var(--border-color)", objectFit: "cover" }}
+                    />
+                  </a>
                 )}
               </div>
             );

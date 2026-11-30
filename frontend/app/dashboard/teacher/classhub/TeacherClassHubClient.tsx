@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Calendar, Clock, Compass, BookOpen, MessageSquare, Users } from "lucide-react";
+import { BookOpen, Calendar, Clock, Compass, MessageSquare, Users } from "lucide-react";
+import styles from "@/frontend/components/classhub/ClassHub.module.css";
 import SessionAttendancePanel from "@/frontend/components/classhub/SessionAttendancePanel";
 import SessionMessagesPanel from "@/frontend/components/classhub/SessionMessagesPanel";
 
@@ -17,6 +18,13 @@ export type TeacherSessionItem = {
   isToday: boolean;
   studentCount: number;
   staffNames: string[];
+};
+
+const STATUS_BADGE_MAP: Record<TeacherSessionItem["status"], { cls: string; label: string }> = {
+  ONGOING: { cls: styles.badgeOngoing, label: "Ongoing" },
+  UPCOMING: { cls: styles.badgeUpcoming, label: "Upcoming" },
+  COMPLETED: { cls: styles.badgeCompleted, label: "Completed" },
+  UNSCHEDULED: { cls: styles.badgeUnscheduled, label: "Schedule not set" },
 };
 
 function formatIst(iso: string | null) {
@@ -45,8 +53,7 @@ export default function TeacherClassHubClient({
     const today = sessions.filter((s) => s.isToday || s.status === "ONGOING");
     const upcoming = sessions.filter((s) => !s.isToday && s.status === "UPCOMING");
     const completed = sessions.filter((s) => s.status === "COMPLETED");
-    const unscheduled = sessions.filter((s) => s.status === "UNSCHEDULED");
-    return { today, upcoming, completed, unscheduled };
+    return { today, upcoming, completed };
   }, [sessions]);
 
   const visibleSessions = useMemo(() => {
@@ -65,16 +72,15 @@ export default function TeacherClassHubClient({
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div className={styles.page}>
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">My Sessions (ClassHub)</h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
+        <h1 className={styles.title}>My Sessions (ClassHub)</h1>
+        <p className={styles.subtitle}>
           Manage school-hour attendance and messages for Special Classes and Tours/Events assigned to you.
         </p>
       </div>
 
-      {/* Group Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className={styles.tabStrip}>
         {(
           [
             { id: "ALL", label: `All (${sessions.length})` },
@@ -87,11 +93,7 @@ export default function TeacherClassHubClient({
             key={tab.id}
             type="button"
             onClick={() => setGroupFilter(tab.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-              groupFilter === tab.id
-                ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                : "bg-[var(--card-bg)] text-[var(--text-secondary)] border-[var(--border-color)]"
-            }`}
+            className={`${styles.tabBtn} ${groupFilter === tab.id ? styles.tabBtnActive : ""}`}
           >
             {tab.label}
           </button>
@@ -99,61 +101,44 @@ export default function TeacherClassHubClient({
       </div>
 
       {visibleSessions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--card-bg)] py-10 text-center text-sm text-[var(--text-muted)]">
-          No sessions in this group.
+        <div className={styles.emptyState}>
+          <div style={{ fontSize: "0.9rem", color: "var(--text-muted)" }}>
+            No sessions in this group.
+          </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left: Session List */}
-          <div className="lg:col-span-4 space-y-2.5">
+        <div className={styles.teacherGrid}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
             {visibleSessions.map((s) => {
               const key = `${s.sessionType}:${s.id}`;
               const selected = activeSession && `${activeSession.sessionType}:${activeSession.id}` === key;
+              const badge = STATUS_BADGE_MAP[s.status];
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveSessionKey(key)}
-                  className={`w-full text-left rounded-2xl border p-4 transition space-y-2 ${
-                    selected
-                      ? "border-[var(--primary)] bg-[var(--primary-bg)]"
-                      : "border-[var(--border-color)] bg-[var(--card-bg)] hover:border-[var(--primary)]/50"
-                  }`}
+                  className={`${styles.sessionCard} ${selected ? styles.selectCardActive : ""}`}
+                  style={{ textAlign: "left", cursor: "pointer" }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)]">
-                      {s.sessionType === "SPECIAL_CLASS" ? (
-                        <BookOpen className="w-3.5 h-3.5" />
-                      ) : (
-                        <Compass className="w-3.5 h-3.5" />
-                      )}
+                  <div className={styles.cardHeader}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.74rem", fontWeight: 700, color: "var(--primary)" }}>
+                      {s.sessionType === "SPECIAL_CLASS" ? <BookOpen size={14} /> : <Compass size={14} />}
                       {s.sessionType === "SPECIAL_CLASS" ? "Special Class" : "Tour / Event"}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        s.status === "ONGOING"
-                          ? "bg-[var(--success-bg)] text-[var(--success)]"
-                          : s.status === "UPCOMING"
-                            ? "bg-[var(--primary-bg)] text-[var(--primary)]"
-                            : s.status === "COMPLETED"
-                              ? "bg-[var(--background)] text-[var(--text-muted)]"
-                              : "bg-[var(--warning-bg)] text-[var(--warning)]"
-                      }`}
-                    >
-                      {s.status === "UNSCHEDULED" ? "Schedule not set" : s.status}
-                    </span>
+                    <span className={badge.cls}>{badge.label}</span>
                   </div>
 
-                  <div className="text-sm font-bold text-[var(--text-primary)]">{s.title}</div>
+                  <div className={styles.cardTitle}>{s.title}</div>
 
-                  <div className="text-[11px] text-[var(--text-secondary)] space-y-0.5">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {s.startAt ? `${formatIst(s.startAt)} → ${formatIst(s.endAt)}` : "Schedule not set"}
+                  <div className={styles.metaList}>
+                    <div className={styles.metaItem}>
+                      <Clock size={13} />
+                      <span>{s.startAt ? `${formatIst(s.startAt)} → ${formatIst(s.endAt)}` : "Schedule not set"}</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      {s.studentCount} enrolled student(s)
+                    <div className={styles.metaItem}>
+                      <Users size={13} />
+                      <span>{s.studentCount} enrolled student(s)</span>
                     </div>
                   </div>
                 </button>
@@ -161,45 +146,38 @@ export default function TeacherClassHubClient({
             })}
           </div>
 
-          {/* Right: Active Session Workspace */}
           {activeSession && (
-            <div className="lg:col-span-8 space-y-4">
-              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                    {activeSession.title}
-                  </h2>
-                  <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                    {activeSession.startAt
-                      ? `${formatIst(activeSession.startAt)} — ${formatIst(activeSession.endAt)}`
-                      : "Schedule not set"}
-                  </p>
-                </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.9rem", minWidth: 0 }}>
+              <div className={styles.panelCard}>
+                <div className={styles.headerRow}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700 }}>{activeSession.title}</h2>
+                    <div className={styles.metaItem} style={{ marginTop: "0.25rem" }}>
+                      <Calendar size={14} />
+                      <span>
+                        {activeSession.startAt
+                          ? `${formatIst(activeSession.startAt)} — ${formatIst(activeSession.endAt)}`
+                          : "Schedule not set"}
+                      </span>
+                    </div>
+                  </div>
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("ATTENDANCE")}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border ${
-                      activeTab === "ATTENDANCE"
-                        ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                        : "bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border-color)]"
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" /> Attendance
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("MESSAGES")}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border ${
-                      activeTab === "MESSAGES"
-                        ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                        : "bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border-color)]"
-                    }`}
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" /> Messages
-                  </button>
+                  <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("ATTENDANCE")}
+                      className={`${styles.tabBtn} ${activeTab === "ATTENDANCE" ? styles.tabBtnActive : ""}`}
+                    >
+                      <Users size={14} /> Attendance
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("MESSAGES")}
+                      className={`${styles.tabBtn} ${activeTab === "MESSAGES" ? styles.tabBtnActive : ""}`}
+                    >
+                      <MessageSquare size={14} /> Messages
+                    </button>
+                  </div>
                 </div>
               </div>
 

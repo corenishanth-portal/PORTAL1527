@@ -15,6 +15,7 @@ import {
   SendSessionMessageSchema,
   type SessionType,
 } from "@/lib/sessions/sessionService";
+import { invalidateClassHubCaches } from "@/lib/sessions/hubQueryCache";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
@@ -111,6 +112,7 @@ export async function POST(req: Request) {
       if (!res.ok) {
         return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       }
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true, ...res });
     }
 
@@ -132,6 +134,7 @@ export async function POST(req: Request) {
       if (!res.ok) {
         return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       }
+      invalidateClassHubCaches();
       return NextResponse.json(
         { success: true, message: res.message, recipientCount: res.recipientCount },
         { status: 202 }
@@ -153,6 +156,7 @@ export async function POST(req: Request) {
       if (!res.ok) {
         return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       }
+      invalidateClassHubCaches();
       return NextResponse.json({ success: true });
     }
 

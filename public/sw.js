@@ -249,7 +249,7 @@ self.addEventListener("fetch", (event) => {
               netRes.ok &&
               netRes.type === "basic" &&
               !netRes.redirected &&
-              url.pathname.startsWith("/dashboard")
+              (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/staff"))
             ) {
               const shellCache = await caches.open(SHELL_CACHE);
               shellCache.put(url.pathname, netRes.clone()).catch(() => {});
@@ -260,7 +260,7 @@ self.addEventListener("fetch", (event) => {
           }
         };
 
-        if (url.pathname.startsWith("/dashboard")) {
+        if (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/staff")) {
           try {
             const shellCache = await caches.open(SHELL_CACHE);
             const cachedShell = await shellCache.match(url.pathname);

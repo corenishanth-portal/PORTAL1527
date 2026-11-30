@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
         {
           headers: {
             "Server-Timing": timer.getHeaderValue(),
-            "Cache-Control": "private, no-cache, no-store, must-revalidate",
+            "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
           },
         }
       );

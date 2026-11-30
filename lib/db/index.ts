@@ -27,9 +27,9 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
   }
 
   if (url.includes("connection_limit=")) {
-    url = url.replace(/connection_limit=\d+/, "connection_limit=5");
+    url = url.replace(/connection_limit=\d+/, "connection_limit=3");
   } else {
-    url += (url.includes("?") ? "&" : "?") + "connection_limit=5";
+    url += (url.includes("?") ? "&" : "?") + "connection_limit=3";
   }
   if (!url.includes("pool_timeout=")) {
     url += "&pool_timeout=20";

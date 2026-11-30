@@ -38,8 +38,11 @@ export default function SilentSessionRefresher() {
       }
     }
 
-    // Initial badge sync on portal launch
-    syncAppBadgeWithServer().catch(() => {});
+    // Defer initial background badge sync & token touch by 4s so cold PWA launch stays under 5 requests
+    const startupTimer = setTimeout(() => {
+      syncAppBadgeWithServer().catch(() => {});
+      silentlyRefreshToken();
+    }, 4000);
 
     // Silent background token refresh function (only on authenticated routes, throttled to 5 min)
     const silentlyRefreshToken = async () => {
@@ -74,9 +77,6 @@ export default function SilentSessionRefresher() {
       }
     };
 
-    // Run initial refresh check
-    silentlyRefreshToken();
-
     // Silent refresh every 3 hours while portal is open
     const interval = setInterval(() => {
       silentlyRefreshToken();
@@ -94,6 +94,7 @@ export default function SilentSessionRefresher() {
     window.addEventListener("focus", handleVisibility);
 
     return () => {
+      clearTimeout(startupTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleVisibility);

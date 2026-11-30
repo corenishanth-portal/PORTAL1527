@@ -77,6 +77,7 @@ export default function GlobalPrefetcher() {
     };
 
     document.addEventListener("pointerover", handlePointerOrTouch, { passive: true });
+    document.addEventListener("focusin", handlePointerOrTouch, { passive: true });
     document.addEventListener("touchstart", handlePointerOrTouch, { passive: true });
 
     // 5. Re-warm database connection when app becomes visible after hours of idle
@@ -89,6 +90,7 @@ export default function GlobalPrefetcher() {
 
     return () => {
       document.removeEventListener("pointerover", handlePointerOrTouch);
+      document.removeEventListener("focusin", handlePointerOrTouch);
       document.removeEventListener("touchstart", handlePointerOrTouch);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

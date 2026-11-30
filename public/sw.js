@@ -5,7 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v24-live";
+const CACHE_NAME = "srt-pwa-v25-fast-launch";
+const SHELL_CACHE = "srt-pwa-shell-v25";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -67,7 +68,7 @@ self.addEventListener("activate", (event) => {
       caches.keys().then((keys) => {
         return Promise.all(
           keys.map((key) => {
-            if (key !== CACHE_NAME) {
+            if (key !== CACHE_NAME && key !== SHELL_CACHE) {
               console.info("[SW] Deleting obsolete cache:", key);
               return caches.delete(key);
             }
@@ -232,32 +233,50 @@ self.addEventListener("fetch", (event) => {
     return; // Pass through to network directly, never cache in SW or return 408
   }
 
-  // Handle HTML Page Navigations: Navigation Preload + Network-First (8.5s timeout + 1 retry)
-  // Never serve offline.html for redirects or while online unless both attempts truly fail
+  // Handle HTML Page Navigations:
+  // For /dashboard* app shell: Stale-While-Revalidate (instant shell on 2nd launch, never cache redirects/errors)
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
-        const fetchWithTimeout = async (timeoutMs) => {
+        const fetchAndUpdateShell = async () => {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+          const timeoutId = setTimeout(() => controller.abort(), 8500);
           try {
-            return await fetch(request, { signal: controller.signal });
+            const preloaded = await event.preloadResponse;
+            const netRes = preloaded || (await fetch(request, { signal: controller.signal }));
+            if (
+              netRes &&
+              netRes.ok &&
+              netRes.type === "basic" &&
+              !netRes.redirected &&
+              url.pathname.startsWith("/dashboard")
+            ) {
+              const shellCache = await caches.open(SHELL_CACHE);
+              shellCache.put(url.pathname, netRes.clone()).catch(() => {});
+            }
+            return netRes;
           } finally {
             clearTimeout(timeoutId);
           }
         };
 
+        if (url.pathname.startsWith("/dashboard")) {
+          try {
+            const shellCache = await caches.open(SHELL_CACHE);
+            const cachedShell = await shellCache.match(url.pathname);
+            if (cachedShell) {
+              event.waitUntil(fetchAndUpdateShell().catch(() => {}));
+              return cachedShell;
+            }
+          } catch {}
+        }
+
         try {
-          const preloaded = await event.preloadResponse;
-          if (preloaded) {
-            return preloaded;
-          }
-          return await fetchWithTimeout(8500);
+          return await fetchAndUpdateShell();
         } catch (firstErr) {
-          // Retry once if browser reports online
           if (typeof navigator === "undefined" || navigator.onLine !== false) {
             try {
-              return await fetchWithTimeout(8500);
+              return await fetchAndUpdateShell();
             } catch (retryErr) {
               console.warn("[SW] Navigation network retry failed:", retryErr);
             }

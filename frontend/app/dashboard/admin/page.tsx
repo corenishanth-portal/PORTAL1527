@@ -328,7 +328,7 @@ export default async function AdminDashboardPage({
           </Link>
         </div>
       ) : (
-        <AdminDashboardStatsGrid initialSummary={dashboardSummary} />
+        <AdminDashboardStatsGrid initialSummary={dashboardSummary} userId={session.user.id} />
       )}
 
       <div style={{ marginTop: "2rem", display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: "1rem" }}>

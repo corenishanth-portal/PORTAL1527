@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import type { AdminDashboardSummary } from "@/shared/types/stats";
+import {
+  getCachedDashboardBootstrap,
+  setCachedDashboardBootstrap,
+} from "@/frontend/lib/pwa/dashboardCache";
 
 const STATS_EVENT = "srt:stats-updated";
 
@@ -26,32 +30,53 @@ export function notifyStatsUpdated(): void {
  * maintaining an explicit `isLoading` flag so initial client loads can render skeletons
  * rather than flashing a misleading "0".
  */
-export function useStatsLiveRefresh(initialSummary: AdminDashboardSummary | null = null) {
+export function useStatsLiveRefresh(
+  initialSummary: AdminDashboardSummary | null = null,
+  userScope?: { userId?: string; role?: string }
+) {
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(initialSummary);
   const [isLoading, setIsLoading] = useState<boolean>(initialSummary === null);
   const [error, setError] = useState<string | null>(null);
+  const userId = userScope?.userId || "";
+  const role = userScope?.role || "ADMIN";
 
   useEffect(() => {
     if (initialSummary !== null) {
       setSummary(initialSummary);
       setIsLoading(false);
       setError(null);
+      if (userId) {
+        void setCachedDashboardBootstrap(userId, role, initialSummary, null);
+      }
+      return;
     }
-  }, [initialSummary]);
+
+    if (userId) {
+      void getCachedDashboardBootstrap(userId, role).then((cached) => {
+        if (cached?.stats) {
+          setSummary(cached.stats as AdminDashboardSummary);
+          setIsLoading(false);
+        }
+      });
+    }
+  }, [initialSummary, userId, role]);
 
   const refresh = useCallback(async () => {
     setIsLoading((prev) => (summary === null ? true : prev));
     setError(null);
     try {
-      const res = await fetch("/api/stats/summary", { cache: "no-store" });
+      const res = await fetch("/api/bootstrap", { cache: "no-store" });
       if (!res.ok) {
         setError(`Failed to load dashboard stats (HTTP ${res.status})`);
         return;
       }
       const data = await res.json();
-      if (data?.success && data.summary) {
-        setSummary(data.summary);
+      if (data?.success && data.stats) {
+        setSummary(data.stats);
         setError(null);
+        if (userId) {
+          void setCachedDashboardBootstrap(userId, role, data.stats, data.unread);
+        }
       } else {
         setError(data?.error || "Failed to load dashboard stats");
       }

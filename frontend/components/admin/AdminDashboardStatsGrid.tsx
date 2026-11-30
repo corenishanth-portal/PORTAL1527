@@ -9,12 +9,17 @@ import styles from "@/frontend/app/dashboard/dashboard.module.css";
 
 interface AdminDashboardStatsGridProps {
   initialSummary: AdminDashboardSummary | null;
+  userId?: string;
 }
 
 export default function AdminDashboardStatsGrid({
   initialSummary,
+  userId,
 }: AdminDashboardStatsGridProps) {
-  const { summary, isLoading, error, refresh } = useStatsLiveRefresh(initialSummary);
+  const { summary, isLoading, error, refresh } = useStatsLiveRefresh(initialSummary, {
+    userId,
+    role: "ADMIN",
+  });
 
   if (!summary && !error) {
     return <DashboardSectionSkeleton title="Loading dashboard metrics" variant="cards" count={7} />;

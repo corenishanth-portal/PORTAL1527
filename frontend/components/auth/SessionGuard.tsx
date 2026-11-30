@@ -10,6 +10,7 @@ import {
 } from "@/frontend/lib/session-config";
 import SrtLogo from "@/frontend/components/ui/SrtLogo";
 import { AlertCircle, LogOut } from "lucide-react";
+import { clearAllDashboardCaches } from "@/frontend/lib/pwa/dashboardCache";
 
 const BROADCAST_CHANNEL_NAME = "srt_portal_session_channel";
 const STORAGE_REVOKE_KEY = "srt_portal_session_revoked";
@@ -74,7 +75,8 @@ export default function SessionGuard() {
         // LocalStorage fallback
       }
 
-      // Perform local NextAuth signout
+      // Perform local NextAuth signout and clear per-user cached data
+      void clearAllDashboardCaches();
       try {
         await signOut({ redirect: false });
       } catch (e) {
@@ -151,8 +153,6 @@ export default function SessionGuard() {
         try {
           const res = await fetch("/api/auth/session-status", {
             method: "GET",
-            headers: { "Cache-Control": "no-cache" },
-            cache: "no-store",
           });
 
           if (res.status === 401) {

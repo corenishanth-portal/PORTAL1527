@@ -60,3 +60,24 @@ export async function getValidatedSession(): Promise<ValidatedSessionResult> {
   };
 }
 
+/**
+ * Enforces an active, unrevoked session and optional role allowlist for Server Actions.
+ * Returns { ok: true, user } or { ok: false, error }.
+ */
+export async function requireSessionRole(allowedRoles?: string[]): Promise<
+  | { ok: true; user: NonNullable<ValidatedSessionResult["user"]> }
+  | { ok: false; error: string }
+> {
+  const result = await getValidatedSession();
+  if (!result.valid || !result.user) {
+    return { ok: false, error: "Unauthorized. Please sign in again." };
+  }
+  if (allowedRoles && allowedRoles.length > 0) {
+    const role = String(result.user.role || "").toUpperCase();
+    if (!allowedRoles.includes(role)) {
+      return { ok: false, error: "Forbidden. You do not have permission for this action." };
+    }
+  }
+  return { ok: true, user: result.user };
+}
+

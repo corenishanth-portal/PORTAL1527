@@ -3,9 +3,14 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { sendUniversalNotification } from "@/lib/notify";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function sendMessage(senderId: string, receiverId: string, content: string) {
   try {
+    const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const effectiveSenderId = auth.user.role === "ADMIN" ? senderId : auth.user.id;
     const cleanContent = content.trim();
     if (!cleanContent) {
       return { success: false, error: "Message cannot be empty." };
@@ -13,7 +18,7 @@ export async function sendMessage(senderId: string, receiverId: string, content:
 
     let targetReceiverId = receiverId;
     let [sender, receiver] = await Promise.all([
-      prisma.user.findUnique({ where: { id: senderId } }),
+      prisma.user.findUnique({ where: { id: effectiveSenderId } }),
       prisma.user.findUnique({ where: { id: targetReceiverId } })
     ]);
 

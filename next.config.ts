@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const cspHeader = `
     default-src 'self';
@@ -14,10 +15,10 @@ const cspHeader = `
     base-uri 'self';
     form-action 'self';
     frame-ancestors 'none';
-    upgrade-insecure-requests;
 `;
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: path.join(__dirname),
   serverExternalPackages: ['unpdf', 'tesseract.js'],
   typescript: {
     // Keep strict types during local test suite, but avoid edge compiler exits on CI
@@ -165,15 +166,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=86400, stale-while-revalidate=604800',
-          },
-        ],
-      },
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
           },
         ],
       },

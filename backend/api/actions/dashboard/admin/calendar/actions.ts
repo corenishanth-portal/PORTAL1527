@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { parseDateString } from "@/backend/lib/services/attendanceCalculation";
 import { dispatchNotification } from "@/lib/dispatcher";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 async function revalidateAllCalendarAndAttendancePaths() {
   revalidatePath("/dashboard/admin/calendar");
@@ -32,6 +33,9 @@ export async function setSchoolDayStatusAction(payload: {
   targetClassNames?: string;
 }) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { success: false, error: auth.error };
+
     const targetDate = parseDateString(payload.date);
     const targetClassType = payload.targetClassType || "ALL";
     const targetClassIds =
@@ -97,6 +101,9 @@ export async function setSchoolDayStatusAction(payload: {
  */
 export async function deleteSchoolDayStatusAction(dateStr: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { success: false, error: auth.error };
+
     const targetDate = parseDateString(dateStr);
     await prisma.schoolDaySchedule.deleteMany({
       where: { date: targetDate },
@@ -120,6 +127,9 @@ export async function batchSetSchoolDaysAction(
   days: { date: string; status: "WORKING_DAY" | "LEAVE_DAY"; title?: string; reason?: string }[]
 ) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { success: false, error: auth.error };
+
     for (const item of days) {
       const targetDate = parseDateString(item.date);
       await prisma.schoolDaySchedule.upsert({
@@ -153,6 +163,9 @@ export async function batchSetSchoolDaysAction(
 
 export async function createEventAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const title = formData.get("title") as string;
     const type = formData.get("type") as string;
     const date = formData.get("date") as string;
@@ -201,6 +214,9 @@ export async function createEventAction(formData: FormData) {
 
 export async function deleteEventAction(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.calendarEvent.delete({ where: { id } });
     await revalidateAllCalendarAndAttendancePaths();
     return { success: true };

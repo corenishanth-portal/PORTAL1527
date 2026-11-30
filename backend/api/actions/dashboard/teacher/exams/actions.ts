@@ -3,8 +3,12 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function createExamRequest(formData: FormData) {
+  const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+  if (!auth.ok) return { success: false, error: auth.error };
+
   const teacherId = formData.get("teacherId") as string;
   const subjectId = formData.get("subjectId") as string;
   const date = formData.get("date") as string;

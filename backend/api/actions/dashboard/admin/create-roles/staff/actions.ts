@@ -5,9 +5,13 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { parseAndValidateDob } from "@/lib/validations/dob";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function createStaffAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const name = ((formData.get("name") as string) || "").trim();
     const email = ((formData.get("email") as string) || "").trim().toLowerCase();
     const password = ((formData.get("password") as string) || "").trim();

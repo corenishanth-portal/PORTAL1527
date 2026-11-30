@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function createSubjectAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const name = (formData.get("name") as string)?.trim();
     const code = (formData.get("code") as string)?.trim();
     const { getSystemSetting } = await import("@/backend/api/actions/dashboard/admin/settings/actions");
@@ -76,6 +80,9 @@ export async function createSubjectAction(formData: FormData) {
 
 export async function updateSubjectGroupAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const originalName = (formData.get("originalName") as string)?.trim();
     const newName = (formData.get("name") as string)?.trim();
     const code = (formData.get("code") as string)?.trim();
@@ -220,6 +227,9 @@ export async function updateSubjectGroupAction(formData: FormData) {
 
 export async function deactivateSubject(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.subject.update({
       where: { id },
       data: { isActive: false }
@@ -235,6 +245,9 @@ export async function deactivateSubject(id: string) {
 
 export async function deleteSubject(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const subject = await prisma.subject.findUnique({
       where: { id },
       select: { id: true, name: true }
@@ -288,6 +301,9 @@ export async function deleteSubject(id: string) {
 
 export async function deleteSubjectGroupByName(name: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const subjects = await prisma.subject.findMany({
       where: { name },
       select: { id: true }
@@ -342,6 +358,9 @@ export async function deleteSubjectGroupByName(name: string) {
 
 export async function assignSubjectTeacher(subjectId: string, teacherId: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     if (!teacherId) {
       await prisma.subject.update({
         where: { id: subjectId },
@@ -385,6 +404,9 @@ export async function assignSubjectTeacher(subjectId: string, teacherId: string)
 
 export async function importSubjectsFromCsvAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const file = formData.get("file") as File | null;
     if (!file) {
       return { error: "No file provided." };

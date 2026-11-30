@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { sendInstantPortalNotification } from "@/lib/pushDispatcher";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function scheduleMeetingAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const teacherId = formData.get("teacherId") as string;
     const parentId = formData.get("parentId") as string;
     const agenda = formData.get("agenda") as string;

@@ -2,9 +2,13 @@
 
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function recordAchievementAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const studentId = formData.get("studentId") as string;
     const title = formData.get("title") as string;
     const category = formData.get("category") as string;

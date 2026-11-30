@@ -5,9 +5,13 @@ import { revalidatePath } from "next/cache";
 import { normalizeDateToUTC, formatSchoolDate } from "@/backend/lib/timetable/getEffectiveTimetable";
 import { dispatchNotification } from "@/lib/dispatcher";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function toggleExamPublishAction(examId: string, isPublished: boolean) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.exam.update({
       where: { id: examId },
       data: { isPublished }
@@ -35,6 +39,9 @@ export async function toggleExamPublishAction(examId: string, isPublished: boole
  */
 export async function acceptExamRequest(requestId: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const request = await prisma.examRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -188,6 +195,9 @@ export async function acceptExamRequest(requestId: string) {
 
 export async function declineExamRequest(requestId: string, reason: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const request = await prisma.examRequest.findUnique({
       where: { id: requestId },
       include: {

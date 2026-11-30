@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { sendInstantPortalNotification } from "@/lib/pushDispatcher";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function requestMeetingAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["PARENT", "ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const parentId = formData.get("parentId") as string;
     const teacherId = formData.get("teacherId") as string;
     const agenda = formData.get("agenda") as string;
@@ -14,6 +18,16 @@ export async function requestMeetingAction(formData: FormData) {
 
     if (!parentId || !teacherId || !agenda || !dateStr || !time) {
       return { error: "Missing required fields" };
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const ownedParent = await prisma.parent.findFirst({
+        where: { id: parentId, userId: auth.user.id },
+        select: { id: true },
+      });
+      if (!ownedParent) {
+        return { error: "Forbidden. Invalid parent profile." };
+      }
     }
 
     const meeting = await prisma.meeting.create({

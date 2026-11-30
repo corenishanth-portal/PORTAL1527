@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function deactivateTeacher(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.teacher.update({
       where: { id },
       data: { isActive: false }
@@ -32,6 +36,9 @@ export async function deactivateTeacher(id: string) {
 
 export async function assignClassTeacher(teacherId: string, classId: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     if (!classId) {
       // Disconnect from any currently linked class
       await prisma.class.updateMany({
@@ -76,6 +83,9 @@ export async function assignClassTeacher(teacherId: string, classId: string) {
 
 export async function deleteTeacher(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const teacher = await prisma.teacher.findUnique({
       where: { id },
     });

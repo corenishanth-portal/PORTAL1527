@@ -15,7 +15,6 @@ import GlobalPrefetcher from "@/frontend/components/GlobalPrefetcher";
 
 import Script from "next/script";
 
-import { getSystemSettings } from "@/backend/api/actions/dashboard/admin/settings/actions";
 import { getAppUrl } from "@/lib/appUrl";
 
 export const viewport: Viewport = {

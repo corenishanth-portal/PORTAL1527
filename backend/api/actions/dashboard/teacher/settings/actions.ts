@@ -2,9 +2,15 @@
 
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
+import bcrypt from "bcryptjs";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function updateProfile(formData: FormData) {
-  const userId = formData.get("userId") as string;
+  const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+  if (!auth.ok) return { error: auth.error };
+
+  const requestedUserId = formData.get("userId") as string;
+  const userId = auth.user.role === "ADMIN" && requestedUserId ? requestedUserId : auth.user.id;
   const name = formData.get("name") as string;
   const phone = formData.get("phone") as string;
   const qualification = formData.get("qualification") as string;
@@ -12,8 +18,8 @@ export async function updateProfile(formData: FormData) {
 
   try {
     const updateData: { name: string; password?: string } = { name };
-    if (password) {
-      updateData.password = password; // In a real app, hash this
+    if (password && password.trim().length > 0) {
+      updateData.password = await bcrypt.hash(password.trim(), 10);
     }
 
     await prisma.user.update({

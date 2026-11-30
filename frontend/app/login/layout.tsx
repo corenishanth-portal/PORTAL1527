@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Login | School Portal",
+  title: "Login",
   description: "Secure login for students, parents, teachers, and administrators.",
   robots: {
     index: false,

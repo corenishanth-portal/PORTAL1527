@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { dispatchNotification } from "@/lib/dispatcher";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function applyLeaveAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["PARENT", "ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const studentId = formData.get("studentId") as string;
     const startDateStr = formData.get("startDate") as string;
     const endDateStr = formData.get("endDate") as string;
@@ -13,6 +17,16 @@ export async function applyLeaveAction(formData: FormData) {
 
     if (!studentId || !startDateStr || !endDateStr || !reason) {
       return { error: "Missing required fields" };
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const link = await prisma.parentStudent.findFirst({
+        where: { studentId, parent: { userId: auth.user.id } },
+        select: { studentId: true },
+      });
+      if (!link) {
+        return { error: "Forbidden. You can only apply leave for your own child." };
+      }
     }
 
     const startDate = new Date(startDateStr);

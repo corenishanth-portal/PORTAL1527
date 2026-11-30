@@ -3,8 +3,12 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function deactivateParent(id: string) {
+  const auth = await requireSessionRole(["ADMIN"]);
+  if (!auth.ok) return { error: auth.error };
+
   await prisma.parent.update({
     where: { id },
     data: { isActive: false }
@@ -26,6 +30,9 @@ export async function deactivateParent(id: string) {
 }
 
 export async function activateParent(id: string) {
+  const auth = await requireSessionRole(["ADMIN"]);
+  if (!auth.ok) return { error: auth.error };
+
   await prisma.parent.update({
     where: { id },
     data: { isActive: true }
@@ -47,6 +54,9 @@ export async function activateParent(id: string) {
 
 export async function deleteParent(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const parent = await prisma.parent.findUnique({
       where: { id }
     });

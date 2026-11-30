@@ -2,6 +2,7 @@
 
 import { sendSecurityReportEmail, getSmtpTransporter } from "@/backend/lib/services/emailService";
 import { prisma } from "@/backend/db/prisma";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function sendReportEmailAction(
   email: string,
@@ -13,6 +14,9 @@ export async function sendReportEmailAction(
   userAgent?: string | null
 ) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { success: false, error: auth.error };
+
     let recipient = (customRecipient || email)?.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -72,6 +76,9 @@ export async function sendReportEmailAction(
 
 export async function sendTestEmailAction(targetEmail: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const recipient = targetEmail?.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!recipient || !emailRegex.test(recipient)) {

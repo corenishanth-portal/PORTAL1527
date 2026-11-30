@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function createClassAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const name = (formData.get("name") as string)?.trim();
     const maxStrengthDefault = parseInt((formData.get("maxStrength") as string) || "40", 10);
     
@@ -79,6 +83,9 @@ export async function createClassAction(formData: FormData) {
 
 export async function editClassAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const id = formData.get("id") as string;
     const name = (formData.get("name") as string)?.trim();
     const section = (formData.get("section") as string)?.trim();
@@ -122,6 +129,9 @@ export async function editClassAction(formData: FormData) {
 
 export async function editClassGroupAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const oldName = (formData.get("oldName") as string)?.trim();
     const newName = (formData.get("newName") as string)?.trim();
     const sectionsJson = formData.get("sections") as string;
@@ -186,6 +196,9 @@ export async function editClassGroupAction(formData: FormData) {
 
 export async function deactivateClassAction(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.class.update({
       where: { id },
       data: { isActive: false }
@@ -289,6 +302,9 @@ async function cascadeDeleteClasses(classIds: string[]) {
 // Clean cascading deletion for a single class section
 export async function deleteClassAction(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const classData = await prisma.class.findUnique({
       where: { id },
       select: { id: true, name: true, section: true }
@@ -314,6 +330,9 @@ export async function deleteClassAction(id: string) {
 // Clean cascading deletion for an entire class group by name (Class-wise delete)
 export async function deleteClassGroupByNameAction(className: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const classes = await prisma.class.findMany({
       where: { name: className },
       select: { id: true, name: true, section: true }

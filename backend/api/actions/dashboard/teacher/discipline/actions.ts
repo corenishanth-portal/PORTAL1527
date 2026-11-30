@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { sendInstantPortalNotification } from "@/lib/pushDispatcher";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function logDisciplineAction(formData: FormData) {
   try {
+    const auth = await requireSessionRole(["TEACHER", "ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const studentId = formData.get("studentId") as string;
     const incident = formData.get("incident") as string;
     const severity = formData.get("severity") as string;

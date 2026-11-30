@@ -1,0 +1,1103 @@
+[
+  {
+    "path": "/api/[...catchall]",
+    "file": "app/api/[...catchall]/route.ts",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": false
+  },
+  {
+    "path": "/api/admin/classhub/special-classes",
+    "file": "app/api/admin/classhub/special-classes/route.ts",
+    "methods": [
+      "GET",
+      "POST",
+      "PATCH",
+      "DELETE"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/classhub/tours-events",
+    "file": "app/api/admin/classhub/tours-events/route.ts",
+    "methods": [
+      "GET",
+      "POST",
+      "PATCH",
+      "DELETE"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/diagnostics",
+    "file": "app/api/admin/diagnostics/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/notifications/diagnostics",
+    "file": "app/api/admin/notifications/diagnostics/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/push/broadcast-test",
+    "file": "app/api/admin/push/broadcast-test/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/settings/school-timing",
+    "file": "app/api/admin/settings/school-timing/route.ts",
+    "methods": [
+      "GET",
+      "PUT"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/admin/timetable/scan",
+    "file": "app/api/admin/timetable/scan/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/announcements/[id]",
+    "file": "app/api/announcements/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/auth/[...nextauth]",
+    "file": "app/api/auth/[...nextauth]/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/auth/session-status",
+    "file": "app/api/auth/session-status/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/auth/switch-role",
+    "file": "app/api/auth/switch-role/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/bootstrap",
+    "file": "app/api/bootstrap/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses",
+    "file": "app/api/buses/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses/[id]",
+    "file": "app/api/buses/[id]/route.ts",
+    "methods": [
+      "GET",
+      "PATCH",
+      "DELETE"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses/[id]/messages",
+    "file": "app/api/buses/[id]/messages/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses/[id]/status",
+    "file": "app/api/buses/[id]/status/route.ts",
+    "methods": [
+      "PATCH"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses/[id]/status-logs",
+    "file": "app/api/buses/[id]/status-logs/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/buses/[id]/students",
+    "file": "app/api/buses/[id]/students/route.ts",
+    "methods": [
+      "POST",
+      "DELETE"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/classhub/sessions",
+    "file": "app/api/classhub/sessions/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/complaints/[id]",
+    "file": "app/api/complaints/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/cron/birthdays",
+    "file": "app/api/cron/birthdays/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/cron/cleanup",
+    "file": "app/api/cron/cleanup/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/cron/cleanup-attachments",
+    "file": "app/api/cron/cleanup-attachments/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/cron/keepalive",
+    "file": "app/api/cron/keepalive/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/emails/invite",
+    "file": "app/api/emails/invite/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/files/signed-url",
+    "file": "app/api/files/signed-url/route.ts",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/health",
+    "file": "app/api/health/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/health/live",
+    "file": "app/api/health/live/route.ts",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": false
+  },
+  {
+    "path": "/api/internal/cron/birthdays",
+    "file": "app/api/internal/cron/birthdays/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": false,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": false
+  },
+  {
+    "path": "/api/internal/sync",
+    "file": "app/api/internal/sync/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages",
+    "file": "app/api/messages/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages/[id]",
+    "file": "app/api/messages/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages/broadcast",
+    "file": "app/api/messages/broadcast/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages/clear",
+    "file": "app/api/messages/clear/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages/thread",
+    "file": "app/api/messages/thread/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/messages/upload",
+    "file": "app/api/messages/upload/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notification-preferences",
+    "file": "app/api/notification-preferences/route.ts",
+    "methods": [
+      "GET",
+      "PUT"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications",
+    "file": "app/api/notifications/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/[id]",
+    "file": "app/api/notifications/[id]/route.ts",
+    "methods": [
+      "DELETE"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/[id]/read",
+    "file": "app/api/notifications/[id]/read/route.ts",
+    "methods": [
+      "PATCH"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/mark-read",
+    "file": "app/api/notifications/mark-read/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/outbox/process",
+    "file": "app/api/notifications/outbox/process/route.ts",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/push/dispatch-active",
+    "file": "app/api/notifications/push/dispatch-active/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/push/public-key",
+    "file": "app/api/notifications/push/public-key/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/push/subscribe",
+    "file": "app/api/notifications/push/subscribe/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/push/test",
+    "file": "frontend/app/api/notifications/push/test/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/push/unsubscribe",
+    "file": "app/api/notifications/push/unsubscribe/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/read-all",
+    "file": "app/api/notifications/read-all/route.ts",
+    "methods": [
+      "PATCH"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/register",
+    "file": "app/api/notifications/register/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/unread-count",
+    "file": "app/api/notifications/unread-count/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/notifications/unseen",
+    "file": "app/api/notifications/unseen/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/parent/bus",
+    "file": "app/api/parent/bus/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/parent/report-cards/verify",
+    "file": "app/api/parent/report-cards/verify/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/pdf/birthdays",
+    "file": "app/api/pdf/birthdays/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/pdf/parent/[id]",
+    "file": "app/api/pdf/parent/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/pdf/report-card",
+    "file": "app/api/pdf/report-card/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/pdf/student/[id]",
+    "file": "app/api/pdf/student/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/pdf/teacher/[id]",
+    "file": "app/api/pdf/teacher/[id]/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/ping",
+    "file": "app/api/ping/route.ts",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": false
+  },
+  {
+    "path": "/api/push/diagnostics",
+    "file": "app/api/push/diagnostics/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/public-key",
+    "file": "app/api/push/public-key/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/register",
+    "file": "app/api/push/register/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/send",
+    "file": "app/api/push/send/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/subscribe",
+    "file": "app/api/push/subscribe/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/test",
+    "file": "app/api/push/test/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/push/unsubscribe",
+    "file": "app/api/push/unsubscribe/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/report-cards/[testId]/export",
+    "file": "app/api/report-cards/[testId]/export/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/report-cards/extract",
+    "file": "app/api/report-cards/extract/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/report-cards/template",
+    "file": "app/api/report-cards/template/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/staff/my-bus",
+    "file": "app/api/staff/my-bus/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/stats/summary",
+    "file": "app/api/stats/summary/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/teacher/marks",
+    "file": "app/api/teacher/marks/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/teacher/report-cards/dispatch-one",
+    "file": "app/api/teacher/report-cards/dispatch-one/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/teacher/report-cards/scan",
+    "file": "app/api/teacher/report-cards/scan/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/transport/bus-trigger",
+    "file": "frontend/app/api/transport/bus-trigger/route.ts",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": true,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/uploads/cleanup",
+    "file": "app/api/uploads/cleanup/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/uploads/complete",
+    "file": "app/api/uploads/complete/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/uploads/file/[id]",
+    "file": "app/api/uploads/file/[id]/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/uploads/presign",
+    "file": "app/api/uploads/presign/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/uploads/stream",
+    "file": "app/api/uploads/stream/route.ts",
+    "methods": [
+      "POST"
+    ],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/user/preferences",
+    "file": "app/api/user/preferences/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/users",
+    "file": "app/api/users/route.ts",
+    "methods": [],
+    "authRequiredExpected": true,
+    "hasSessionCheck": true,
+    "hasRoleCheck": true,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  },
+  {
+    "path": "/api/warmup",
+    "file": "app/api/warmup/route.ts",
+    "methods": [
+      "GET"
+    ],
+    "authRequiredExpected": false,
+    "hasSessionCheck": false,
+    "hasRoleCheck": false,
+    "hasZod": false,
+    "leaksStack": false,
+    "hasTryCatch": true
+  }
+]

@@ -14,7 +14,8 @@ export function getSupabaseServerClient(): SupabaseClient {
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl) {
     throw new Error(
@@ -23,7 +24,7 @@ export function getSupabaseServerClient(): SupabaseClient {
   }
   if (!serviceRoleKey) {
     throw new Error(
-      "[SupabaseServer] Missing SUPABASE_SERVICE_ROLE_KEY environment variable."
+      "[SupabaseServer] Missing SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) environment variable."
     );
   }
 

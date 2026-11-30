@@ -3,9 +3,13 @@
 import { prisma } from "@/backend/db/prisma";
 import { revalidatePath } from "next/cache";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
+import { requireSessionRole } from "@/backend/auth/session-helper";
 
 export async function deactivateStudent(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.student.update({
       where: { id },
       data: { isActive: false }
@@ -21,6 +25,9 @@ export async function deactivateStudent(id: string) {
 
 export async function activateStudent(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     await prisma.student.update({
       where: { id },
       data: { isActive: true }
@@ -36,6 +43,9 @@ export async function activateStudent(id: string) {
 
 export async function deleteStudent(id: string) {
   try {
+    const auth = await requireSessionRole(["ADMIN"]);
+    if (!auth.ok) return { error: auth.error };
+
     const student = await prisma.student.findUnique({
       where: { id },
     });

@@ -104,7 +104,12 @@ export async function invalidateAllStatsCaches(options?: {
   } catch {}
 
   try {
-    const { revalidatePath } = await import("next/cache");
+    const { revalidatePath, revalidateTag } = await import("next/cache");
+    for (const tag of ["admin-dashboard-summary", "admin-classes-page"]) {
+      try {
+        revalidateTag(tag, "max");
+      } catch {}
+    }
     const paths = options?.extraPaths
       ? [...DASHBOARD_PATHS_TO_REVALIDATE, ...options.extraPaths]
       : DASHBOARD_PATHS_TO_REVALIDATE;

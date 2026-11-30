@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Plus, LayoutDashboard, Trash2, UserCheck, Check, School, Pencil, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { createSubjectAction, deleteSubjectGroupByName, seedStandardSubjectsAction } from "@/backend/api/actions/dashboard/admin/subjects/actions";
+import { createSubjectAction, deleteSubjectGroupByName } from "@/backend/api/actions/dashboard/admin/subjects/actions";
 import { Subject, Class, Teacher, User, Student, Mark } from "@prisma/client";
 import EditSubjectModal from "./EditSubjectModal";
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
@@ -34,8 +34,6 @@ export default function SubjectListClient({
   const [editingSubject, setEditingSubject] = useState<{ name: string; instances: SubjectWithRelations[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSeedingSubjects, setIsSeedingSubjects] = useState(false);
-  const [seedMessage, setSeedMessage] = useState<string | null>(null);
   
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [classStaffMap, setClassStaffMap] = useState<Record<string, string>>({});
@@ -199,79 +197,10 @@ export default function SubjectListClient({
     return matchesName || matchesCodeOrTeacher;
   });
 
-  const handleSeedStandardSubjects = async () => {
-    const ok = await confirm({
-      title: "Create All Standard Subjects & PT (Play Time)?",
-      message:
-        "This will create all standard subjects (Accountancy, Biology, Chemistry, Commerce, Computer Application, Computer Science, Economics, English, Mathematics, Physics, Science, Social Science, Tamil) and add PT (Play Time) to all active classes. Existing subjects will not be overwritten.",
-      confirmText: "Create Subjects & PT",
-      cancelText: "Cancel",
-      variant: "primary",
-    });
-    if (!ok) return;
-
-    setIsSeedingSubjects(true);
-    setError(null);
-    setSeedMessage(null);
-    try {
-      const res = await seedStandardSubjectsAction();
-      if (res?.error) {
-        setError(res.error);
-      } else {
-        setSeedMessage(res?.message || "Standard subjects and PT created.");
-        startTransition(() => {
-          router.refresh();
-        });
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create standard subjects.");
-    } finally {
-      setIsSeedingSubjects(false);
-    }
-  };
-
   return (
     <div>
-      {seedMessage && (
-        <div
-          role="status"
-          style={{
-            marginBottom: "1rem",
-            padding: "0.85rem 1rem",
-            borderRadius: "10px",
-            background: "rgba(16, 185, 129, 0.12)",
-            border: "1px solid rgba(16, 185, 129, 0.35)",
-            color: "var(--success, #10b981)",
-            fontSize: "0.88rem",
-            fontWeight: 600,
-          }}
-        >
-          {seedMessage}
-        </div>
-      )}
-      {/* Top Action Bar: Add Subject & Standard Seed Buttons */}
+      {/* Top Action Bar: Add Subject Button (CSV buttons removed) */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={handleSeedStandardSubjects}
-          disabled={isSeedingSubjects}
-          style={{
-            padding: '0.75rem 1.25rem',
-            backgroundColor: 'var(--card-bg)',
-            color: 'var(--primary)',
-            border: '1px solid var(--primary)',
-            borderRadius: '8px',
-            fontWeight: 600,
-            cursor: isSeedingSubjects ? 'wait' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            fontSize: '0.875rem',
-          }}
-        >
-          {isSeedingSubjects ? <Loader2 size={16} className="animate-spin" /> : <BookOpen size={16} />}
-          {isSeedingSubjects ? 'Creating Subjects...' : 'Create All Standard Subjects & PT'}
-        </button>
         <button 
           type="button"
           onClick={() => setShowCreate(!showCreate)}

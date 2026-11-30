@@ -27,29 +27,56 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
   }
 
   if (url.includes("connection_limit=")) {
-    url = url.replace(/connection_limit=\d+/, "connection_limit=3");
+    url = url.replace(/connection_limit=\d+/, "connection_limit=1");
   } else {
-    url += (url.includes("?") ? "&" : "?") + "connection_limit=3";
+    url += (url.includes("?") ? "&" : "?") + "connection_limit=1";
   }
-  if (!url.includes("pool_timeout=")) {
-    url += "&pool_timeout=20";
+  if (url.includes("pool_timeout=")) {
+    url = url.replace(/pool_timeout=\d+/, "pool_timeout=5");
+  } else {
+    url += "&pool_timeout=5";
   }
-  if (!url.includes("connect_timeout=")) {
-    url += "&connect_timeout=15";
+  if (url.includes("connect_timeout=")) {
+    url = url.replace(/connect_timeout=\d+/, "connect_timeout=5");
+  } else {
+    url += "&connect_timeout=5";
   }
   return url;
 }
 
-const RETRY_DELAYS_MS = [300, 800, 1500] as const;
+const RETRY_DELAYS_MS = [150, 400] as const;
+
+/**
+ * Bounds any DB operation to fail fast (default 8.5s) instead of hanging until the 30s Lambda limit.
+ */
+export async function withQueryTimeout<T>(
+  operation: () => Promise<T>,
+  timeoutMs: number = 8500,
+  label: string = "db-query"
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`[DB Timeout] ${label} exceeded ${timeoutMs}ms`));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * Retries a database operation on transient serverless connection/pool exhaustion errors
- * (e.g. Supabase Supavisor EMAXCONNSESSION / cold-start wake-up).
+ * (e.g. Supabase Supavisor EMAXCONNSESSION / ECHECKOUTRETRIES / cold-start wake-up).
  * Never retries validation, constraint, or query-logic errors.
  */
 export async function withDbRetry<T>(
   operation: () => Promise<T>,
-  retries: number = 3,
+  retries: number = 2,
   _baseDelayMs?: number
 ): Promise<T> {
   let lastError: unknown;
@@ -61,11 +88,14 @@ export async function withDbRetry<T>(
       const msg = err instanceof Error ? err.message : String(err);
       const isTransient =
         msg.includes("EMAXCONNSESSION") ||
+        msg.includes("ECHECKOUTRETRIES") ||
         msg.includes("max clients reached") ||
         msg.includes("Can't reach database server") ||
         msg.includes("Timed out fetching a new connection") ||
         msg.includes("connection pool") ||
+        msg.includes("Error in PostgreSQL connection") ||
         msg.includes("Server has closed the connection") ||
+        msg.includes("Closed") ||
         msg.includes("P1001") ||
         msg.includes("P1008") ||
         msg.includes("P1017") ||
@@ -75,8 +105,8 @@ export async function withDbRetry<T>(
         throw err;
       }
 
-      const baseDelay = RETRY_DELAYS_MS[attempt] ?? 1500;
-      const jitter = Math.floor(Math.random() * 150);
+      const baseDelay = RETRY_DELAYS_MS[attempt] ?? 400;
+      const jitter = Math.floor(Math.random() * 80);
       await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
     }
   }

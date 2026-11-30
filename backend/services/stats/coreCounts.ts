@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/backend/db/prisma";
-import { withDbRetry } from "@/lib/db";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
 import { getDayScholarWhere } from "@/backend/lib/transport/dayScholarHelper";
 import { withShortStatsCache } from "./cache";
 import {
@@ -230,16 +230,16 @@ export async function getTeacherStats(
     const baseScopeWhere: Prisma.TeacherWhereInput =
       role === "TEACHER" && scope.userId ? { userId: scope.userId } : {};
 
-    const [activeTeachers, allTeachersIncludingInactive] = await prisma.$transaction([
-      prisma.teacher.count({
-        where: {
-          ...baseScopeWhere,
-          isActive: true,
-          user: { status: "ACTIVE" },
-        },
-      }),
-      prisma.teacher.count({ where: baseScopeWhere }),
-    ]);
+    const rows = await prisma.teacher.findMany({
+      where: baseScopeWhere,
+      select: {
+        isActive: true,
+        user: { select: { status: true } },
+      },
+    });
+
+    const activeTeachers = rows.filter((t) => t.isActive && t.user?.status === "ACTIVE").length;
+    const allTeachersIncludingInactive = rows.length;
 
     return { activeTeachers, allTeachersIncludingInactive };
   });
@@ -383,15 +383,18 @@ export async function getClassCounts(
       whereClause = { ...whereClause, students: { some: { id: { in: childIds } } } };
     }
 
-    const [totalSections, groupedNames, sectionsWithClassTeacher] = await prisma.$transaction([
-      prisma.class.count({ where: whereClause }),
-      prisma.class.groupBy({ by: ["name"], where: whereClause, orderBy: { name: "asc" } }),
-      prisma.class.count({ where: { ...whereClause, classTeacherId: { not: null } } }),
-    ]);
+    const classRows = await prisma.class.findMany({
+      where: whereClause,
+      select: { name: true, classTeacherId: true },
+    });
+
+    const totalSections = classRows.length;
+    const distinctNames = new Set(classRows.map((c) => c.name));
+    const sectionsWithClassTeacher = classRows.filter((c) => c.classTeacherId !== null).length;
 
     return {
       totalSections,
-      distinctClasses: groupedNames.length,
+      distinctClasses: distinctNames.size,
       sectionsWithClassTeacher,
     };
   });
@@ -429,14 +432,16 @@ export async function getSubjectStats(
       whereClause = { ...whereClause, teacherId: tid };
     }
 
-    const [groupedNames, totalAllocations] = await prisma.$transaction([
-      prisma.subject.groupBy({ by: ["name"], where: whereClause, orderBy: { name: "asc" } }),
-      prisma.subject.count({ where: whereClause }),
-    ]);
+    const subjectRows = await prisma.subject.findMany({
+      where: whereClause,
+      select: { name: true },
+    });
+
+    const distinctSubjectNames = new Set(subjectRows.map((s) => s.name));
 
     return {
-      distinctSubjects: groupedNames.length,
-      totalAllocations,
+      distinctSubjects: distinctSubjectNames.size,
+      totalAllocations: subjectRows.length,
     };
   });
 }
@@ -453,16 +458,24 @@ export async function getAdminDashboardSummary(
 
   const loadSummary = unstable_cache(
     async () => {
-      return withDbRetry(async () => {
-        const [students, teachers, parents, classes, subjects] = await Promise.all([
-          getTotalStudents(scope),
-          getTeacherStats(scope),
-          getParentStats(scope),
-          getClassCounts(scope),
-          getSubjectStats(scope),
-        ]);
-        return { students, teachers, parents, classes, subjects };
-      });
+      return withQueryTimeout(
+        () =>
+          withDbRetry(async () => {
+            // Bounded concurrency (max 2 waves) to protect Supavisor transaction pooler
+            const [students, teachers] = await Promise.all([
+              getTotalStudents(scope),
+              getTeacherStats(scope),
+            ]);
+            const [parents, classes, subjects] = await Promise.all([
+              getParentStats(scope),
+              getClassCounts(scope),
+              getSubjectStats(scope),
+            ]);
+            return { students, teachers, parents, classes, subjects };
+          }),
+        8500,
+        "getAdminDashboardSummary"
+      );
     },
     [cacheKey],
     { revalidate: 45, tags: ["admin-dashboard-summary"] }

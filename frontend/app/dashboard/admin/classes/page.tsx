@@ -1,68 +1,138 @@
+import { unstable_cache } from "next/cache";
+import Link from "next/link";
+import { UserCheck, AlertTriangle } from "lucide-react";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
 import { getClassAttendanceSummary, getClassCounts } from "@/backend/services/stats";
 import styles from "../../dashboard.module.css";
 import ClassListClient from "./ClassListClient";
-import Link from "next/link";
-import { UserCheck, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
+const loadAdminClassesData = unstable_cache(
+  async () => {
+    return withQueryTimeout(
+      () =>
+        withDbRetry(async () => {
+          const [classes, teachers, discrepancyCount, classStats] = await Promise.all([
+            prisma.class.findMany({
+              where: { isActive: true },
+              orderBy: [{ name: "asc" }, { section: "asc" }],
+              include: {
+                teacher: {
+                  include: { user: true },
+                },
+                students: {
+                  where: { isActive: true },
+                  select: { id: true },
+                },
+              },
+            }),
+            prisma.teacher.findMany({
+              where: { isActive: true },
+              include: { user: true },
+            }),
+            prisma.class.count({
+              where: {
+                isActive: true,
+                teacherId: { not: null },
+                classTeacherId: null,
+              },
+            }),
+            getClassCounts({ role: "ADMIN" }),
+          ]);
+
+          const attSummaryMap = await getClassAttendanceSummary(classes.map((c) => c.id));
+          const classAttendanceSummary: Record<
+            string,
+            { attendedSessions: number; totalWorkingSessions: number; percentage: string; hasWorkingSessions: boolean }
+          > = {};
+          attSummaryMap.forEach((val, key) => {
+            classAttendanceSummary[key] = {
+              attendedSessions: val.attendedSessions,
+              totalWorkingSessions: val.totalWorkingSessions,
+              percentage: val.percentage,
+              hasWorkingSessions: val.hasWorkingSessions,
+            };
+          });
+
+          const normalizedClasses = classes.map((cls) => ({
+            ...cls,
+            students: cls.students.map((s) => ({ ...s, attendances: [] })),
+          }));
+
+          return {
+            classes: normalizedClasses,
+            teachers,
+            discrepancyCount,
+            classStats,
+            classAttendanceSummary,
+          };
+        }),
+      8500,
+      "AdminClassesPage"
+    );
+  },
+  ["admin-classes-page"],
+  { revalidate: 45, tags: ["admin-classes-page"] }
+);
+
 export default async function AdminClassesPage() {
   const session = await getCachedServerSession();
-  if (!session || session.user.role !== 'ADMIN') return null;
+  if (!session || session.user.role !== "ADMIN") return null;
 
-  const [classes, teachers, discrepancyCount, classStats] = await Promise.all([
-    prisma.class.findMany({
-      where: { isActive: true },
-      include: {
-        teacher: {
-          include: { user: true }
-        },
-        students: {
-          where: { isActive: true },
-          include: {
-            attendances: {
-              select: {
-                id: true,
-                studentId: true,
-                status: true,
-                date: true,
-                remarks: true,
-                classId: true
-              }
-            }
-          }
-        }
-      }
-    }),
-    prisma.teacher.findMany({
-      where: { isActive: true },
-      include: { user: true }
-    }),
-    prisma.class.count({
-      where: {
-        isActive: true,
-        teacherId: { not: null },
-        classTeacherId: null
-      }
-    }),
-    getClassCounts({ role: "ADMIN" }),
-  ]);
+  let data: Awaited<ReturnType<typeof loadAdminClassesData>> | null = null;
+  let loadError: string | null = null;
 
-  const attSummaryMap = await getClassAttendanceSummary(classes.map((c) => c.id));
-  const classAttendanceSummary: Record<
-    string,
-    { attendedSessions: number; totalWorkingSessions: number; percentage: string; hasWorkingSessions: boolean }
-  > = {};
-  attSummaryMap.forEach((val, key) => {
-    classAttendanceSummary[key] = {
-      attendedSessions: val.attendedSessions,
-      totalWorkingSessions: val.totalWorkingSessions,
-      percentage: val.percentage,
-      hasWorkingSessions: val.hasWorkingSessions,
-    };
-  });
+  try {
+    data = await loadAdminClassesData();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[AdminClassesPage] Failed to load classes:", msg);
+    loadError = "Unable to load classes right now due to a database connection timeout. Please retry.";
+  }
+
+  if (loadError || !data) {
+    return (
+      <div className={styles.dashboard}>
+        <h1 className={styles.title}>Classes</h1>
+        <div
+          role="alert"
+          style={{
+            padding: "1.25rem",
+            borderRadius: "12px",
+            border: "1px solid rgba(239, 68, 68, 0.35)",
+            background: "rgba(239, 68, 68, 0.1)",
+            color: "#fca5a5",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "1rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <span>{loadError || "Failed to load classes."}</span>
+          <Link
+            href="/dashboard/admin/classes"
+            prefetch={false}
+            style={{
+              padding: "0.5rem 1rem",
+              borderRadius: "8px",
+              background: "#ef4444",
+              color: "#ffffff",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            Retry
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { classes, teachers, discrepancyCount, classStats, classAttendanceSummary } = data;
 
   return (
     <div className={styles.dashboard}>
@@ -75,6 +145,7 @@ export default async function AdminClassesPage() {
         </div>
         <Link
           href="/dashboard/admin/classes/reconciliation"
+          prefetch={false}
           className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-xl transition border border-primary/20"
         >
           <UserCheck size={16} />
@@ -92,19 +163,24 @@ export default async function AdminClassesPage() {
           <div className="flex items-center gap-3">
             <AlertTriangle className="text-amber-600 shrink-0" size={20} />
             <p className="text-sm">
-              <strong>{discrepancyCount} {discrepancyCount === 1 ? 'class has' : 'classes have'} legacy teacher assignments</strong> waiting for official Class Teacher confirmation (including Class 2 - A).
+              <strong>{discrepancyCount} {discrepancyCount === 1 ? "class has" : "classes have"} legacy teacher assignments</strong> waiting for official Class Teacher confirmation.
             </p>
           </div>
           <Link
             href="/dashboard/admin/classes/reconciliation"
+            prefetch={false}
             className="px-3.5 py-1.5 text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 rounded-lg shadow-sm transition"
           >
-            Review & Confirm Now →
+            Review &amp; Sync Assignments
           </Link>
         </div>
       )}
-      
-      <ClassListClient classes={classes as any} teachers={teachers} classAttendanceSummary={classAttendanceSummary} />
+
+      <ClassListClient
+        classes={classes as any}
+        teachers={teachers}
+        classAttendanceSummary={classAttendanceSummary}
+      />
     </div>
   );
 }

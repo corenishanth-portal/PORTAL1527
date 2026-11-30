@@ -1,5 +1,10 @@
 import webpush from "web-push";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
+
+const PUSH_UPSERT_DEDUPE_MS = 60_000;
+const inFlightPushUpserts = new Map<string, Promise<any>>();
+const recentPushUpserts = new Map<string, { record: any; expiresAt: number }>();
 
 // VAPID Credentials initialization
 const VAPID_PUBLIC_KEY =
@@ -44,76 +49,88 @@ export interface NativeChatMessagePushPayload {
 export async function registerDevicePushSubscription(data: RegisterDevicePayload) {
   const { userId, endpoint, p256dh, auth, deviceId } = data;
   const resolvedDeviceId = deviceId || `dev_${Math.abs(hashString(endpoint))}`;
-  const now = new Date();
+  const dedupeKey = `${userId}:${endpoint}:${p256dh}`;
+  const nowMs = Date.now();
 
-  // Upsert into device_notifications_registry
-  const registryRecord = await prisma.deviceNotificationsRegistry.upsert({
-    where: {
-      userId_deviceId: {
-        userId,
-        deviceId: resolvedDeviceId,
-      },
-    },
-    create: {
-      userId,
-      endpoint,
-      p256dh,
-      auth,
-      deviceId: resolvedDeviceId,
-      lastLoginAt: now,
-    },
-    update: {
-      endpoint,
-      p256dh,
-      auth,
-      lastLoginAt: now,
-    },
-  });
-
-  // Also maintain backward-compatible tables
-  try {
-    await prisma.pushSubscription.upsert({
-      where: { endpoint },
-      create: {
-        userId,
-        endpoint,
-        p256dh,
-        auth,
-        deviceFingerprint: resolvedDeviceId,
-        lastLoginAt: now,
-      },
-      update: {
-        userId,
-        p256dh,
-        auth,
-        deviceFingerprint: resolvedDeviceId,
-        lastLoginAt: now,
-      },
-    });
-
-    await prisma.pwaSubscription.upsert({
-      where: { endpoint },
-      create: {
-        userId,
-        endpoint,
-        p256dhKey: p256dh,
-        authKey: auth,
-        deviceType: data.deviceType || "mobile",
-        lastActiveAt: now,
-      },
-      update: {
-        userId,
-        p256dhKey: p256dh,
-        authKey: auth,
-        lastActiveAt: now,
-      },
-    });
-  } catch (err) {
-    // Non-fatal if legacy tables differ
-    console.warn("[NativePushDispatcher] Legacy table sync warning:", err);
+  const recent = recentPushUpserts.get(dedupeKey);
+  if (recent && recent.expiresAt > nowMs) {
+    return recent.record;
   }
 
-  return registryRecord;
+  const inFlight = inFlightPushUpserts.get(dedupeKey);
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const runUpsert = withQueryTimeout(
+    () =>
+      withDbRetry(async () => {
+        const now = new Date();
+
+        // Upsert into device_notifications_registry
+        const registryRecord = await prisma.deviceNotificationsRegistry.upsert({
+          where: {
+            userId_deviceId: {
+              userId,
+              deviceId: resolvedDeviceId,
+            },
+          },
+          create: {
+            userId,
+            endpoint,
+            p256dh,
+            auth,
+            deviceId: resolvedDeviceId,
+            lastLoginAt: now,
+          },
+          update: {
+            endpoint,
+            p256dh,
+            auth,
+            lastLoginAt: now,
+          },
+        });
+
+        // Maintain backward-compatible PushSubscription table without throwing on duplicate races
+        await prisma.pushSubscription
+          .upsert({
+            where: { endpoint },
+            create: {
+              userId,
+              endpoint,
+              p256dh,
+              auth,
+              deviceFingerprint: resolvedDeviceId,
+              lastLoginAt: now,
+            },
+            update: {
+              userId,
+              p256dh,
+              auth,
+              deviceFingerprint: resolvedDeviceId,
+              lastLoginAt: now,
+            },
+          })
+          .catch(() => {});
+
+        if (recentPushUpserts.size > 500) {
+          recentPushUpserts.clear();
+        }
+        recentPushUpserts.set(dedupeKey, {
+          record: registryRecord,
+          expiresAt: Date.now() + PUSH_UPSERT_DEDUPE_MS,
+        });
+
+        return registryRecord;
+      }),
+    8000,
+    "registerDevicePushSubscription"
+  ).finally(() => {
+    inFlightPushUpserts.delete(dedupeKey);
+  });
+
+  inFlightPushUpserts.set(dedupeKey, runUpsert);
+  return runUpsert;
 }
 
 /**

@@ -27,19 +27,19 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
   }
 
   if (url.includes("connection_limit=")) {
-    url = url.replace(/connection_limit=\d+/, "connection_limit=1");
+    url = url.replace(/connection_limit=\d+/, "connection_limit=2");
   } else {
-    url += (url.includes("?") ? "&" : "?") + "connection_limit=1";
+    url += (url.includes("?") ? "&" : "?") + "connection_limit=2";
   }
   if (url.includes("pool_timeout=")) {
-    url = url.replace(/pool_timeout=\d+/, "pool_timeout=5");
+    url = url.replace(/pool_timeout=\d+/, "pool_timeout=8");
   } else {
-    url += "&pool_timeout=5";
+    url += "&pool_timeout=8";
   }
   if (url.includes("connect_timeout=")) {
-    url = url.replace(/connect_timeout=\d+/, "connect_timeout=5");
+    url = url.replace(/connect_timeout=\d+/, "connect_timeout=8");
   } else {
-    url += "&connect_timeout=5";
+    url += "&connect_timeout=8";
   }
   return url;
 }

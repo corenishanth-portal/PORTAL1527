@@ -4,7 +4,7 @@ import { UserCheck, AlertTriangle } from "lucide-react";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry, withQueryTimeout } from "@/lib/db";
-import { getClassAttendanceSummary, getClassCounts } from "@/backend/services/stats";
+import { getClassAttendanceSummary } from "@/backend/services/stats";
 import styles from "../../dashboard.module.css";
 import ClassListClient from "./ClassListClient";
 
@@ -15,7 +15,7 @@ const loadAdminClassesData = unstable_cache(
     return withQueryTimeout(
       () =>
         withDbRetry(async () => {
-          const [classes, teachers, discrepancyCount, classStats] = await Promise.all([
+          const [classes, teachers] = await Promise.all([
             prisma.class.findMany({
               where: { isActive: true },
               orderBy: [{ name: "asc" }, { section: "asc" }],
@@ -33,15 +33,16 @@ const loadAdminClassesData = unstable_cache(
               where: { isActive: true },
               include: { user: true },
             }),
-            prisma.class.count({
-              where: {
-                isActive: true,
-                teacherId: { not: null },
-                classTeacherId: null,
-              },
-            }),
-            getClassCounts({ role: "ADMIN" }),
           ]);
+
+          const discrepancyCount = classes.filter(
+            (c) => c.teacherId !== null && c.classTeacherId === null
+          ).length;
+          const classStats = {
+            totalSections: classes.length,
+            distinctClasses: new Set(classes.map((c) => c.name)).size,
+            sectionsWithClassTeacher: classes.filter((c) => c.classTeacherId !== null).length,
+          };
 
           const attSummaryMap = await getClassAttendanceSummary(classes.map((c) => c.id));
           const classAttendanceSummary: Record<
@@ -70,7 +71,7 @@ const loadAdminClassesData = unstable_cache(
             classAttendanceSummary,
           };
         }),
-      8500,
+      10000,
       "AdminClassesPage"
     );
   },

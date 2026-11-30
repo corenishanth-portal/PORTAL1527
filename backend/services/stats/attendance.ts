@@ -234,13 +234,7 @@ export async function getClassAttendanceSummary(
     if (row.classId) studentCounts.set(row.classId, row._count._all);
   }
 
-  const workingDaysPerClass = new Map<string, number>();
-  await Promise.all(
-    uniqueClassIds.map(async (cid) => {
-      const wd = await countSchoolWorkingDays(start, referenceDate, cid);
-      workingDaysPerClass.set(cid, wd);
-    })
-  );
+  const schoolWorkingDays = await countSchoolWorkingDays(start, referenceDate);
 
   const groupedByClass = new Map<string, { status: string }[]>();
   for (const cid of uniqueClassIds) groupedByClass.set(cid, []);
@@ -253,7 +247,7 @@ export async function getClassAttendanceSummary(
 
   for (const cid of uniqueClassIds) {
     const activeStudents = studentCounts.get(cid) || 0;
-    const classWorkingDays = (workingDaysPerClass.get(cid) || 0) * Math.max(activeStudents, 0);
+    const classWorkingDays = schoolWorkingDays * Math.max(activeStudents, 0);
     const records = groupedByClass.get(cid) || [];
     resultMap.set(cid, summarizeAttendanceRecords(records, classWorkingDays));
   }

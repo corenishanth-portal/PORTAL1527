@@ -476,3 +476,233 @@ export async function importSubjectsFromCsvAction(formData: FormData) {
     return { error: "Failed to import subjects." };
   }
 }
+
+const CLASSES_1_TO_10_SEC_A = Array.from({ length: 10 }, (_, i) => ({
+  className: `Class ${i + 1}`,
+  section: "A",
+}));
+
+const CLASSES_11_12_ALL = [
+  { className: "Class 11", section: "A(CS)" },
+  { className: "Class 11", section: "B(BIO - MATHS)" },
+  { className: "Class 11", section: "C(ARTS)" },
+  { className: "Class 12", section: "A(CS)" },
+  { className: "Class 12", section: "B(BIO - MATHS)" },
+  { className: "Class 12", section: "C(BIO - CS)" },
+  { className: "Class 12", section: "D(ARTS)" },
+];
+
+const STANDARD_SUBJECT_TEMPLATES: Array<{
+  name: string;
+  code: string;
+  targets: Array<{ className: string; section: string }>;
+}> = [
+  {
+    name: "ACCOUNTANCY",
+    code: "ACC002",
+    targets: [
+      { className: "Class 11", section: "C(ARTS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+      { className: "Class 12", section: "D(ARTS)" },
+    ],
+  },
+  {
+    name: "BIOLOGY",
+    code: "BO003",
+    targets: [
+      { className: "Class 11", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+    ],
+  },
+  {
+    name: "CHEMISTRY",
+    code: "CH002",
+    targets: [
+      { className: "Class 11", section: "A(CS)" },
+      { className: "Class 11", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "A(CS)" },
+      { className: "Class 12", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+    ],
+  },
+  {
+    name: "COMMERCE",
+    code: "CM003",
+    targets: [
+      { className: "Class 11", section: "C(ARTS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+      { className: "Class 12", section: "D(ARTS)" },
+    ],
+  },
+  {
+    name: "COMPUTER APPLICATION",
+    code: "CA004",
+    targets: [
+      { className: "Class 11", section: "C(ARTS)" },
+      { className: "Class 12", section: "D(ARTS)" },
+    ],
+  },
+  {
+    name: "COMPUTER SCIENCE",
+    code: "CS004",
+    targets: [
+      { className: "Class 4", section: "A" },
+      { className: "Class 11", section: "A(CS)" },
+      { className: "Class 12", section: "A(CS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+    ],
+  },
+  {
+    name: "ECONOMICS",
+    code: "EC001",
+    targets: [
+      { className: "Class 11", section: "C(ARTS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+      { className: "Class 12", section: "D(ARTS)" },
+    ],
+  },
+  {
+    name: "ENGLISH",
+    code: "ENG002",
+    targets: [...CLASSES_1_TO_10_SEC_A, ...CLASSES_11_12_ALL],
+  },
+  {
+    name: "MATHEMATICS",
+    code: "MAT001",
+    targets: [
+      ...CLASSES_1_TO_10_SEC_A,
+      { className: "Class 11", section: "A(CS)" },
+      { className: "Class 11", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "A(CS)" },
+      { className: "Class 12", section: "B(BIO - MATHS)" },
+    ],
+  },
+  {
+    name: "PHYSICS",
+    code: "PH001",
+    targets: [
+      { className: "Class 8", section: "A" },
+      { className: "Class 11", section: "A(CS)" },
+      { className: "Class 11", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "A(CS)" },
+      { className: "Class 12", section: "B(BIO - MATHS)" },
+      { className: "Class 12", section: "C(BIO - CS)" },
+    ],
+  },
+  {
+    name: "SCIENCE",
+    code: "SCI002",
+    targets: CLASSES_1_TO_10_SEC_A,
+  },
+  {
+    name: "SOCIAL SCIENCE",
+    code: "SOCI001",
+    targets: CLASSES_1_TO_10_SEC_A,
+  },
+  {
+    name: "TAMIL",
+    code: "TAM001",
+    targets: [...CLASSES_1_TO_10_SEC_A, ...CLASSES_11_12_ALL],
+  },
+];
+
+export async function seedStandardSubjectsAction() {
+  try {
+    const { getCachedServerSession } = await import("@/backend/auth/sessionCache");
+    const session = await getCachedServerSession();
+    if (!session?.user?.id || (session.user.role !== "ADMIN" && (session.user.role as string) !== "SUPER_ADMIN")) {
+      return { error: "Unauthorized: Admin access required." };
+    }
+
+    const activeClasses = await prisma.class.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, section: true },
+    });
+
+    if (activeClasses.length === 0) {
+      return { error: "No active classes found. Please create classes first." };
+    }
+
+    const classLookup = new Map<string, string>();
+    for (const c of activeClasses) {
+      classLookup.set(`${c.name}::${c.section}`, c.id);
+    }
+
+    const existingSubjects = await prisma.subject.findMany({
+      where: { isActive: true },
+      select: { name: true, classId: true },
+    });
+    const existingKeys = new Set(
+      existingSubjects.map((s) => `${s.name.toUpperCase()}::${s.classId}`)
+    );
+
+    const toCreate: Array<{
+      name: string;
+      code: string;
+      maxMarks: number;
+      passMarks: number;
+      isActive: boolean;
+      requiredPeriodsPerWeek: number;
+      classId: string;
+    }> = [];
+
+    for (const template of STANDARD_SUBJECT_TEMPLATES) {
+      for (const target of template.targets) {
+        const classId = classLookup.get(`${target.className}::${target.section}`);
+        if (!classId) continue;
+        const key = `${template.name.toUpperCase()}::${classId}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          toCreate.push({
+            name: template.name,
+            code: template.code,
+            maxMarks: 100,
+            passMarks: 35,
+            isActive: true,
+            requiredPeriodsPerWeek: 5,
+            classId,
+          });
+        }
+      }
+    }
+
+    // PT (Play Time) for ALL active classes
+    for (const cls of activeClasses) {
+      const ptKey = `PT::${cls.id}`;
+      if (!existingKeys.has(ptKey)) {
+        existingKeys.add(ptKey);
+        toCreate.push({
+          name: "PT",
+          code: "PT001",
+          maxMarks: 100,
+          passMarks: 35,
+          isActive: true,
+          requiredPeriodsPerWeek: 2,
+          classId: cls.id,
+        });
+      }
+    }
+
+    if (toCreate.length > 0) {
+      await prisma.subject.createMany({ data: toCreate });
+      revalidatePath("/dashboard/admin");
+      revalidatePath("/dashboard/admin/subjects");
+      await invalidateAllStatsCaches();
+    }
+
+    return {
+      success: true,
+      createdCount: toCreate.length,
+      message:
+        toCreate.length > 0
+          ? `Created ${toCreate.length} standard subject / PT (Play Time) entries.`
+          : "All standard subjects and PT (Play Time) are already configured.",
+    };
+  } catch (error: unknown) {
+    console.error("Seed standard subjects error:", error);
+    return {
+      error: error instanceof Error ? error.message : "Failed to create standard subjects.",
+    };
+  }
+}

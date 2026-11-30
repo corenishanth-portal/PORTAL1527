@@ -336,3 +336,65 @@ export async function deleteClassGroupByNameAction(className: string) {
     return { error: "Failed to delete class." };
   }
 }
+
+const STANDARD_CLASS_STRUCTURE: Array<{ name: string; sections: string[] }> = [
+  ...Array.from({ length: 8 }, (_, idx) => ({
+    name: `Class ${idx + 1}`,
+    sections: ["A", "B"],
+  })),
+  { name: "Class 9", sections: ["A", "B", "C"] },
+  { name: "Class 10", sections: ["A", "B", "C"] },
+  { name: "Class 11", sections: ["A(CS)", "B(BIO - MATHS)", "C(ARTS)"] },
+  { name: "Class 12", sections: ["A(CS)", "B(BIO - MATHS)", "C(BIO - CS)", "D(ARTS)"] },
+];
+
+export async function seedStandardClassesAction() {
+  try {
+    const { getCachedServerSession } = await import("@/backend/auth/sessionCache");
+    const session = await getCachedServerSession();
+    if (!session?.user?.id || (session.user.role !== "ADMIN" && (session.user.role as string) !== "SUPER_ADMIN")) {
+      return { error: "Unauthorized: Admin access required." };
+    }
+
+    const existing = await prisma.class.findMany({
+      where: { isActive: true },
+      select: { name: true, section: true },
+    });
+    const existingSet = new Set(existing.map((c) => `${c.name}::${c.section}`));
+
+    const toCreate: Array<{ name: string; section: string; maxStrength: number; isActive: boolean }> = [];
+    for (const cls of STANDARD_CLASS_STRUCTURE) {
+      for (const section of cls.sections) {
+        if (!existingSet.has(`${cls.name}::${section}`)) {
+          toCreate.push({
+            name: cls.name,
+            section,
+            maxStrength: 40,
+            isActive: true,
+          });
+        }
+      }
+    }
+
+    if (toCreate.length > 0) {
+      await prisma.class.createMany({ data: toCreate });
+      revalidatePath("/dashboard/admin");
+      revalidatePath("/dashboard/admin/classes");
+      await invalidateAllStatsCaches();
+    }
+
+    return {
+      success: true,
+      createdCount: toCreate.length,
+      message:
+        toCreate.length > 0
+          ? `Created ${toCreate.length} standard class section(s) across Classes 1–12.`
+          : "All 12 standard classes and 29 sections already exist.",
+    };
+  } catch (error: unknown) {
+    console.error("Seed standard classes error:", error);
+    return {
+      error: error instanceof Error ? error.message : "Failed to create standard classes.",
+    };
+  }
+}

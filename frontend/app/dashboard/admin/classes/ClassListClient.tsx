@@ -11,7 +11,8 @@ import {
   createClassAction,
   editClassGroupAction,
   deleteClassAction,
-  deleteClassGroupByNameAction
+  deleteClassGroupByNameAction,
+  seedStandardClassesAction
 } from "@/backend/api/actions/dashboard/admin/classes/actions";
 import { Class, Teacher, User, Student, Attendance } from "@prisma/client";
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
@@ -50,6 +51,8 @@ export default function ClassListClient({
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSeedingClasses, setIsSeedingClasses] = useState(false);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
 
   // Create Class State
   const [classNameInput, setClassNameInput] = useState("");
@@ -280,10 +283,78 @@ export default function ClassListClient({
     }
   };
 
+  const handleSeedStandardClasses = async () => {
+    const ok = await confirm({
+      title: "Create All Standard Classes (1–12)?",
+      message:
+        "This will create any missing classes and sections for Class 1–8 (A, B), Class 9–10 (A, B, C), Class 11 (A(CS), B(BIO - MATHS), C(ARTS)), and Class 12 (A(CS), B(BIO - MATHS), C(BIO - CS), D(ARTS)). Existing classes will not be modified.",
+      confirmText: "Create Standard Classes",
+      cancelText: "Cancel",
+      variant: "primary",
+    });
+    if (!ok) return;
+
+    setIsSeedingClasses(true);
+    setError(null);
+    setSeedMessage(null);
+    try {
+      const res = await seedStandardClassesAction();
+      if (res?.error) {
+        setError(res.error);
+      } else {
+        setSeedMessage(res?.message || "Standard classes created.");
+        startTransition(() => {
+          router.refresh();
+        });
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create standard classes.");
+    } finally {
+      setIsSeedingClasses(false);
+    }
+  };
+
   return (
     <div>
+      {seedMessage && (
+        <div
+          role="status"
+          style={{
+            marginBottom: "1rem",
+            padding: "0.85rem 1rem",
+            borderRadius: "10px",
+            background: "rgba(16, 185, 129, 0.12)",
+            border: "1px solid rgba(16, 185, 129, 0.35)",
+            color: "var(--success, #10b981)",
+            fontSize: "0.88rem",
+            fontWeight: 600,
+          }}
+        >
+          {seedMessage}
+        </div>
+      )}
       {/* Top Header Action */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
+        <button
+          type="button"
+          onClick={handleSeedStandardClasses}
+          disabled={isSeedingClasses}
+          style={{
+            padding: '0.75rem 1.25rem',
+            backgroundColor: 'var(--card-bg)',
+            color: 'var(--primary)',
+            border: '1px solid var(--primary)',
+            borderRadius: '10px',
+            fontWeight: 600,
+            cursor: isSeedingClasses ? 'wait' : 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+          }}
+        >
+          {isSeedingClasses ? <Loader2 size={16} className="animate-spin" /> : <School size={16} />}
+          {isSeedingClasses ? 'Creating Classes...' : 'Create All Standard Classes (1–12)'}
+        </button>
         <button
           onClick={() => setShowCreate(!showCreate)}
           style={{

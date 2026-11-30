@@ -36,6 +36,8 @@ const REASON_MESSAGES: Record<string, string> = {
   "admin-forced": "Your session was ended by an administrator.",
   "password-changed": "Your password was changed. Please log in again with your new credentials.",
   "logout": "You have been logged out successfully.",
+  "loop": "We reset a navigation redirect loop. Please sign in again.",
+  "invalid-role": "Your session role could not be verified. Please sign in again.",
 };
 
 export default function ModernLoginForm({

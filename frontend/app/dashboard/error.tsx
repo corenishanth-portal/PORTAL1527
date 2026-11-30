@@ -136,6 +136,7 @@ export default function DashboardError({
 
         <Link
           href="/dashboard"
+          prefetch={false}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -152,6 +153,26 @@ export default function DashboardError({
         >
           <Home size={16} />
           Dashboard
+        </Link>
+
+        <Link
+          href="/login?reason=logout"
+          prefetch={false}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.65rem 1.35rem",
+            backgroundColor: "transparent",
+            color: "#f8fafc",
+            fontWeight: 600,
+            borderRadius: "10px",
+            border: "1px solid var(--border-color, #334155)",
+            textDecoration: "none",
+            fontSize: "0.85rem",
+          }}
+        >
+          Go to Login
         </Link>
 
         <button

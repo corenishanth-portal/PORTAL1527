@@ -5,8 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v26-fast-launch";
-const SHELL_CACHE = "srt-pwa-shell-v26";
+const CACHE_NAME = "srt-pwa-v27-twa-launch";
+const SHELL_CACHE = "srt-pwa-shell-v27";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -234,13 +234,16 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Handle HTML Page Navigations:
-  // For /dashboard* app shell: Stale-While-Revalidate (instant shell on 2nd launch, never cache redirects/errors)
+  // Network-first with a short 2.5s timeout so auth/role redirects always win; never cache redirects or errors.
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
-        const fetchAndUpdateShell = async () => {
+        const isDashboardOrStaff =
+          url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/staff");
+
+        const fetchAndUpdateShell = async (timeoutMs) => {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 8500);
+          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
           try {
             const preloaded = await event.preloadResponse;
             const netRes = preloaded || (await fetch(request, { signal: controller.signal }));
@@ -249,7 +252,7 @@ self.addEventListener("fetch", (event) => {
               netRes.ok &&
               netRes.type === "basic" &&
               !netRes.redirected &&
-              (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/staff"))
+              isDashboardOrStaff
             ) {
               const shellCache = await caches.open(SHELL_CACHE);
               shellCache.put(url.pathname, netRes.clone()).catch(() => {});
@@ -260,23 +263,22 @@ self.addEventListener("fetch", (event) => {
           }
         };
 
-        if (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/staff")) {
-          try {
-            const shellCache = await caches.open(SHELL_CACHE);
-            const cachedShell = await shellCache.match(url.pathname);
-            if (cachedShell) {
-              event.waitUntil(fetchAndUpdateShell().catch(() => {}));
-              return cachedShell;
-            }
-          } catch {}
-        }
-
         try {
-          return await fetchAndUpdateShell();
+          return await fetchAndUpdateShell(isDashboardOrStaff ? 2500 : 8500);
         } catch (firstErr) {
+          if (isDashboardOrStaff) {
+            try {
+              const shellCache = await caches.open(SHELL_CACHE);
+              const cachedShell = await shellCache.match(url.pathname);
+              if (cachedShell) {
+                return cachedShell;
+              }
+            } catch {}
+          }
+
           if (typeof navigator === "undefined" || navigator.onLine !== false) {
             try {
-              return await fetchAndUpdateShell();
+              return await fetchAndUpdateShell(6000);
             } catch (retryErr) {
               console.warn("[SW] Navigation network retry failed:", retryErr);
             }

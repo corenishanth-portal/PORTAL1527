@@ -351,7 +351,7 @@ export default function Sidebar({
               sessionStorage.removeItem("srt_portal_fresh_login");
               await clearAllDashboardCaches();
             } catch { }
-            signOut({ callbackUrl: '/' });
+            signOut({ callbackUrl: "/login" });
           }}
           className={styles.logoutBtn}
           title={isCollapsed ? "Logout" : undefined}

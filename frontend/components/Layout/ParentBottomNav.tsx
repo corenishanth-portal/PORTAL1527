@@ -60,7 +60,7 @@ export function ParentBottomNav() {
       sessionStorage.removeItem("srt_portal_fresh_login");
       await clearAllDashboardCaches();
     } catch { }
-    await signOut({ callbackUrl: "/" });
+    await signOut({ callbackUrl: "/login" });
   };
 
   const navItems = [

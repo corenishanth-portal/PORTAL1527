@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { getRoleDashboardPath } from "@/shared/roles/roleRegistry";
+import { resolveLaunchRedirect } from "@/shared/roles/roleRegistry";
 
 /**
  * 5-Layer Security Firewall - Edge Middleware
@@ -255,104 +255,81 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // C. Authenticated Fast Redirect: When user visits '/', '/login', or '/dashboard' while authenticated,
-  // immediately redirect them straight to their role dashboard at the edge with 0 latency.
-  if (
-    (pathname === "/" || pathname === "/login" || pathname === "/dashboard") &&
-    !req.nextUrl.searchParams.get("reason")
-  ) {
-    const token = await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET || process.env.SUPABASE_JWT_SECRET,
-    });
-
-    if (token && token.id && !token.isRevoked) {
-      const targetPath = getRoleDashboardPath(String(token.role || ""));
-
-      if (pathname !== targetPath) {
-        const destinationUrl = new URL(targetPath, req.url);
-        return applySecurityHeaders(
-          NextResponse.redirect(destinationUrl),
-          allowedOriginHeader
-        );
-      }
-    }
-  }
-
-  // D. Protected Page Route Authorization & Token Revocation Checks
+  // C & D. Unified Single-Hop Launch Routing, RBAC, Revocation & Loop Guard
   const isProtectedPage =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/staff");
 
-  if (isProtectedPage) {
+  const isEntryRoute = pathname === "/" || pathname === "/login" || pathname === "/dashboard";
+
+  if (isEntryRoute || isProtectedPage) {
     const token = await getToken({
       req,
       secret: process.env.NEXTAUTH_SECRET || process.env.SUPABASE_JWT_SECRET,
     });
 
-    // Not authenticated
-    if (!token || !token.id) {
-      const loginUrl = new URL("/login", req.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
-      return applySecurityHeaders(
-        NextResponse.redirect(loginUrl),
-        allowedOriginHeader
-      );
-    }
+    const loopCookie = req.cookies.get("srt_nav_hops")?.value;
+    const loopCount = loopCookie ? Math.max(0, parseInt(loopCookie, 10) || 0) : 0;
 
-    // Token was revoked (e.g. login elsewhere, inactivity timeout, admin forced)
-    if (token.isRevoked) {
-      const rawReason = token.revokedReason || "LOGOUT";
-      let mappedReason = "timeout";
-      if (rawReason === "LOGIN_ELSEWHERE") mappedReason = "other-device";
-      if (rawReason === "ADMIN_FORCED") mappedReason = "admin-forced";
-      if (rawReason === "PASSWORD_CHANGED") mappedReason = "password-changed";
+    const decision = resolveLaunchRedirect({
+      pathname,
+      isAuthenticated: Boolean(token && token.id),
+      isRevoked: Boolean(token?.isRevoked),
+      revokedReason: token?.revokedReason ? String(token.revokedReason) : null,
+      role: token?.role ? String(token.role) : null,
+      nextParam:
+        req.nextUrl.searchParams.get("next") || req.nextUrl.searchParams.get("callbackUrl"),
+      hasReasonParam: Boolean(
+        req.nextUrl.searchParams.get("reason") || req.nextUrl.searchParams.get("error")
+      ),
+      loopCount,
+    });
 
-      const loginUrl = new URL("/login", req.url);
-      loginUrl.searchParams.set("reason", mappedReason);
-
-      const response = NextResponse.redirect(loginUrl);
-
-      // Clear session cookies
-      const cookieNames = [
+    const clearSessionCookies = (res: NextResponse) => {
+      [
         "next-auth.session-token",
         "__Secure-next-auth.session-token",
         "next-auth.callback-url",
         "__Secure-next-auth.callback-url",
-      ];
-
-      cookieNames.forEach((name) => {
-        response.cookies.delete(name);
+      ].forEach((name) => {
+        res.cookies.delete(name);
       });
+    };
 
+    if (decision.action === "redirect" && decision.destination) {
+      const response = NextResponse.redirect(new URL(decision.destination, req.url));
+      if (decision.clearCookies) {
+        clearSessionCookies(response);
+      }
+      if (decision.incrementLoop) {
+        response.cookies.set("srt_nav_hops", String(loopCount + 1), {
+          httpOnly: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 10,
+        });
+      } else {
+        response.cookies.delete("srt_nav_hops");
+      }
       return applySecurityHeaders(response, allowedOriginHeader);
     }
 
-    // Edge Role-Based Access Control (RBAC) for dashboard routes
-    const activeRole = String(token.role || "").toUpperCase();
-    const homeDashboard = getRoleDashboardPath(activeRole);
-
-    const isAdminRoute = pathname.startsWith("/dashboard/admin") || pathname.startsWith("/admin");
-    const isTeacherRoute = pathname.startsWith("/dashboard/teacher");
-    const isParentRoute = pathname.startsWith("/dashboard/parent");
-    const isStaffRoute = pathname.startsWith("/staff");
-
-    if (
-      (isAdminRoute && activeRole !== "ADMIN") ||
-      (isTeacherRoute && activeRole !== "TEACHER" && activeRole !== "ADMIN") ||
-      (isParentRoute && activeRole !== "PARENT" && activeRole !== "ADMIN") ||
-      (isStaffRoute && activeRole !== "STAFF" && activeRole !== "NON_TEACHING_STAFF" && activeRole !== "ADMIN")
-    ) {
-      return applySecurityHeaders(
-        NextResponse.redirect(new URL(homeDashboard, req.url)),
-        allowedOriginHeader
-      );
+    const response = NextResponse.next();
+    if (decision.clearCookies) {
+      clearSessionCookies(response);
     }
+    if (loopCookie) {
+      response.cookies.delete("srt_nav_hops");
+    }
+    if (isProtectedPage) {
+      response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+    }
+    return applySecurityHeaders(response, allowedOriginHeader);
   }
 
-  // D. Proceed to requested route with full security headers
+  // Proceed to non-protected route with full security headers
   const response = NextResponse.next();
   return applySecurityHeaders(response, allowedOriginHeader);
 }
@@ -360,8 +337,8 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except static files, service workers, manifests, and media
+     * Match all request paths except static files, service workers, manifests, well-known TWA links, and media
      */
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|OneSignalSDKWorker\\.js|manifest\\.json|manifest\\.webmanifest|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known/|favicon.ico|sw\\.js|OneSignalSDKWorker\\.js|manifest\\.json|manifest\\.webmanifest|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest)$).*)",
   ],
 };

@@ -1,0 +1,2120 @@
+{
+  "generatedAt": "2026-11-30T15:38:05.596Z",
+  "totalPagesTested": 128,
+  "pagesPassed": 128,
+  "pagesFailed": [],
+  "totalApiChecks": 117,
+  "api500s": [
+    {
+      "path": "/api/health",
+      "method": "GET",
+      "authRequired": false,
+      "status": 503,
+      "ms": 124,
+      "isAuthBypass": false,
+      "isServerError": true,
+      "errText": null
+    }
+  ],
+  "apiAuthBypasses": [
+    {
+      "path": "/api/notifications/unseen",
+      "method": "GET",
+      "authRequired": true,
+      "status": 200,
+      "ms": 16,
+      "isAuthBypass": true,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/subscribe",
+      "method": "GET",
+      "authRequired": true,
+      "status": 200,
+      "ms": 15,
+      "isAuthBypass": true,
+      "isServerError": false,
+      "errText": null
+    }
+  ],
+  "keyboardAndToggle": {
+    "activeTag1": "BUTTON",
+    "activeTag2": "INPUT",
+    "toggleInfo": {
+      "found": true,
+      "before": "password"
+    },
+    "afterType": "text"
+  },
+  "apiResults": [
+    {
+      "path": "/api/[...catchall]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 404,
+      "ms": 25,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/[...catchall]",
+      "method": "POST",
+      "authRequired": true,
+      "status": 404,
+      "ms": 18,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/[...catchall]",
+      "method": "PUT",
+      "authRequired": true,
+      "status": 404,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/[...catchall]",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 404,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/[...catchall]",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 404,
+      "ms": 7,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/[...catchall]",
+      "method": "OPTIONS",
+      "authRequired": true,
+      "status": 204,
+      "ms": 19,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/special-classes",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 620,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/special-classes",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 25,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/special-classes",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/special-classes",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/tours-events",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/tours-events",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/tours-events",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/classhub/tours-events",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 401,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/diagnostics",
+      "method": "GET",
+      "authRequired": true,
+      "status": 403,
+      "ms": 33,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/notifications/diagnostics",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 19,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/push/broadcast-test",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/push/broadcast-test",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/settings/school-timing",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/settings/school-timing",
+      "method": "PUT",
+      "authRequired": true,
+      "status": 403,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/admin/timetable/scan",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 31,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/announcements/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 405,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/auth/[...nextauth]",
+      "method": "GET",
+      "authRequired": false,
+      "status": 400,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/auth/[...nextauth]",
+      "method": "POST",
+      "authRequired": false,
+      "status": 400,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/auth/session-status",
+      "method": "GET",
+      "authRequired": false,
+      "status": 401,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/auth/session-status",
+      "method": "POST",
+      "authRequired": false,
+      "status": 401,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/auth/switch-role",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/bootstrap",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses",
+      "method": "POST",
+      "authRequired": true,
+      "status": 403,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 403,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 429,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/messages",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 6,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/messages",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 5,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/status",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 429,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/status-logs",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/students",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/buses/[id]/students",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 429,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/classhub/sessions",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 2,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/classhub/sessions",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 5,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/complaints/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/birthdays",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/birthdays",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/cleanup",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/cleanup-attachments",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/keepalive",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/cron/keepalive",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/emails/invite",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/files/signed-url",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/files/signed-url",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/health",
+      "method": "GET",
+      "authRequired": false,
+      "status": 503,
+      "ms": 124,
+      "isAuthBypass": false,
+      "isServerError": true,
+      "errText": null
+    },
+    {
+      "path": "/api/health/live",
+      "method": "GET",
+      "authRequired": false,
+      "status": 200,
+      "ms": 19,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/health/live",
+      "method": "HEAD",
+      "authRequired": false,
+      "status": 200,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/internal/cron/birthdays",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/internal/cron/birthdays",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 5,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/internal/sync",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/internal/sync",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 405,
+      "ms": 11,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages/broadcast",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages/clear",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages/thread",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 24,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/messages/upload",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notification-preferences",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notification-preferences",
+      "method": "PUT",
+      "authRequired": true,
+      "status": 429,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/[id]",
+      "method": "DELETE",
+      "authRequired": true,
+      "status": 401,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/[id]/read",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/mark-read",
+      "method": "POST",
+      "authRequired": true,
+      "status": 400,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/outbox/process",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/outbox/process",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/push/dispatch-active",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/push/public-key",
+      "method": "GET",
+      "authRequired": false,
+      "status": 200,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/push/subscribe",
+      "method": "POST",
+      "authRequired": true,
+      "status": 400,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/push/test",
+      "method": "POST",
+      "authRequired": true,
+      "status": 404,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/push/unsubscribe",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/read-all",
+      "method": "PATCH",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/register",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/unread-count",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/notifications/unseen",
+      "method": "GET",
+      "authRequired": true,
+      "status": 200,
+      "ms": 16,
+      "isAuthBypass": true,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/parent/bus",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/parent/report-cards/verify",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 2,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/pdf/birthdays",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 19,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/pdf/parent/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/pdf/report-card",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/pdf/student/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/pdf/teacher/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/ping",
+      "method": "GET",
+      "authRequired": false,
+      "status": 429,
+      "ms": 2,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/ping",
+      "method": "HEAD",
+      "authRequired": false,
+      "status": 429,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/diagnostics",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 12,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/diagnostics",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 5,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/public-key",
+      "method": "GET",
+      "authRequired": false,
+      "status": 200,
+      "ms": 9,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/register",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/send",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/subscribe",
+      "method": "GET",
+      "authRequired": true,
+      "status": 200,
+      "ms": 15,
+      "isAuthBypass": true,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/subscribe",
+      "method": "POST",
+      "authRequired": true,
+      "status": 400,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/test",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/push/unsubscribe",
+      "method": "POST",
+      "authRequired": true,
+      "status": 400,
+      "ms": 14,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/report-cards/[testId]/export",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 10,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/report-cards/extract",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/report-cards/template",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/staff/my-bus",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 8,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/stats/summary",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/teacher/marks",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/teacher/report-cards/dispatch-one",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/teacher/report-cards/scan",
+      "method": "POST",
+      "authRequired": true,
+      "status": 429,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/transport/bus-trigger",
+      "method": "GET",
+      "authRequired": false,
+      "status": 404,
+      "ms": 4,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/transport/bus-trigger",
+      "method": "POST",
+      "authRequired": false,
+      "status": 404,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/uploads/cleanup",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 20,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/uploads/complete",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/uploads/file/[id]",
+      "method": "GET",
+      "authRequired": true,
+      "status": 401,
+      "ms": 15,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/uploads/presign",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 16,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/uploads/stream",
+      "method": "POST",
+      "authRequired": true,
+      "status": 401,
+      "ms": 17,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/user/preferences",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 8,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/users",
+      "method": "GET",
+      "authRequired": true,
+      "status": 429,
+      "ms": 3,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    },
+    {
+      "path": "/api/warmup",
+      "method": "GET",
+      "authRequired": false,
+      "status": 429,
+      "ms": 13,
+      "isAuthBypass": false,
+      "isServerError": false,
+      "errText": null
+    }
+  ],
+  "pageResults": [
+    {
+      "path": "/",
+      "authRequired": false,
+      "status": 200,
+      "location": null,
+      "ok": true
+    },
+    {
+      "path": "/admin/batches",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fadmin%2Fbatches",
+      "ok": true
+    },
+    {
+      "path": "/admin/buses",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fadmin%2Fbuses",
+      "ok": true
+    },
+    {
+      "path": "/admin/settings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fadmin%2Fsettings",
+      "ok": true
+    },
+    {
+      "path": "/admin/settings/unlock",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fadmin%2Fsettings%2Funlock",
+      "ok": true
+    },
+    {
+      "path": "/dashboard",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/achievements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fachievements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/activity-centre",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Factivity-centre",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/announcements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fannouncements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/attendance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fattendance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/batches",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fbatches",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/birthdays/missing",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fbirthdays%2Fmissing",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/calendar",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcalendar",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classes",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasses",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classes/reconciliation",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasses%2Freconciliation",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classhub",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasshub",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classhub/special-classes",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasshub%2Fspecial-classes",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classhub/special-classes/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasshub%2Fspecial-classes%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classhub/tours-events",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasshub%2Ftours-events",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/classhub/tours-events/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fclasshub%2Ftours-events%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/complaints",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcomplaints",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcreate-roles",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/admin",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcreate-roles%2Fadmin",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/parent",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcreate-roles%2Fparent",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/staff",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcreate-roles%2Fstaff",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/create-roles/teacher",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fcreate-roles%2Fteacher",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/data-check",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fdata-check",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/discipline",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fdiscipline",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/exams",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fexams",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/exams/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fexams%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/exams/requests",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fexams%2Frequests",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/excel-import",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fexcel-import",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/login-status",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Flogin-status",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/main-roles",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fmain-roles",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/meetings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fmeetings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/messages",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fmessages",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/messages/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fmessages%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/notifications",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fnotifications",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/notifications/diagnostics",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fnotifications%2Fdiagnostics",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/parents",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fparents",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/parents/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fparents%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/performance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fperformance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/programs",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fprograms",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/report-cards",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Freport-cards",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/report-cards/[studentId]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Freport-cards%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/settings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsettings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/settings/birthdays",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsettings%2Fbirthdays",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/settings/unlock",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsettings%2Funlock",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/staff-attendance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fstaff-attendance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/students",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fstudents",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/subjects",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsubjects",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/subjects/[name]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsubjects%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/system-health",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fsystem-health",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/teacher-attendance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fteacher-attendance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/teachers",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fteachers",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/timetable",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Ftimetable",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/timetable/substitution",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Ftimetable%2Fsubstitution",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/transport",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Ftransport",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/admin/users",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fadmin%2Fusers",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent-emails",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent-emails",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/achievements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fachievements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/announcements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fannouncements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/assignments",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fassignments",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/attendance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fattendance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/calendar",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fcalendar",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/classes",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fclasses",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/classhub",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fclasshub",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/complaints",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fcomplaints",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/discipline",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fdiscipline",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/exams",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fexams",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/fees",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Ffees",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/homework",
+      "authRequired": true,
+      "status": 308,
+      "location": "/dashboard/parent/assignments",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/leaves",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fleaves",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/meetings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fmeetings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/messages",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fmessages",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/messages/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fmessages%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/notifications",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fnotifications",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/programs",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fprograms",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/report-cards",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Freport-cards",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/report-cards/[studentId]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Freport-cards%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/settings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Fsettings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/timetable",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Ftimetable",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/parent/transport",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fparent%2Ftransport",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher-emails",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher-emails",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/achievements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fachievements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/announcements",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fannouncements",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/assignments",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fassignments",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/assignments/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fassignments%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/attendance",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fattendance",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/birthdays",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fbirthdays",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/birthdays/missing",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fbirthdays%2Fmissing",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/calendar",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fcalendar",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/classes",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fclasses",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/classes/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fclasses%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/classhub",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fclasshub",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/complaints",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fcomplaints",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/discipline",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fdiscipline",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/[id]/review",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams%2Ftest-id%2Freview",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/requests",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams%2Frequests",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/tasks",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams%2Ftasks",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/exams/tasks/[examSubjectId]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fexams%2Ftasks%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/homework",
+      "authRequired": true,
+      "status": 308,
+      "location": "/dashboard/teacher/assignments",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/homework/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fhomework%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/leaves",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fleaves",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/meetings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fmeetings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/messages",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fmessages",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/messages/[id]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fmessages%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/notifications",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fnotifications",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/programs",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fprograms",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/report-cards",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Freport-cards",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/report-cards/[studentId]",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Freport-cards%2Ftest-id",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/settings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Fsettings",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/timetable",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Ftimetable",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/teacher/transport",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fteacher%2Ftransport",
+      "ok": true
+    },
+    {
+      "path": "/dashboard/users",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fdashboard%2Fusers",
+      "ok": true
+    },
+    {
+      "path": "/login",
+      "authRequired": false,
+      "status": 200,
+      "location": null,
+      "ok": true
+    },
+    {
+      "path": "/login/admin",
+      "authRequired": false,
+      "status": 200,
+      "location": null,
+      "ok": true
+    },
+    {
+      "path": "/login/parent",
+      "authRequired": false,
+      "status": 200,
+      "location": null,
+      "ok": true
+    },
+    {
+      "path": "/login/teacher",
+      "authRequired": false,
+      "status": 200,
+      "location": null,
+      "ok": true
+    },
+    {
+      "path": "/notifications",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fnotifications",
+      "ok": true
+    },
+    {
+      "path": "/parent/bus",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fparent%2Fbus",
+      "ok": true
+    },
+    {
+      "path": "/settings",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fsettings",
+      "ok": true
+    },
+    {
+      "path": "/staff/my-bus",
+      "authRequired": true,
+      "status": 307,
+      "location": "/login?callbackUrl=%2Fstaff%2Fmy-bus",
+      "ok": true
+    }
+  ]
+}

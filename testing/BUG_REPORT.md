@@ -73,3 +73,16 @@
 - **Exact Fix**: Changed `login/layout.tsx` title to `"Login"` (rendering `"Login | SRT Universal School Portal"`) and removed unused `getSystemSettings` import from `frontend/app/layout.tsx`.
 - **Verification**: `npm run typecheck` (0 errors), Playwright `<title>` check.
 - **Final Status**: FIXED & VERIFIED
+
+---
+
+## BUG-007: Unprotected `/notifications` and `/parent/*` Routes in Edge Middleware & Role Registry
+- **Error ID**: BUG-007
+- **Title**: `/notifications` and `/parent/bus` returned HTTP 200 when unauthenticated instead of redirecting to `/login`
+- **Severity**: High
+- **Category**: Security / Broken Access Control (CWE-284)
+- **Files**: `proxy.ts`, `shared/roles/roleRegistry.ts`
+- **Root Cause**: Both `isProtectedPage` in `proxy.ts` and `isProtected` / `isUrlAllowedForRole` in `shared/roles/roleRegistry.ts` checked `/dashboard`, `/admin`, `/settings`, `/staff`, but omitted `/notifications` and `/parent`.
+- **Exact Fix**: Added `/notifications` and `/parent` to `isProtectedPage` in `proxy.ts`, `isProtected` in `resolveLaunchRedirect`, and `isUrlAllowedForRole` in `shared/roles/roleRegistry.ts`.
+- **Verification**: `node audit-scripts/e2e-verify-all.mjs` confirmed 128/128 pages pass (including `/notifications` and `/parent/bus` redirecting to `/login`), `npm run test:unit` (42/42), `npm run build` (0 errors).
+- **Final Status**: FIXED & VERIFIED

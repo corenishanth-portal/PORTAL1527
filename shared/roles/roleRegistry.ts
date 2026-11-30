@@ -104,14 +104,20 @@ export function isUrlAllowedForRole(targetUrl: string, role?: string | null): bo
   if (targetUrl.startsWith("/dashboard/teacher") && key !== "TEACHER") {
     return false;
   }
-  if (targetUrl.startsWith("/dashboard/parent") && key !== "PARENT") {
-    return false;
+  if (targetUrl.startsWith("/dashboard/parent") || targetUrl.startsWith("/parent")) {
+    return key === "PARENT";
   }
   if (targetUrl.startsWith("/staff") && key !== "STAFF" && key !== "NON_TEACHING_STAFF") {
     return false;
   }
 
-  return targetUrl.startsWith("/dashboard") || targetUrl.startsWith("/settings") || targetUrl.startsWith("/staff");
+  return (
+    targetUrl.startsWith("/dashboard") ||
+    targetUrl.startsWith("/settings") ||
+    targetUrl.startsWith("/staff") ||
+    targetUrl.startsWith("/notifications") ||
+    targetUrl.startsWith("/parent")
+  );
 }
 
 export function sanitizeNextPath(nextPath: string | undefined | null, role?: string | null): string | null {
@@ -199,6 +205,8 @@ export function resolveLaunchRedirect(input: LaunchRedirectInput): LaunchRedirec
   const isProtected =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
+    pathname.startsWith("/parent") ||
+    pathname.startsWith("/notifications") ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/staff");
 

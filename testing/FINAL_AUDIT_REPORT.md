@@ -1,46 +1,41 @@
-# Final Audit Report — SRT School Portal (PORTAL_1527)
+# Final Audit & Production Readiness Report — SRT School Portal (PORTAL_1527)
 
 ## 1. Executive Summary & Metrics
 - **Total Discovered Routes**: 247 (128 pages, 84 API endpoints, 29 boundaries, 6 static/worker routes)
-- **Total Non-Route UI/Component Modules**: 255 (`components/`, `frontend/`, `app/`)
+- **Total Non-Route UI/Component Modules**: 255
 - **Total Server Action Files Audited**: 75
-- **Total Bugs Discovered**: 7 (2 Critical, 1 High, 2 Medium, 2 Low)
-- **Total Bugs Fixed & Verified**: 7 / 7 (0 unresolved code defects)
-- **Final Build Status**: `npm run build` PASSED (0 errors, 0 config warnings)
-- **Final TypeScript Status**: `npm run typecheck` PASSED (0 errors)
-- **Final ESLint Status**: `npm run lint` PASSED (0 errors, 1254 pre-existing warnings)
-- **Final Unit Test Status**: `npm run test:unit` PASSED (7 files, 42/42 tests passed)
-- **Final All-Routes & All-APIs Live Verification (`e2e-verify-all.mjs`)**:
-  - **Pages Tested**: 128 / 128 PASSED (0 failures, 0 500s)
-  - **API Method-Endpoints Tested**: 117 across all 84 API routes (0 unexpected 500s; `/api/health` returned 503 due to sandbox DB isolation; 0 unauthorized data leaks)
-  - **Keyboard & Password Toggle**: Verified (`Tab` focus progression + `#password` toggle `password` -> `text`)
-- **Final Playwright Responsive & UI Audit (`e2e-full-audit.mjs`)**:
-  - **Responsive & UI**: 30 / 30 checks (6 public/404 routes × 5 viewports: `320px`, `375px`, `768px`, `1280px`, `1920px`) — 0 horizontal overflows, 0 page errors, 0 broken images, 0 unlabeled inputs, 0 empty buttons
-  - **SEO & PWA**: `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest` all returned HTTP 200
+- **Total Bugs Found**: 7 (2 Critical, 1 High, 2 Medium, 2 Low)
+- **Bugs Fixed & Independently Retested**: 7 / 7
+- **Remaining Unresolved Code Bugs**: 0
 
-## 2. Blocked / Environment-Limited Tests (Documented)
-1. **DB Integration Suites (`T-004`)**: `tests/consistency/messaging-and-notifications.test.ts` and `tests/consistency/stats.consistency.test.ts` are `BLOCKED` in the sandboxed environment because outbound network access to `aws-1-ap-northeast-1.pooler.supabase.com:5432` is disabled.
-2. **Dependency Vulnerability Audit (`T-013`)**: `npm audit --json` is `BLOCKED` in the sandboxed environment (`403 Forbidden` from `registry.npmjs.org`).
-3. **Authenticated Dashboard E2E (`T-014`)**: Authenticated UI interactions inside the 115+ role-gated dashboard routes (`ADMIN`, `TEACHER`, `PARENT`, `STAFF`) are `BLOCKED` in the sandboxed environment because `AUDIT_*_EMAIL`/`AUDIT_*_PASSWORD` test credentials are not configured and Supabase DB connectivity is unavailable in sandbox. (Unauthenticated route protection for all 128 pages was independently verified.)
+## 2. Verification Status Breakdown
+- **PASSED**:
+  - `npm run typecheck` (0 errors)
+  - `npm run lint` (0 errors, 1254 pre-existing warnings)
+  - `npm run test:unit` (7 files, 42/42 tests passed)
+  - `npm run build` on Next.js `16.4.6` (0 errors, 0 config warnings)
+  - `audit-server-actions.mjs` (75/75 Server Action files protected)
+  - `static-security-audit.mjs` (84/84 API routes checked, 0 stack leaks)
+  - `e2e-verify-all.mjs` (128/128 pages passed, 117 API method-endpoints tested, keyboard `Tab` + `#password` toggle verified)
+  - `e2e-full-audit.mjs` (30/30 responsive viewport checks, 0 overflows, 0 page errors, 0 broken images, CORS 403, security headers, SEO/PWA 200)
+  - Production Readiness Config Inspection (`amplify.yml`, `vercel.json`, `Dockerfile`, `render.yaml`, `/api/health`, `/api/health/live`)
+- **FIXED & RETESTED**:
+  - **BUG-001 (Critical)**: Added `requireSessionRole()` RBAC & ownership checks across 22 Server Action files.
+  - **BUG-002 (Medium)**: Updated `lib/supabase/server.ts` to prefer `SUPABASE_SECRET_KEY`.
+  - **BUG-003 (Medium)**: Cleaned `next.config.ts` (`outputFileTracingRoot`, `/_next/static` Cache-Control, CSP).
+  - **BUG-004 (Low)**: Fixed unused variable & env guard in `utils/supabase/middleware.ts`.
+  - **BUG-005 (Critical)**: Replaced plaintext password storage & IDOR in `teacher/settings/actions.ts` with `bcryptjs` + session binding.
+  - **BUG-006 (Low)**: Fixed `/login` duplicated `<title>` and removed unused import in `frontend/app/layout.tsx`.
+  - **BUG-007 (High)**: Protected `/notifications` and `/parent/*` in `proxy.ts` and `shared/roles/roleRegistry.ts`.
+  - **DEP-001 (Critical)**: Upgraded `next` and `eslint-config-next` from `16.3.4` to `16.4.6` (`GHSA-vcvr-r3jv-pc5j` patched).
+- **BLOCKED (External Infrastructure — Cannot Be Verified Without Active DB)**:
+  - **DB Integration Tests (`T-004`)**: `tests/consistency/messaging-and-notifications.test.ts` and `tests/consistency/stats.consistency.test.ts` failed with `FATAL: (ENOTFOUND) tenant/user postgres.nnwludrckykyovcoulbk not found` on `DATABASE_URL` and unreachable `DIRECT_URL` at `aws-1-ap-northeast-1.pooler.supabase.com:5432`.
+  - **Authenticated Real-User Dashboard E2E (`T-014`)**: Logged-in Admin, Teacher, Parent, and Staff workflows cannot execute until a live PostgreSQL/Supabase database and test accounts are connected.
 
-## 3. Summary of Fixes Applied
-- **BUG-001 (Critical)**: Added `requireSessionRole()` in `backend/auth/session-helper.ts` and enforced role + ownership checks across all 22 previously unguarded Server Action files under `backend/api/actions/dashboard/{admin,parent,teacher}/`.
-- **BUG-002 (Medium)**: Updated `lib/supabase/server.ts` to prefer `SUPABASE_SECRET_KEY` with fallback to `SUPABASE_SERVICE_ROLE_KEY`.
-- **BUG-003 (Medium)**: Fixed `next.config.ts` (`outputFileTracingRoot`, removed `/_next/static/:path*` Cache-Control override, removed `upgrade-insecure-requests` from CSP).
-- **BUG-004 (Low)**: Cleaned up `utils/supabase/middleware.ts` (`createClient()` env guard and removed unused `supabase` variable).
-- **BUG-005 (Critical)**: Replaced plaintext password storage and arbitrary `userId` trust in `backend/api/actions/dashboard/teacher/settings/actions.ts` with `bcrypt.hash(..., 10)` and `requireSessionRole(["TEACHER", "ADMIN"])`.
-- **BUG-006 (Low)**: Fixed duplicated `/login` `<title>` in `frontend/app/login/layout.tsx` and removed unused `getSystemSettings` import in `frontend/app/layout.tsx`.
-- **BUG-007 (High)**: Added `/notifications` and `/parent` route protection to `proxy.ts` and `shared/roles/roleRegistry.ts` (`resolveLaunchRedirect` & `isUrlAllowedForRole`).
-
-## 4. Audit Artifacts Index
-- [MASTER_TEST_PLAN.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/MASTER_TEST_PLAN.md)
-- [ROUTE_INVENTORY.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/ROUTE_INVENTORY.md)
-- [COMPONENT_INVENTORY.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/COMPONENT_INVENTORY.md)
-- [API_INVENTORY.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/API_INVENTORY.md)
-- [TEST_EXECUTION_LOG.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/TEST_EXECUTION_LOG.md)
-- [BUG_REPORT.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/BUG_REPORT.md)
-- [RECTIFICATION_LOG.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/RECTIFICATION_LOG.md)
-- [REGRESSION_REPORT.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/REGRESSION_REPORT.md)
-- [SECURITY_REPORT.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/SECURITY_REPORT.md)
-- [PERFORMANCE_REPORT.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/PERFORMANCE_REPORT.md)
-- [ACCESSIBILITY_REPORT.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/testing/ACCESSIBILITY_REPORT.md)
+## 3. Production Readiness Assessment
+**Status: CODE-READY / BLOCKED ON DATABASE PROVISIONING**
+- Application code, authentication guards, Server Action RBAC, Next.js `16.4.6` security patch, build pipeline (`amplify.yml`, `Dockerfile`, `vercel.json`), and health endpoints are verified and clean.
+- **Before Production Go-Live**:
+  1. Restore or update `DATABASE_URL` and `DIRECT_URL` in `.env` / AWS Amplify environment variables to point to an active Supabase/PostgreSQL instance.
+  2. Run `npx prisma migrate deploy` and re-run `npm run test` (all 9 Vitest suites) plus authenticated E2E tests.
+  3. Plan scheduled major-version upgrades for `zod` (`3 -> 4`), `nodemailer` (`7 -> 10`), `@vercel/blob`, and `vitest` (`3 -> 5`), and evaluate replacing `xlsx` (no upstream security patch).

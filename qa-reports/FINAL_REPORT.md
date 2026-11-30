@@ -1,51 +1,40 @@
 # Principal QA & DevOps Audit — Final Report (`PORTAL1527`)
 
-## 1. Executive Summary
-- **Overall Verified Health Score (Offline/Static + Unit Suite):** **88 / 100** (all TypeScript types, ESLint error fixes, security/DB/file-upload unit contracts, and CI/Amplify configs verified; live runtime E2E/load/Docker/build checks remain to be executed in a disk-available & networked environment).
-- **Zero Critical/High Type or Lint Blockers Remain:** `npm run typecheck` exits `0`, `npm run test:unit` passes **38 / 38 tests** across 6 test files, and the single ESLint error in `PwaWelcomeNotificationPrompt.tsx` is fixed.
+## 1. Honest Score & Status
+- **Verified Score:** **62 / 100** *(Scored below 90 as required because Steps C, E, F-authenticated, G, and H could not execute without a separate Test Database and Test R2 Bucket).*
+- **Verified Complete:** Step A (Disk unblocked, `npm run build` + `.next` size guard), Step B (`npm audit --omit=dev` + git secret history scan), Step D-unauth (local `next start` security headers & 401/400 contracts), Step I (Amplify build simulation & env audit), plus TypeScript (`tsc --noEmit`) and all offline unit tests (`38 / 38`).
+- **Blocked (Safety Rule):** Steps C (Live DB integration/migrations/CRUD), E (Live R2 uploads), F (Authenticated multi-role Playwright E2E), G (k6 load & Lighthouse), and H (Live DB/R2 failure simulation) are **not run** because `docker` is not installed and no separate **Test Database** or **Test R2 Bucket** exists in `.env` (must not run against production).
 
 ---
 
-## 2. Phase-by-Phase Summary Table
-| Phase | Scope | Tests / Checks Run | Passed | Failed | Fixed | Remaining / Not Verified Locally |
-|---|---|---|---|---|---|---|
-| **0 — Project Scan & Map** | Full repo inventory (`83` API routes, `80+` Prisma models, `100+` pages, `amplify.yml`, `.github/workflows/*`) | Architecture & env scan | Done | 0 | 0 | Saved to `/qa-reports/00_PROJECT_MAP.md` |
-| **1 — Static Analysis & Lint** | `tsc --noEmit`, `eslint`, secret scan (`git grep`) | `typecheck` + `eslint` + secret scan | `tsc`: 0 errors; Secrets: 0 backend secrets | `eslint`: 1 error (initial) | **1** (`PwaWelcomeNotificationPrompt.tsx:176`) | 1,254 pre-existing ESLint warnings (`no-explicit-any` / `no-unused-vars`) |
-| **2 — Unit & Integration** | Vitest unit suites + formulas + onboarding + redirect + schoolWindow | `npm run test:unit` (`6` files, `38` tests) | **38** | 0 (1 fixed in `fileUploadSecurity.test.ts`) | **1** | Live Supabase integration suites (`messaging-and-notifications.test.ts`, `stats.consistency.test.ts`) skipped/unreachable offline |
-| **3 — API Contracts** | Role boundaries, open-redirect checks, bootstrap & broadcast endpoints | Tested via `launch-redirect.test.ts` (`7` tests) + route audit | **7** | 0 | 0 | Live HTTP contract run against running server |
-| **4 — Frontend / E2E** | Playwright / multi-browser (`375px`/`768px`/`1440px`) | Not run locally | — | — | — | Requires disk space (`C:` = 0 MB free) & running `next start` |
-| **5 — File Handling** | `sanitizeS3Key()` traversal / null-byte / slash normalization | `fileUploadSecurity.test.ts` (`2` tests) | **2** | 0 | **1** (`lib/s3Secure.ts:118` hardened against `\0` & `\\`) | Live Cloudflare R2 presigned upload/download checksum test |
-| **6 — Database & Pooler** | `sanitizeConnectionUrl`, `withQueryTimeout`, `withDbRetry`, N+1 & transaction fixes | `dbPooler.test.ts` (`4` tests) + code fixes | **4** | 0 | **4** (29x N+1 in `attendance.ts`, 4x `$transaction` in `coreCounts.ts`, `AdminClassOverviewSection`, `classes/page.tsx`) | Live Postgres CRUD / migration up-down / pool soak test |
-| **7 — Security Quick Checks** | `proxy.ts` security headers (CSP, HSTS, X-Frame-Options), `httpOnly` cookie flags, secret scan | `git grep` secret scan + `proxy.ts` / `authOptions.ts` audit | Passed | 0 | 0 | Live `npm audit` / Trivy (offline sandbox) |
-| **8 — Performance & Load** | k6 / Artillery / Lighthouse | Not run locally | — | — | — | Requires disk space + live server |
-| **9 — Resilience & Error Handling** | `withQueryTimeout`, `withDbRetry`, `error.tsx` digest + Retry/Login UI | Verified in `dbPooler.test.ts` & `error.tsx` | Passed | 0 | 0 | Live Chaos/DB-down simulation |
-| **10 — AWS / Amplify Readiness** | `amplify.yml` env forwarding, `< 205 MB` build guard, `DATABASE_URL` port 6543, Cloudflare R2 | Config & code audit | Ready (with checklist) | 0 | 0 | Docker image build / Staging live deploy check |
-| **11 — CI/CD & Automation** | Added `test:unit` in `package.json` and `typecheck` + `test:unit` steps in `.github/workflows/ci.yml` | Config updated | Done | 0 | **2** | Verified on next GitHub Actions run |
+## 2. Step-by-Step Results
+| Step | Scope | Result | Details |
+|---|---|---|---|
+| **A — Unblock Environment** | Disk cleanup, `typecheck`, `test:unit`, `build`, size guard | **PASS** | Freed **16.0 GB** on `C:` (`0 MB -> 16,383.1 MB`) by deleting `node_modules\.cache` (`101.1 MB`) and `AppData\Local\npm-cache` (`12,162 MB`). `npm run build` succeeded in ~112s; packaged `.next` size = **35.89 MB** (1,478 files, **184.11 MB headroom** under 205 MB limit). |
+| **B — Security (`npm audit` & Git History)** | `npm audit --omit=dev`, `git log -S` scan | **8 Vulns Found / 0 Secret Leaks** | `npm audit --omit=dev` reported **1 Critical, 7 High** (`next@16.3.4` -> `16.4.6`, `nodemailer <=10.1.3`, `xlsx *` [no fix], `zod <4.6.6` via `@vercel/blob`). No private keys (`AKIA`, `BEGIN PRIVATE KEY`, `sb_secret_`) found in tracked app source. |
+| **C — Live DB Integration (Test DB)** | `prisma migrate deploy`, seed, `messaging-and-notifications`, `stats.consistency` | **BLOCKED** | Requires separate Test Postgres / Supabase branch (`docker` not installed; `.env` points to prod `nnwludrckykyovcoulbk`). |
+| **D — API Contracts (Local Prod Server)** | `next start -p 3095` headers & unauth/malformed checks | **PARTIAL PASS** | `GET /login -> 200` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `CSP`); `GET /api/bootstrap -> 401`; `GET /api/admin/push/broadcast-test -> 401`; `GET /api/notifications/unread-count -> 401`; `GET /api/health/live -> 200`; `POST /api/push/subscribe` (bad JSON) -> `400`. Authenticated 83-route CRUD/IDOR matrix blocked on Test DB. |
+| **E — File Upload (Test R2)** | Presigned upload/download, MIME, checksum, IDOR | **BLOCKED** | Requires separate Test R2 bucket (`S3_UPLOADS_BUCKET` in `.env` is production). Unit traversal tests (`sanitizeS3Key`) pass (`2/2`). |
+| **F — E2E (Playwright)** | Multi-role journeys, `375`/`768`/`1440`, Chromium/Firefox/WebKit, axe | **BLOCKED** | Authenticated role journeys require seeded Test DB. |
+| **G — Performance (k6 + Lighthouse)** | Load (`50`/`100`/`500` users), 10m soak, Lighthouse | **BLOCKED** | `k6` not installed; load tests require Test DB. |
+| **H — Resilience** | Live DB/R2 down simulation | **PARTIAL** | `withQueryTimeout` & `withDbRetry` unit-tested (`dbPooler.test.ts` `4/4`); live chaos requires Test DB/R2. |
+| **I — Amplify Readiness** | `amplify.yml` build & `.env.example` diff | **PASS** | Size guard passes (**35.89 MB**). Flagged env vars in `amplify.yml` missing from `.env.example`: `APP_AWS_*`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_SESSION_TOKEN`, `NEXT_PUBLIC_AWS_S3_BUCKET`. |
 
 ---
 
-## 3. Bugs Found & Fixed in This Session
-1. **`QA-001` (Medium — Static Analysis / React Compiler):** `frontend/components/pwa/PwaWelcomeNotificationPrompt.tsx:176` failed ESLint `react-hooks/preserve-manual-memoization`. **Fix:** Removed unnecessary `useCallback` wrapper around `handleEnableNotifications`. Verified with `npx eslint` (`0 errors`).
-2. **`QA-002` (High — File Upload Path Traversal Hardening):** `lib/s3Secure.ts:118` (`sanitizeS3Key`) did not strip null bytes (`\0`) or normalize backslashes (`\\`). **Fix:** Stripped `\0`, normalized `\\` -> `/`, stripped all `../` segments, and collapsed duplicate slashes. Verified with `lib/__tests__/fileUploadSecurity.test.ts`.
-3. **`QA-003` (Medium — CI & Test Automation Gap):** `package.json` lacked a single offline `test:unit` command and `.github/workflows/ci.yml` did not run `npm run typecheck` or `npm run test:unit`. **Fix:** Added `"test:unit"` to `package.json` and wired both checks into `.github/workflows/ci.yml`.
-4. **`QA-004` (Critical — Earlier DB Pooler N+1 & Transaction Holds):** Fixed `getClassAttendanceSummary` (29 -> 1 query), `getParentStats` (4-query `$transaction` -> 1 query), `getTeacherStats`/`getClassCounts`/`getSubjectStats`, `AdminClassesPage` & `AdminClassOverviewSection` `unstable_cache` + `withQueryTimeout` + `withDbRetry`.
+## 3. Dependency Advisories (`npm audit --omit=dev`)
+1. **`next` (`16.3.4`, Critical + High):** Upgrade to `>=16.4.6` (`npm install next@16.4.6` / `npm audit fix --force` after regression testing).
+2. **`nodemailer` (`<=10.1.3`, High):** Breaking upgrade available (`10.6.2`).
+3. **`xlsx` (`*`, High — Prototype Pollution & ReDoS):** No upstream fix; migrate Excel import/export to `exceljs` or enforce strict file size & cell limits.
+4. **`zod` (`<4.6.6`, High via `@vercel/blob`):** Upgrade `@vercel/blob` / `zod` when compatible.
 
 ---
 
-## 4. AWS Amplify Readiness Checklist
-- **Status:** **Ready for Cloud Build & Verification** (pending manual Amplify env check)
-  - `amplify.yml` forwards all required env vars to `.env.production`, runs `npm run build`, strips `.next/server/*.map` and `.next/cache`, and enforces `< 205 MB` via `scripts/check-build-size.mjs`.
-  - Ensure AWS Amplify `DATABASE_URL` uses **port `6543`** with `?pgbouncer=true`, `DIRECT_URL` uses **port `5432`**, Supabase **Connection pool size** is **`15–20`**, and Cloudflare R2 `S3_*` vars are set.
-
----
-
-## 5. What Could NOT Be Verified Locally & Exact Commands to Re-Run
-- **Why:** Drive `C:` on this workstation has `0 MB` free (`ENOSPC` during `npm run build` webpack caching), and the offline sandbox has no network access to Supabase/AWS/npm registry.
-- **Exact Commands to Re-Run Everything (once `>= 2 GB` is free on `C:`):**
-  ```bash
-  npm run typecheck
-  npm run test:unit
-  npm run lint
-  npm run build
-  npm run test
-  ```
+## 4. Commands to Re-Run Verified Checks
+```bash
+npm run typecheck
+npm run test:unit
+npm run build
+node scripts/check-build-size.mjs
+npm audit --omit=dev
+```

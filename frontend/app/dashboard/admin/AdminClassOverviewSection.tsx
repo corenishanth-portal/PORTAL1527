@@ -97,28 +97,35 @@ export default async function AdminClassOverviewSection({
     currentPage = Math.max(1, parseInt(page || "1", 10) || 1);
 
     try {
-      selectedClassData = await prisma.class.findUnique({
-        where: { id: classId },
-        select: {
-          id: true,
-          name: true,
-          section: true,
-          teacherId: true,
-          teacher: {
-            select: {
-              id: true,
-              phone: true,
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  email: true,
+      selectedClassData = await withQueryTimeout(
+        () =>
+          withDbRetry(() =>
+            prisma.class.findUnique({
+              where: { id: classId },
+              select: {
+                id: true,
+                name: true,
+                section: true,
+                teacherId: true,
+                teacher: {
+                  select: {
+                    id: true,
+                    phone: true,
+                    user: {
+                      select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                      },
+                    },
+                  },
                 },
               },
-            },
-          },
-        },
-      }).catch(() => null);
+            })
+          ),
+        8500,
+        "AdminClassOverviewSection:selectedClass"
+      ).catch(() => null);
 
       if (selectedClassData) {
         const todayStart = startOfSchoolDay();

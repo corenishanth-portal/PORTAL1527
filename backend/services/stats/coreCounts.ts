@@ -295,33 +295,34 @@ export async function getParentStats(
         ? { children: { some: { student: activeStudentConstraint } } }
         : {};
 
-    const studentStats = await getTotalStudents(scope, { classId: filters.classId });
+    const [studentStats, parentRows] = await Promise.all([
+      getTotalStudents(scope, { classId: filters.classId }),
+      prisma.parent.findMany({
+        where: baseWhere,
+        select: {
+          isActive: true,
+          user: { select: { status: true } },
+          children: {
+            where: { student: activeStudentConstraint },
+            select: { studentId: true },
+            take: 1,
+          },
+        },
+      }),
+    ]);
 
-    const [totalParents, enabledParents, activeParents, parentsWithActiveStudents] =
-      await prisma.$transaction([
-        prisma.parent.count({ where: baseWhere }),
-        prisma.parent.count({
-          where: {
-            ...baseWhere,
-            isActive: true,
-            user: { status: "ACTIVE" },
-          },
-        }),
-        prisma.parent.count({
-          where: {
-            ...baseWhere,
-            isActive: true,
-            user: { status: "ACTIVE" },
-            children: { some: { student: activeStudentConstraint } },
-          },
-        }),
-        prisma.parent.count({
-          where: {
-            ...baseWhere,
-            children: { some: { student: activeStudentConstraint } },
-          },
-        }),
-      ]);
+    const totalParents = parentRows.length;
+    let enabledParents = 0;
+    let activeParents = 0;
+    let parentsWithActiveStudents = 0;
+
+    for (const p of parentRows) {
+      const isUserActive = p.isActive && p.user?.status === "ACTIVE";
+      const hasActiveChild = p.children.length > 0;
+      if (isUserActive) enabledParents++;
+      if (hasActiveChild) parentsWithActiveStudents++;
+      if (isUserActive && hasActiveChild) activeParents++;
+    }
 
     return {
       totalParents,

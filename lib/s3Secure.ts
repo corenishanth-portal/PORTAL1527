@@ -118,9 +118,11 @@ export function getSecureS3Client(): S3Client | null {
 export function sanitizeS3Key(rawKey: string): string {
   if (!rawKey) return "";
   return rawKey
-    .replace(/^(\.\.(\/|\\|$))+/, "") // Prevent leading path traversal
-    .replace(/\.\.(\/|\\)/g, "")      // Prevent mid-path traversal
-    .replace(/^\/+/, "")             // Trim leading slashes
+    .replace(/\0/g, "")               // Strip null bytes
+    .replace(/\\/g, "/")              // Normalize Windows separators
+    .replace(/(\.\.\/)+/g, "")        // Strip any '../' traversal segments
+    .replace(/^\/+/, "")              // Trim leading slashes
+    .replace(/\/{2,}/g, "/")          // Collapse duplicate slashes
     .trim();
 }
 

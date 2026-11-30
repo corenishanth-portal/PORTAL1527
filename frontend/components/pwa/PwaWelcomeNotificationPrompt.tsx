@@ -173,7 +173,7 @@ export default function PwaWelcomeNotificationPrompt() {
     }
   };
 
-  const handleEnableNotifications = useCallback(async () => {
+  const handleEnableNotifications = async () => {
     setErrorMsg(null);
     setLoading(true);
 
@@ -288,7 +288,7 @@ export default function PwaWelcomeNotificationPrompt() {
       setErrorMsg(msg);
       setLoading(false);
     }
-  }, [isIOS, browserName]);
+  };
 
   // If already granted, don't show prompt
   if (permission === "granted") {

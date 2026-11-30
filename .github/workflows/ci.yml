@@ -31,6 +31,12 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      - name: Run TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Run Unit & Security Contract Tests
+        run: npm run test:unit
+
       - name: Run Next.js Production Build
         run: npm run build
         env:

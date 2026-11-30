@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
 import SrtLogo from "@/frontend/components/ui/SrtLogo";
 import { getActiveNavItemHref } from "@/lib/navigation/sidebarActive";
-import { logoutFromOneSignal } from "@/frontend/lib/onesignal";
+import { clearAllDashboardCaches } from "@/frontend/lib/pwa/dashboardCache";
 import RoleSwitcher from "@/frontend/components/auth/RoleSwitcher";
 import styles from "./Sidebar.module.css";
 import {
@@ -349,7 +349,7 @@ export default function Sidebar({
             try {
               sessionStorage.removeItem("srt_portal_popup_notif_dismissed");
               sessionStorage.removeItem("srt_portal_fresh_login");
-              await logoutFromOneSignal().catch(() => {});
+              await clearAllDashboardCaches();
             } catch { }
             signOut({ callbackUrl: '/' });
           }}

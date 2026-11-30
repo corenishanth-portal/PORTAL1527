@@ -55,21 +55,32 @@ export async function setCachedDashboardBootstrap(
   unread: unknown
 ): Promise<void> {
   if (!userId) return;
+  const activeKey = `${userId}:${role.toUpperCase()}`;
   try {
     const db = await openDb();
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      store.put(
-        {
-          userId,
-          role: role.toUpperCase(),
-          stats,
-          unread,
-          savedAt: Date.now(),
-        } satisfies CachedBootstrapPayload,
-        `${userId}:${role.toUpperCase()}`
-      );
+      // Evict any prior user or role keys so stale cross-user/cross-role cache never lingers
+      const keysReq = store.getAllKeys();
+      keysReq.onsuccess = () => {
+        const existingKeys = keysReq.result || [];
+        for (const k of existingKeys) {
+          if (k !== activeKey) {
+            store.delete(k);
+          }
+        }
+        store.put(
+          {
+            userId,
+            role: role.toUpperCase(),
+            stats,
+            unread,
+            savedAt: Date.now(),
+          } satisfies CachedBootstrapPayload,
+          activeKey
+        );
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });

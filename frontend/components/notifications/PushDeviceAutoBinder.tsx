@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { getOrCreateDeviceFingerprint } from "@/frontend/hooks/usePushNotification";
 import { Bell, X } from "lucide-react";
 import { initPushNotifications, loginToPushService } from "@/frontend/lib/pushNotifications";
-import { initOneSignal, loginToOneSignal, requestOneSignalPermission } from "@/frontend/lib/onesignal";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -37,185 +36,205 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
   useEffect(() => {
     if (typeof window === "undefined" || !userId) return;
 
-    // Bind user to Push Notifications & OneSignal (guarded, once per session)
-    loginToPushService(userId).catch(() => {});
+    let cancelled = false;
+    let focusHandler: (() => void) | null = null;
+    let visibilityHandler: (() => void) | null = null;
 
-    // Check if running inside Capacitor native platform
-    const isCapacitor = Boolean(
-      (window as any)?.Capacitor?.isNativePlatform &&
-      (window as any).Capacitor.isNativePlatform()
-    );
+    const startPushBinding = () => {
+      if (cancelled) return;
 
-    if (isCapacitor) {
-      // ------------------------------------------------------------------------
-      // NATIVE ANDROID / CAPACITOR PUSH NOTIFICATIONS
-      // ------------------------------------------------------------------------
-      (async () => {
-        try {
-          const { PushNotifications } = await import("@capacitor/push-notifications");
+      // Bind user to Push Notifications (guarded, once per session)
+      loginToPushService(userId).catch(() => {});
 
-          let permStatus = await PushNotifications.checkPermissions();
-          if (permStatus.receive === "prompt") {
-            permStatus = await PushNotifications.requestPermissions();
-          }
+      // Check if running inside Capacitor native platform
+      const isCapacitor = Boolean(
+        (window as any)?.Capacitor?.isNativePlatform &&
+        (window as any).Capacitor.isNativePlatform()
+      );
 
-          if (permStatus.receive === "granted") {
-            await PushNotifications.register();
+      if (isCapacitor) {
+        (async () => {
+          try {
+            const { PushNotifications } = await import("@capacitor/push-notifications");
 
-            // Listen for FCM token registration
-            await PushNotifications.addListener("registration", async (token) => {
-              try {
-                await fetch("/api/push/register", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    platform: "ANDROID",
-                    token: token.value,
-                    endpoint: `fcm:${token.value}`,
-                    deviceName: "Android Capacitor App",
-                    userAgent: navigator.userAgent,
-                  }),
-                });
-              } catch (regErr) {
-                console.warn("[PushDeviceAutoBinder] Capacitor token sync error:", regErr);
-              }
-            });
+            let permStatus = await PushNotifications.checkPermissions();
+            if (permStatus.receive === "prompt") {
+              permStatus = await PushNotifications.requestPermissions();
+            }
 
-            // Listen for notification tapped / opened by user
-            await PushNotifications.addListener(
-              "pushNotificationActionPerformed",
-              (action) => {
-                // Direct to the specific module URL or keep user on their dashboard (never open /notifications page)
-                const targetUrl = action.notification.data?.url || "/dashboard";
-                if (targetUrl) {
-                  router.push(targetUrl);
+            if (permStatus.receive === "granted") {
+              await PushNotifications.register();
+
+              await PushNotifications.addListener("registration", async (token) => {
+                try {
+                  await fetch("/api/push/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      platform: "ANDROID",
+                      token: token.value,
+                      endpoint: `fcm:${token.value}`,
+                      deviceName: "Android Capacitor App",
+                      userAgent: navigator.userAgent,
+                    }),
+                  });
+                } catch (regErr) {
+                  console.warn("[PushDeviceAutoBinder] Capacitor token sync error:", regErr);
                 }
-              }
-            );
+              });
+
+              await PushNotifications.addListener(
+                "pushNotificationActionPerformed",
+                (action) => {
+                  const targetUrl = action.notification.data?.url || "/dashboard";
+                  if (targetUrl) {
+                    router.push(targetUrl);
+                  }
+                }
+              );
+            }
+          } catch (capErr) {
+            console.warn("[PushDeviceAutoBinder] Capacitor Push init warning:", capErr);
           }
-        } catch (capErr) {
-          console.warn("[PushDeviceAutoBinder] Capacitor Push init warning:", capErr);
-        }
-      })();
-      return;
-    }
-
-    // ------------------------------------------------------------------------
-    // WEB & iOS SAFARI PWA PUSH NOTIFICATIONS
-    // ------------------------------------------------------------------------
-    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
-      return;
-    }
-
-    // If permission is default, check if already prompted once ("shows only once, not twice")
-    if (Notification.permission === "default") {
-      const alreadyPrompted = localStorage.getItem("srt_notif_prompted_once") === "true";
-      const bannerDismissed = sessionStorage.getItem("srt_notif_banner_dismissed");
-      if (!alreadyPrompted && !bannerDismissed) {
-        setShowPromptBanner(true);
+        })();
+        return;
       }
-    }
 
-    // Rate-limit sync to once every 15 seconds per session
-    const now = Date.now();
-    if (now - lastSyncRef.current < 15000) {
-      return;
-    }
-
-    const bindCurrentDevice = async () => {
-      try {
-        if (Notification.permission !== "granted") {
-          return;
-        }
-
-        // Ensure OneSignal initializes, links external_id, and opts in before reading PushManager
-        await loginToPushService(userId).catch(() => false);
-
-        const reg = await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-
-        // If permission is granted but subscription is missing or expired, auto-renew it
-        if (!sub) {
-          const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
-          const keyData = await keyRes?.json().catch(() => null);
-          if (keyData?.publicKey) {
-            const keyArr = urlBase64ToUint8Array(keyData.publicKey);
-            sub = await reg.pushManager
-              .subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: keyArr as unknown as BufferSource,
-              })
-              .catch(() => null);
-          }
-        }
-
-        if (sub) {
-          const raw = sub.toJSON();
-          let p256dh = raw.keys?.p256dh;
-          let auth = raw.keys?.auth;
-
-          if ((!p256dh || !auth) && sub.getKey) {
-            try {
-              const rawKey = sub.getKey("p256dh");
-              if (rawKey) {
-                p256dh = btoa(String.fromCharCode(...new Uint8Array(rawKey)))
-                  .replace(/\+/g, "-")
-                  .replace(/\//g, "_")
-                  .replace(/=+$/, "");
-              }
-              const rawAuth = sub.getKey("auth");
-              if (rawAuth) {
-                auth = btoa(String.fromCharCode(...new Uint8Array(rawAuth)))
-                  .replace(/\+/g, "-")
-                  .replace(/\//g, "_")
-                  .replace(/=+$/, "");
-              }
-            } catch { }
-          }
-
-          if (p256dh && auth) {
-            lastSyncRef.current = Date.now();
-            const fingerprint = getOrCreateDeviceFingerprint();
-
-            // Sync to /api/push/register and /api/notifications/push/subscribe
-            await fetch("/api/push/register", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                platform: navigator.userAgent.includes("iPhone") || navigator.userAgent.includes("iPad") ? "IOS" : "WEB",
-                endpoint: sub.endpoint,
-                token: sub.endpoint,
-                keys: { p256dh, auth },
-                deviceFingerprint: fingerprint,
-                userAgent: navigator.userAgent,
-                deviceName: navigator.userAgent.includes("iPhone")
-                  ? "iPhone Safari PWA"
-                  : navigator.userAgent.includes("Android")
-                    ? "Android Chrome PWA"
-                    : "Desktop PWA",
-              }),
-            }).catch(() => null);
-          }
-        }
-      } catch (err) {
-        console.warn("[PushDeviceAutoBinder] Sync note:", err);
+      if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+        return;
       }
+
+      if (Notification.permission === "default") {
+        const alreadyPrompted = localStorage.getItem("srt_notif_prompted_once") === "true";
+        const bannerDismissed = sessionStorage.getItem("srt_notif_banner_dismissed");
+        if (!alreadyPrompted && !bannerDismissed) {
+          setShowPromptBanner(true);
+        }
+      }
+
+      const now = Date.now();
+      if (now - lastSyncRef.current < 15000) {
+        return;
+      }
+
+      const bindCurrentDevice = async () => {
+        try {
+          if (Notification.permission !== "granted") {
+            return;
+          }
+
+          await loginToPushService(userId).catch(() => false);
+
+          const reg = await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+
+          if (!sub) {
+            const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
+            const keyData = await keyRes?.json().catch(() => null);
+            if (keyData?.publicKey) {
+              const keyArr = urlBase64ToUint8Array(keyData.publicKey);
+              sub = await reg.pushManager
+                .subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: keyArr as unknown as BufferSource,
+                })
+                .catch(() => null);
+            }
+          }
+
+          if (sub) {
+            const raw = sub.toJSON();
+            let p256dh = raw.keys?.p256dh;
+            let auth = raw.keys?.auth;
+
+            if ((!p256dh || !auth) && sub.getKey) {
+              try {
+                const rawKey = sub.getKey("p256dh");
+                if (rawKey) {
+                  p256dh = btoa(String.fromCharCode(...new Uint8Array(rawKey)))
+                    .replace(/\+/g, "-")
+                    .replace(/\//g, "_")
+                    .replace(/=+$/, "");
+                }
+                const rawAuth = sub.getKey("auth");
+                if (rawAuth) {
+                  auth = btoa(String.fromCharCode(...new Uint8Array(rawAuth)))
+                    .replace(/\+/g, "-")
+                    .replace(/\//g, "_")
+                    .replace(/=+$/, "");
+                }
+              } catch { }
+            }
+
+            if (p256dh && auth) {
+              lastSyncRef.current = Date.now();
+              const fingerprint = getOrCreateDeviceFingerprint();
+
+              await fetch("/api/push/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  platform: navigator.userAgent.includes("iPhone") || navigator.userAgent.includes("iPad") ? "IOS" : "WEB",
+                  endpoint: sub.endpoint,
+                  token: sub.endpoint,
+                  keys: { p256dh, auth },
+                  deviceFingerprint: fingerprint,
+                  userAgent: navigator.userAgent,
+                  deviceName: navigator.userAgent.includes("iPhone")
+                    ? "iPhone Safari PWA"
+                    : navigator.userAgent.includes("Android")
+                      ? "Android Chrome PWA"
+                      : "Desktop PWA",
+                }),
+              }).catch(() => null);
+            }
+          }
+        } catch (err) {
+          console.warn("[PushDeviceAutoBinder] Sync note:", err);
+        }
+      };
+
+      bindCurrentDevice();
+
+      focusHandler = bindCurrentDevice;
+      visibilityHandler = () => {
+        if (!document.hidden) {
+          bindCurrentDevice();
+        }
+      };
+
+      window.addEventListener("focus", focusHandler);
+      document.addEventListener("visibilitychange", visibilityHandler);
     };
 
-    bindCurrentDevice();
-
-    const handleVisibility = () => {
-      if (!document.hidden) {
-        bindCurrentDevice();
-      }
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
 
-    window.addEventListener("focus", bindCurrentDevice);
-    document.addEventListener("visibilitychange", handleVisibility);
+    let idleId: number | undefined;
+    let fallbackTimer: number | undefined;
+
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(startPushBinding, { timeout: 2500 });
+    } else {
+      fallbackTimer = window.setTimeout(startPushBinding, 1200);
+    }
 
     return () => {
-      window.removeEventListener("focus", bindCurrentDevice);
-      document.removeEventListener("visibilitychange", handleVisibility);
+      cancelled = true;
+      if (idleId !== undefined && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== undefined) {
+        window.clearTimeout(fallbackTimer);
+      }
+      if (focusHandler) {
+        window.removeEventListener("focus", focusHandler);
+      }
+      if (visibilityHandler) {
+        document.removeEventListener("visibilitychange", visibilityHandler);
+      }
     };
   }, [userId, pathname, router]);
 
@@ -228,7 +247,11 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
         return;
       }
 
-      const granted = await requestOneSignalPermission();
+      const permResult =
+        typeof Notification !== "undefined" && typeof Notification.requestPermission === "function"
+          ? await Notification.requestPermission()
+          : "default";
+      const granted = permResult === "granted";
       try {
         localStorage.setItem("srt_notif_prompted_once", "true");
       } catch {}
@@ -236,7 +259,7 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
       if (granted) {
         setPermissionBlocked(false);
         setShowPromptBanner(false);
-        await loginToOneSignal(userId).catch(() => {});
+        await loginToPushService(userId).catch(() => {});
 
         if ("serviceWorker" in navigator) {
           const reg = await navigator.serviceWorker.ready;

@@ -42,11 +42,8 @@ export default async function DashboardLayout({
   const displayName = session.user.name || "User";
   const notificationsEnabled = session.user.notificationsEnabled ?? true;
 
-  // Non-blocking fast-path: race system settings with 120ms timeout; notifications load client-side after first paint
-  const settings = await Promise.race([
-    getSystemSettings().catch(() => ({} as Record<string, string>)),
-    new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve({}), 120)),
-  ]);
+  // Non-blocking fast-path: zero DB awaits in layout so shell HTML paints immediately
+  const settings: Record<string, string> = {};
   const initialNotifications: any[] = [];
 
   return (

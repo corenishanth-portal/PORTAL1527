@@ -1,5 +1,4 @@
 import HomeClient from "./HomeClient";
-import { getSystemSettings } from "@/backend/api/actions/dashboard/admin/settings/actions";
 
 interface HomeProps {
   searchParams: Promise<{ error?: string }>;
@@ -11,16 +10,8 @@ export default async function Home(props: HomeProps) {
     searchParams = (await props?.searchParams) || {};
   } catch {}
 
-  let schoolName = "SRT UNIVERSAL SCHOOL";
-  let schoolLogo = "/logo/srt-logo.svg";
-  try {
-    const settings = await Promise.race([
-      getSystemSettings(),
-      new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve({}), 80)),
-    ]);
-    if (settings.SCHOOL_NAME) schoolName = settings.SCHOOL_NAME;
-    if (settings.SCHOOL_LOGO) schoolLogo = settings.SCHOOL_LOGO;
-  } catch {}
+  const schoolName = "SRT UNIVERSAL SCHOOL";
+  const schoolLogo = "/logo/srt-logo.svg";
 
   // Home animation plays cleanly on every open and logout
   return (

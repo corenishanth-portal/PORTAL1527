@@ -50,9 +50,7 @@ export async function getUnreadNotificationStats(force = false): Promise<UnreadS
     const timeoutId = setTimeout(() => controller.abort(), 10000);
     try {
       const clearedTime = localStorage.getItem("srt_portal_notif_cleared_time");
-      const headers: Record<string, string> = {
-        "Cache-Control": "no-cache",
-      };
+      const headers: Record<string, string> = {};
       if (clearedTime) {
         headers["x-cleared-time"] = clearedTime;
       }
@@ -60,7 +58,6 @@ export async function getUnreadNotificationStats(force = false): Promise<UnreadS
       // Canonical URL without changing query params
       const res = await fetch("/api/notifications/unread-count", {
         headers,
-        cache: "no-store",
         signal: controller.signal,
       });
 

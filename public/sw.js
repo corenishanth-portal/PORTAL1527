@@ -5,8 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v25-fast-launch";
-const SHELL_CACHE = "srt-pwa-shell-v25";
+const CACHE_NAME = "srt-pwa-v26-fast-launch";
+const SHELL_CACHE = "srt-pwa-shell-v26";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -402,10 +402,14 @@ self.addEventListener("push", (event) => {
         if (notifTitle) title = notifTitle;
         if (notifBody) body = notifBody;
         if (payload.image) imageUrl = payload.image;
+        else if (payload.notification && payload.notification.image) imageUrl = payload.notification.image;
         else if (payload.data && payload.data.image) imageUrl = payload.data.image;
         if (payload.url) targetUrl = payload.url;
+        else if (payload.fcmOptions && payload.fcmOptions.link) targetUrl = payload.fcmOptions.link;
         else if (payload.data && payload.data.url) targetUrl = payload.data.url;
+        else if (payload.data && payload.data.link) targetUrl = payload.data.link;
         if (payload.icon) iconUrl = payload.icon;
+        else if (payload.notification && payload.notification.icon) iconUrl = payload.notification.icon;
         if (payload.badge) badgeUrl = payload.badge;
         if (payload.tag) tag = payload.tag;
         else if (payload.data && payload.data.tag) tag = payload.data.tag;

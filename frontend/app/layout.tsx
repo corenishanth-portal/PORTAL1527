@@ -35,16 +35,9 @@ const DEFAULT_DESCRIPTION =
   "Official Academic & Management Portal of SRT Universal School. Access school records, attendance, report cards, announcements, and authorized administrative services.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  let schoolName = "SRT Universal School";
+  const schoolName = "SRT Universal School";
   const appUrl = getAppUrl();
   const ogImageUrl = `${appUrl}/images/og-preview.png`;
-  try {
-    const settings = await Promise.race([
-      getSystemSettings(),
-      new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve({}), 80)),
-    ]);
-    if (settings.SCHOOL_NAME) schoolName = settings.SCHOOL_NAME;
-  } catch (err) { }
 
   const dynamicTitle = DEFAULT_TITLE;
 
@@ -133,18 +126,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  let defaultThemeMode = "light";
-  let settings: Record<string, string> = {};
-  try {
-    settings = await Promise.race([
-      getSystemSettings(),
-      new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve({}), 80)),
-    ]);
-    const rawMode = settings.THEME_MODE || "System";
-    if (rawMode === "Dark") defaultThemeMode = "dark";
-    if (rawMode === "Light") defaultThemeMode = "light";
-    if (rawMode === "System") defaultThemeMode = "system";
-  } catch (err) { }
+  const defaultThemeMode = "system";
+  const settings: Record<string, string> = {};
 
   const flashPreventionScript = `
   (function() {

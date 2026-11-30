@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { getRoleDashboardPath } from "@/shared/roles/roleRegistry";
 
 /**
  * 5-Layer Security Firewall - Edge Middleware
@@ -266,12 +267,7 @@ export async function proxy(req: NextRequest) {
     });
 
     if (token && token.id && !token.isRevoked) {
-      const role = String(token.role || "").toUpperCase();
-      let targetPath = "/dashboard";
-      if (role === "ADMIN") targetPath = "/dashboard/admin";
-      else if (role === "TEACHER") targetPath = "/dashboard/teacher";
-      else if (role === "PARENT") targetPath = "/dashboard/parent";
-      else if (role === "STAFF" || role === "NON_TEACHING_STAFF") targetPath = "/staff/my-bus";
+      const targetPath = getRoleDashboardPath(String(token.role || ""));
 
       if (pathname !== targetPath) {
         const destinationUrl = new URL(targetPath, req.url);
@@ -336,11 +332,7 @@ export async function proxy(req: NextRequest) {
 
     // Edge Role-Based Access Control (RBAC) for dashboard routes
     const activeRole = String(token.role || "").toUpperCase();
-    let homeDashboard = "/dashboard";
-    if (activeRole === "ADMIN") homeDashboard = "/dashboard/admin";
-    else if (activeRole === "TEACHER") homeDashboard = "/dashboard/teacher";
-    else if (activeRole === "PARENT") homeDashboard = "/dashboard/parent";
-    else if (activeRole === "STAFF" || activeRole === "NON_TEACHING_STAFF") homeDashboard = "/staff/my-bus";
+    const homeDashboard = getRoleDashboardPath(activeRole);
 
     const isAdminRoute = pathname.startsWith("/dashboard/admin") || pathname.startsWith("/admin");
     const isTeacherRoute = pathname.startsWith("/dashboard/teacher");

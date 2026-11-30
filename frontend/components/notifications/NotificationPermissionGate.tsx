@@ -3,12 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Bell, CheckCircle2 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
-import OneSignal, {
-  initOneSignal,
-  loginToOneSignal,
-  requestOneSignalPermission,
-  hasOneSignalPermission,
-} from "@/frontend/lib/onesignal";
 import {
   initPushNotifications,
   loginToPushService,
@@ -66,12 +60,9 @@ export default function NotificationPermissionGate({
     isSyncingRef.current = true;
 
     try {
-      // 1. Map logged-in user to OneSignal external_id
+      // 1. Map logged-in user to native/web push service
       if (userId) {
         await loginToPushService(userId);
-        if (!Capacitor.isNativePlatform()) {
-          await loginToOneSignal(userId);
-        }
       }
 
       // If running inside native Capacitor app, native SDK handles APNs/FCM directly
@@ -139,25 +130,44 @@ export default function NotificationPermissionGate({
     }
   }, [userId]);
 
-  // Initial check & Push SDK initialization on mount
+  // Initial check & Push SDK initialization deferred until browser is idle
   useEffect(() => {
-    try {
-      if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
 
-      initPushNotifications(userId).then(async () => {
-        const hasPerm = await checkPushPermission();
-        if (hasPerm) {
+    const runDeferredPushInit = () => {
+      try {
+        initPushNotifications(userId).then(async () => {
+          const hasPerm = await checkPushPermission();
+          if (hasPerm) {
+            setIsPermitted(true);
+          }
+        });
+
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
           setIsPermitted(true);
+          syncPushSubscriptionInBackground();
         }
-      });
-
-      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-        setIsPermitted(true);
-        syncPushSubscriptionInBackground();
+      } catch {
+        // Non-blocking
       }
-    } catch {
-      // Non-blocking
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(runDeferredPushInit, { timeout: 2500 });
+      return () => {
+        if (typeof win.cancelIdleCallback === "function") {
+          win.cancelIdleCallback(idleId);
+        }
+      };
     }
+
+    const fallbackId = window.setTimeout(runDeferredPushInit, 1200);
+    return () => window.clearTimeout(fallbackId);
   }, [userId, syncPushSubscriptionInBackground]);
 
   // Request Notification Permission - Resilient & non-blocking across Android, iOS & Web
@@ -180,18 +190,16 @@ export default function NotificationPermissionGate({
         }
       }
 
-      // 2. Request through Push SDKs (Capacitor or OneSignal) with a 2-second timeout
-      try {
-        const pushPromise = Capacitor.isNativePlatform()
-          ? requestPushPermission()
-          : requestOneSignalPermission();
-        const sdkTimeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000));
-        const sdkGranted = await Promise.race([pushPromise, sdkTimeout]);
-        if (sdkGranted) {
-          isGranted = true;
+      // 2. Request through Capacitor / Push service if native
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const sdkGranted = await requestPushPermission();
+          if (sdkGranted) {
+            isGranted = true;
+          }
+        } catch (e) {
+          console.warn("[PermissionGate] Push SDK permission note:", e);
         }
-      } catch (e) {
-        console.warn("[PermissionGate] Push SDK permission note:", e);
       }
 
       // 3. Mark gate as permanently dismissed so user is NEVER trapped or prompted again
@@ -215,9 +223,6 @@ export default function NotificationPermissionGate({
       if (checkGranted) {
         if (userId) {
           loginToPushService(userId).catch(() => {});
-          if (!Capacitor.isNativePlatform()) {
-            loginToOneSignal(userId).catch(() => {});
-          }
         }
         syncPushSubscriptionInBackground().catch(() => {});
       }

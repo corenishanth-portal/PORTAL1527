@@ -1,6 +1,7 @@
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { redirect } from "next/navigation";
 import UniversalDashboard from "@/frontend/components/dashboard/UniversalDashboard";
+import { getRoleDashboardPath } from "@/shared/roles/roleRegistry";
 
 export default async function DashboardRoot() {
   const session = await getCachedServerSession();
@@ -9,20 +10,12 @@ export default async function DashboardRoot() {
     redirect("/login");
   }
 
-  const role = (session.user.role || "").toUpperCase();
-
-  // Primary redirection based on role
-  if (role === "TEACHER") {
-    redirect("/dashboard/teacher");
-  } else if (role === "PARENT") {
-    redirect("/dashboard/parent");
-  } else if (role === "ADMIN") {
-    redirect("/dashboard/admin");
-  } else if (role === "STAFF" || role === "NON_TEACHING_STAFF") {
-    redirect("/staff/my-bus");
+  const target = getRoleDashboardPath(session.user.role);
+  if (target !== "/dashboard") {
+    redirect(target);
   }
 
-  // Resilient fallback: Render full Universal Dashboard if redirect is delayed or not matched
+  // Resilient fallback: Render full Universal Dashboard for custom or generic roles
   return (
     <UniversalDashboard
       user={{

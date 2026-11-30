@@ -16,20 +16,8 @@ export default async function TeacherLayout({
   const role = session.user.role.toUpperCase();
   const availableRoles = ((session.user as any).availableRoles || [role]).map((r: string) => r.toUpperCase());
 
-  if (role !== "TEACHER") {
-    if (availableRoles.includes("TEACHER") || role === "ADMIN") {
-      try {
-        const { prisma } = await import("@/backend/db/prisma");
-        await prisma.user.update({
-          where: { id: session.user.id },
-          data: { role: "TEACHER" },
-        });
-      } catch (err) {
-        console.warn("[TeacherLayout] Error activating teacher role:", err);
-      }
-    } else {
-      redirect("/dashboard");
-    }
+  if (role !== "TEACHER" && !availableRoles.includes("TEACHER") && role !== "ADMIN") {
+    redirect("/dashboard");
   }
 
   return (
@@ -41,4 +29,3 @@ export default async function TeacherLayout({
     </>
   );
 }
-

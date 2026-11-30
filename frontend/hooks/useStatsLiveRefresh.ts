@@ -6,6 +6,7 @@ import {
   getCachedDashboardBootstrap,
   setCachedDashboardBootstrap,
 } from "@/frontend/lib/pwa/dashboardCache";
+import { updateUnreadStatsLocally } from "@/frontend/lib/notifications/unreadCountPoller";
 
 const STATS_EVENT = "srt:stats-updated";
 
@@ -74,6 +75,9 @@ export function useStatsLiveRefresh(
       if (data?.success && data.stats) {
         setSummary(data.stats);
         setError(null);
+        if (data.unread) {
+          updateUnreadStatsLocally(data.unread);
+        }
         if (userId) {
           void setCachedDashboardBootstrap(userId, role, data.stats, data.unread);
         }

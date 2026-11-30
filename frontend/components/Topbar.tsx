@@ -15,11 +15,6 @@ import {
   updateUnreadStatsLocally,
   type UnreadStats,
 } from "@/frontend/lib/notifications/unreadCountPoller";
-import {
-  requestOneSignalPermission,
-  loginToOneSignal,
-  getOneSignalSubscriptionState,
-} from "@/frontend/lib/onesignal";
 
 // Matches the key used in NotificationPopupModal
 const CLEARED_KEY = "srt_portal_notif_cleared_v1";
@@ -48,6 +43,13 @@ export default function Topbar({
   const [isTestingPush, setIsTestingPush] = useState<boolean>(false);
   const isTestingPushRef = useRef<boolean>(false);
   const [testPushSuccess, setTestPushSuccess] = useState<boolean>(false);
+  const [showPushModal, setShowPushModal] = useState<boolean>(false);
+  const [broadcastAudience, setBroadcastAudience] = useState<"all" | "teachers" | "parents" | "staff" | "class">("all");
+  const [broadcastClassId, setBroadcastClassId] = useState<string>("");
+  const [broadcastClasses, setBroadcastClasses] = useState<Array<{ id: string; name: string; section: string }>>([]);
+  const [broadcastPreview, setBroadcastPreview] = useState<{ userCount: number; deviceCount: number } | null>(null);
+  const [loadingBroadcastPreview, setLoadingBroadcastPreview] = useState<boolean>(false);
+  const [isBroadcastingAll, setIsBroadcastingAll] = useState<boolean>(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "warning" | "error";
@@ -68,7 +70,11 @@ export default function Topbar({
 
   const handleEnablePushAndRetry = async () => {
     setToast(null);
-    const granted = await requestOneSignalPermission();
+    const perm =
+      typeof Notification !== "undefined" && typeof Notification.requestPermission === "function"
+        ? await Notification.requestPermission()
+        : "default";
+    const granted = perm === "granted";
     if (!granted) {
       if (typeof Notification !== "undefined" && Notification.permission === "denied") {
         showToast(
@@ -80,9 +86,6 @@ export default function Topbar({
         showToast("Please allow browser notifications to receive alerts on this device.", "warning", 4500);
       }
       return;
-    }
-    if (user?.id) {
-      await loginToOneSignal(user.id).catch(() => {});
     }
     await handleTestLockScreenNotification();
   };
@@ -115,17 +118,10 @@ export default function Topbar({
             const perm = await withTimeout(Notification.requestPermission(), 4000, "default" as NotificationPermission);
             granted = perm === "granted";
           }
-          if (!granted) {
-            await withTimeout(requestOneSignalPermission().catch(() => false), 2000, false);
-          }
 
           if (typeof Notification !== "undefined" && Notification.permission !== "granted") {
             showToast("Please allow browser notifications to receive alerts on this device.", "warning", 4000);
             return;
-          }
-
-          if (user?.id) {
-            await withTimeout(loginToOneSignal(user.id).catch(() => {}), 1500, undefined);
           }
 
           let reg = await withTimeout(
@@ -234,6 +230,101 @@ export default function Topbar({
     } finally {
       isTestingPushRef.current = false;
       setIsTestingPush(false);
+    }
+  };
+
+  const fetchBroadcastPreview = async (
+    audience: "all" | "teachers" | "parents" | "staff" | "class",
+    classId?: string,
+    includeClasses = false
+  ) => {
+    setLoadingBroadcastPreview(true);
+    try {
+      const params = new URLSearchParams({ audience });
+      if (audience === "class" && classId) params.set("classId", classId);
+      if (includeClasses) params.set("includeClasses", "1");
+
+      const res = await fetch(`/api/admin/push/broadcast-test?${params.toString()}`);
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setBroadcastPreview({
+          userCount: data.userCount ?? 0,
+          deviceCount: data.deviceCount ?? 0,
+        });
+        if (Array.isArray(data.classes)) {
+          setBroadcastClasses(data.classes);
+          if (!classId && data.classes.length > 0) {
+            setBroadcastClassId(data.classes[0].id);
+          }
+        }
+      } else {
+        setBroadcastPreview(null);
+      }
+    } catch {
+      setBroadcastPreview(null);
+    } finally {
+      setLoadingBroadcastPreview(false);
+    }
+  };
+
+  const openAdminPushModal = async () => {
+    setShowPushModal(true);
+    await fetchBroadcastPreview(broadcastAudience, broadcastClassId, broadcastClasses.length === 0);
+  };
+
+  const handleBroadcastTestToAll = async () => {
+    if (isBroadcastingAll) return;
+    setIsBroadcastingAll(true);
+    try {
+      const res = await fetch("/api/admin/push/broadcast-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audience: broadcastAudience,
+          classId: broadcastAudience === "class" ? broadcastClassId : undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data?.error || "Failed to queue broadcast test push.", "error", 5500);
+        return;
+      }
+
+      setShowPushModal(false);
+      showToast(
+        `Broadcast queued for ${data.totalUsers ?? 0} user(s) / ${data.totalDevices ?? 0} device(s)...`,
+        "success",
+        3000
+      );
+
+      if (data.jobId) {
+        const started = Date.now();
+        const pollJob = async () => {
+          if (Date.now() - started > 15000) return;
+          const jobRes = await fetch(`/api/admin/push/broadcast-test?jobId=${encodeURIComponent(data.jobId)}`);
+          const job = await jobRes.json().catch(() => null);
+          if (job?.status === "completed") {
+            setTestPushSuccess(true);
+            showToast(
+              `Broadcast done: ${job.delivered} delivered, ${job.failed} failed, ${job.removedTokens} invalid removed (${job.durationMs}ms).`,
+              job.failed > 0 && job.delivered === 0 ? "warning" : "success",
+              6500
+            );
+            setTimeout(() => setTestPushSuccess(false), 2500);
+            return;
+          }
+          if (job?.status === "failed") {
+            showToast(job?.error || "Broadcast delivery failed.", "error", 5500);
+            return;
+          }
+          setTimeout(pollJob, 800);
+        };
+        setTimeout(pollJob, 600);
+      }
+    } catch {
+      showToast("Network error while sending broadcast test push.", "error", 4500);
+    } finally {
+      setIsBroadcastingAll(false);
     }
   };
 
@@ -398,14 +489,14 @@ export default function Topbar({
           )}
         </button>
 
-        {/* Test Push button: Strictly ADMIN only */}
-        {user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN") && (
+        {/* Test Push button: Admin gets Broadcast/Device modal; all other roles get Send Test to Me */}
+        {user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN" ? (
           <button
             type="button"
-            onClick={handleTestLockScreenNotification}
-            disabled={isTestingPush}
-            title="Send a real test push notification"
-            aria-label="Test Lock-Screen Notification"
+            onClick={openAdminPushModal}
+            disabled={isTestingPush || isBroadcastingAll}
+            title="Send a test push notification to your device or all devices"
+            aria-label="Test Push Notification"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -429,7 +520,37 @@ export default function Topbar({
             <Send size={13} />
             <span>{isTestingPush ? "Testing..." : testPushSuccess ? "✓ Sent!" : "Test Push"}</span>
           </button>
-        )}
+        ) : (
+          <button
+            type="button"
+            onClick={handleTestLockScreenNotification}
+            disabled={isTestingPush}
+            title="Send a test push notification to this device"
+            aria-label="Send test to me"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              padding: "0.35rem 0.65rem",
+              borderRadius: "8px",
+              fontSize: "0.76rem",
+              fontWeight: 700,
+              background: testPushSuccess
+                ? "linear-gradient(135deg, #059669, #10b981)"
+                : "linear-gradient(135deg, #2563eb, #1d4ed8)",
+              color: "#ffffff",
+              border: "none",
+              cursor: isTestingPush ? "wait" : "pointer",
+              boxShadow: "0 2px 6px rgba(37, 99, 235, 0.3)",
+              marginRight: "0.35rem",
+              whiteSpace: "nowrap",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Send size={13} />
+            <span>{isTestingPush ? "Testing..." : testPushSuccess ? "✓ Sent!" : "Test Push"}</span>
+          </button>
+        ))}
 
         {/* Multi-role switcher pill for dual-role users (e.g. Teacher with enrolled child) */}
         <RoleSwitcher
@@ -445,6 +566,174 @@ export default function Topbar({
         </div>
         <div className={styles.avatar}>{getUserInitials(user?.name)}</div>
       </div>
+
+      {/* Admin Test Push Modal */}
+      {showPushModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-test-push-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 99999,
+            backgroundColor: "rgba(15, 23, 42, 0.65)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+        >
+          <div
+            style={{
+              background: "var(--card-bg, #ffffff)",
+              color: "var(--text-primary, #0f172a)",
+              border: "1px solid var(--border-color, #e2e8f0)",
+              borderRadius: "14px",
+              maxWidth: "420px",
+              width: "100%",
+              padding: "1.25rem",
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <h3 id="admin-test-push-title" style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+              Admin Test Push Notification
+            </h3>
+            <p style={{ marginTop: "0.5rem", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
+              Choose whether to test only your current device or broadcast to active users with notifications enabled.
+            </p>
+            <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <label htmlFor="broadcast-audience-select" style={{ fontSize: "0.8rem", fontWeight: 600 }}>
+                Broadcast Audience
+              </label>
+              <select
+                id="broadcast-audience-select"
+                value={broadcastAudience}
+                onChange={(e) => {
+                  const nextAudience = e.target.value as "all" | "teachers" | "parents" | "staff" | "class";
+                  setBroadcastAudience(nextAudience);
+                  void fetchBroadcastPreview(nextAudience, broadcastClassId, false);
+                }}
+                style={{
+                  padding: "0.45rem 0.65rem",
+                  borderRadius: "8px",
+                  border: "1px solid var(--border-color)",
+                  background: "var(--bg-primary, #ffffff)",
+                  color: "var(--text-primary)",
+                  fontSize: "0.84rem",
+                }}
+              >
+                <option value="all">All Active Users</option>
+                <option value="teachers">Teachers Only</option>
+                <option value="parents">Parents Only</option>
+                <option value="staff">Staff Only</option>
+                <option value="class">Specific Class</option>
+              </select>
+              {broadcastAudience === "class" && broadcastClasses.length > 0 && (
+                <select
+                  aria-label="Select Target Class"
+                  value={broadcastClassId}
+                  onChange={(e) => {
+                    const nextClassId = e.target.value;
+                    setBroadcastClassId(nextClassId);
+                    void fetchBroadcastPreview("class", nextClassId, false);
+                  }}
+                  style={{
+                    padding: "0.45rem 0.65rem",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border-color)",
+                    background: "var(--bg-primary, #ffffff)",
+                    color: "var(--text-primary)",
+                    fontSize: "0.84rem",
+                  }}
+                >
+                  {broadcastClasses.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name} - {cls.section}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div
+              style={{
+                marginTop: "0.75rem",
+                padding: "0.75rem",
+                borderRadius: "10px",
+                background: "rgba(37, 99, 235, 0.08)",
+                border: "1px solid rgba(37, 99, 235, 0.25)",
+                fontSize: "0.84rem",
+              }}
+            >
+              {loadingBroadcastPreview ? (
+                <span>Counting active users and devices...</span>
+              ) : broadcastPreview ? (
+                <span>
+                  Target audience: <strong>{broadcastPreview.userCount}</strong> user(s) across{" "}
+                  <strong>{broadcastPreview.deviceCount}</strong> active device(s).
+                </span>
+              ) : (
+                <span>Could not load active device count right now.</span>
+              )}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", marginTop: "1rem", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={() => setShowPushModal(false)}
+                style={{
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "8px",
+                  border: "1px solid var(--border-color)",
+                  background: "transparent",
+                  color: "var(--text-primary)",
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPushModal(false);
+                  void handleTestLockScreenNotification();
+                }}
+                disabled={isTestingPush}
+                style={{
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "8px",
+                  border: "1px solid #2563eb",
+                  background: "transparent",
+                  color: "#2563eb",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Test This Device
+              </button>
+              <button
+                type="button"
+                onClick={handleBroadcastTestToAll}
+                disabled={isBroadcastingAll || loadingBroadcastPreview}
+                style={{
+                  padding: "0.45rem 0.9rem",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: "#2563eb",
+                  color: "#ffffff",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: isBroadcastingAll ? "wait" : "pointer",
+                }}
+              >
+                {isBroadcastingAll ? "Sending..." : "Test Push to All"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating non-intrusive toast - Zero browser alert popups */}
       {toast && (

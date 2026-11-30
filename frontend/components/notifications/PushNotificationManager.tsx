@@ -386,9 +386,13 @@ export default function PushNotificationManager() {
 
         {permission === "unsupported" && (
           <div className={styles.deniedAlert}>
-            Web Push notifications are not supported in this browser version. Please try modern Chrome, Edge, or Safari on iOS 16.4+.
+            Web Push notifications are unavailable in this browser context. On iPhone/iPad (iOS 16.4+), tap <strong>Share -&gt; Add to Home Screen</strong> and open the installed app to receive notifications. On desktop/Android, use modern Chrome, Edge, or Firefox.
           </div>
         )}
+
+        <p style={{ marginTop: 10, fontSize: "0.78rem", color: "var(--text-secondary)", lineHeight: 1.45 }}>
+          Permission status: <strong>{permission}</strong>. Note: Operating systems do not allow any web or mobile app to override Silent Mode or Do Not Disturb; high-priority alerts maximize lock-screen visibility and sound only when your device settings permit.
+        </p>
 
         {permission === "default" && (
           <div className={styles.banner}>

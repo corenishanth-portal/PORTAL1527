@@ -1,7 +1,9 @@
+import { unstable_cache } from "next/cache";
 import nextDynamic from "next/dynamic";
 import Link from "next/link";
 import { Briefcase, Mail, Phone, CheckCircle2, XCircle } from "lucide-react";
 import { prisma } from "@/backend/db/prisma";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
 import { startOfSchoolDay, endOfSchoolDay } from "@/lib/time";
 import { getParentStats, summarizeAttendanceRecords, computeStudentExamResult } from "@/backend/services/stats";
 import { countSchoolWorkingDays, getEffectiveAcademicYearRange } from "@/backend/lib/services/attendanceCalculation";
@@ -41,6 +43,25 @@ type StudentWithRelations = {
   attendances: { status: string }[];
 };
 
+const loadActiveClasses = unstable_cache(
+  async () => {
+    return withQueryTimeout(
+      () =>
+        withDbRetry(() =>
+          prisma.class.findMany({
+            where: { isActive: true },
+            select: { id: true, name: true, section: true },
+            orderBy: [{ name: "asc" }, { section: "asc" }],
+          })
+        ),
+      8500,
+      "AdminClassOverviewSection:classes"
+    );
+  },
+  ["admin-overview-classes"],
+  { revalidate: 45, tags: ["admin-classes-page"] }
+);
+
 export default async function AdminClassOverviewSection({
   classId,
   page,
@@ -52,11 +73,7 @@ export default async function AdminClassOverviewSection({
   let loadError: string | null = null;
 
   try {
-    classes = await prisma.class.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, section: true },
-      orderBy: [{ name: "asc" }, { section: "asc" }],
-    });
+    classes = await loadActiveClasses();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[AdminClassOverviewSection] Failed to load classes:", msg);

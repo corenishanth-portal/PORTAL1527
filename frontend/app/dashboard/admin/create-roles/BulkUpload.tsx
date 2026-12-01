@@ -190,14 +190,32 @@ export default function BulkUpload({
 
         const formData = new FormData();
         formData.append("file", targetFile);
+        formData.append("expectedType", type);
         formData.append("autoFix", String(useAutoFix));
         if (activeClasses.length > 0) {
           formData.append("fallbackClasses", JSON.stringify(activeClasses));
         }
 
-        const res = await scanExcelFileAction(formData, type);
-        if (!res.success) {
-          setGeneralError(res.error || "Failed to scan Excel file.");
+        const httpRes = await fetch("/api/admin/excel-import/scan", {
+          method: "POST",
+          body: formData,
+        });
+        const rawText = await httpRes.text();
+        let res: { success?: boolean; ok?: boolean; result?: ExcelScanResult; error?: string; requestId?: string } | null = null;
+        try {
+          res = JSON.parse(rawText);
+        } catch {
+          res = null;
+        }
+
+        if (!res) {
+          setGeneralError(`Server returned non-JSON response (HTTP ${httpRes.status}). Please retry or check server logs.`);
+          return;
+        }
+
+        if (!res.success && !res.ok) {
+          const reqSuffix = res.requestId ? ` (Request ID: ${res.requestId})` : "";
+          setGeneralError((res.error || "Failed to scan Excel file.") + reqSuffix);
           if (res.result) setScanResult(res.result);
         } else if (res.result) {
           setScanResult(res.result);
@@ -563,12 +581,28 @@ export default function BulkUpload({
     startTransition(async () => {
       try {
         setGeneralError(null);
-        const res = await commitExcelImportAction(
-          rowsToImport, 
-          type, 
-          file?.name || "upload.xlsx", 
-          file?.size || 0
-        );
+        const httpRes = await fetch("/api/admin/excel-import/commit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rows: rowsToImport,
+            expectedType: type,
+            fileName: file?.name || "upload.xlsx",
+            fileSize: file?.size || 0,
+          }),
+        });
+        const rawText = await httpRes.text();
+        let res: { result?: ImportCommitResult; error?: string; requestId?: string } | null = null;
+        try {
+          res = JSON.parse(rawText);
+        } catch {
+          res = null;
+        }
+
+        if (!res) {
+          setGeneralError(`Server returned non-JSON response (HTTP ${httpRes.status}) during import. Please retry.`);
+          return;
+        }
 
         if (res?.result) {
           setCommitResult(res.result);
@@ -578,7 +612,8 @@ export default function BulkUpload({
             setFile(null);
           }
         } else {
-          setGeneralError(res?.error || "Import failed during database execution.");
+          const reqSuffix = res.requestId ? ` (Request ID: ${res.requestId})` : "";
+          setGeneralError((res?.error || "Import failed during database execution.") + reqSuffix);
         }
       } catch (err) {
         console.error("Execute import failed:", err);

@@ -223,50 +223,50 @@ export async function updateTeacherAction(rawData: z.infer<typeof teacherUpdateS
       }
     }
 
+    // Pre-compute password hash and payload outside transaction
+    const emailChanged = teacher.user.email.toLowerCase() !== normalizedEmail;
+    const passwordProvided = Boolean(validated.password && validated.password.length >= 6);
+    const statusChanged = teacher.user.status !== validated.status;
+
+    const userUpdateData: Record<string, unknown> = {
+      name: validated.name.trim(),
+      email: normalizedEmail,
+      googleEmail: normalizedGoogleEmail,
+      status: validated.status,
+    };
+
+    const teacherUpdateData: Record<string, unknown> = {
+      phone: validated.phone?.trim() || null,
+      alternatePhone: validated.alternatePhone?.trim() || null,
+      qualification: validated.qualification?.trim() || null,
+      joinDate: validated.joinDate ? new Date(validated.joinDate) : teacher.joinDate,
+      resumeUrl: validated.resumeUrl?.trim() || null,
+      maxPeriodsPerDay: validated.maxPeriodsPerDay,
+      maxPeriodsPerWeek: validated.maxPeriodsPerWeek,
+      isActive: validated.status === "ACTIVE",
+      classes: {
+        set: validated.classIds.map(id => ({ id }))
+      }
+    };
+
+    if (validated.dateOfBirth) {
+      const dobValidation = parseAndValidateDob(validated.dateOfBirth, "TEACHER", false);
+      if (dobValidation.isValid && dobValidation.dateStr) {
+        const parsedDob = new Date(`${dobValidation.dateStr}T00:00:00Z`);
+        userUpdateData.dateOfBirth = parsedDob;
+        teacherUpdateData.dateOfBirth = parsedDob;
+      }
+    }
+
+    if (passwordProvided) {
+      userUpdateData.password = await bcrypt.hash(validated.password!, 10);
+    }
+
+    if (emailChanged || passwordProvided || (statusChanged && validated.status === "INACTIVE")) {
+      userUpdateData.sessionVersion = { increment: 1 };
+    }
+
     await prisma.$transaction(async (tx) => {
-      // Check if credentials changed
-      const emailChanged = teacher.user.email.toLowerCase() !== normalizedEmail;
-      const passwordProvided = Boolean(validated.password && validated.password.length >= 6);
-      const statusChanged = teacher.user.status !== validated.status;
-
-      const userUpdateData: any = {
-        name: validated.name.trim(),
-        email: normalizedEmail,
-        googleEmail: normalizedGoogleEmail,
-        status: validated.status,
-      };
-
-      const teacherUpdateData: any = {
-        phone: validated.phone?.trim() || null,
-        alternatePhone: validated.alternatePhone?.trim() || null,
-        qualification: validated.qualification?.trim() || null,
-        joinDate: validated.joinDate ? new Date(validated.joinDate) : teacher.joinDate,
-        resumeUrl: validated.resumeUrl?.trim() || null,
-        maxPeriodsPerDay: validated.maxPeriodsPerDay,
-        maxPeriodsPerWeek: validated.maxPeriodsPerWeek,
-        isActive: validated.status === "ACTIVE",
-        classes: {
-          set: validated.classIds.map(id => ({ id }))
-        }
-      };
-
-      if (validated.dateOfBirth) {
-        const dobValidation = parseAndValidateDob(validated.dateOfBirth, "TEACHER", false);
-        if (dobValidation.isValid && dobValidation.dateStr) {
-          const parsedDob = new Date(`${dobValidation.dateStr}T00:00:00Z`);
-          userUpdateData.dateOfBirth = parsedDob;
-          teacherUpdateData.dateOfBirth = parsedDob;
-        }
-      }
-
-      if (passwordProvided) {
-        userUpdateData.password = await bcrypt.hash(validated.password!, 10);
-      }
-
-      // Bump session version if credentials changed or account deactivated
-      if (emailChanged || passwordProvided || (statusChanged && validated.status === "INACTIVE")) {
-        userUpdateData.sessionVersion = { increment: 1 };
-      }
 
       // 1. Update User
       await tx.user.update({
@@ -322,7 +322,7 @@ export async function updateTeacherAction(rawData: z.infer<typeof teacherUpdateS
           details: `Updated teacher ${validated.name} (${normalizedEmail})`,
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/teachers");
     revalidatePath("/dashboard/admin/timetable");
@@ -380,7 +380,7 @@ export async function toggleTeacherStatusAction(teacherId: string) {
           details: `${newIsActive ? "Activated" : "Deactivated"} teacher ${teacher.user.name}`,
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/teachers");
     revalidatePath("/dashboard/admin/timetable");
@@ -478,7 +478,7 @@ export async function deleteTeacherPermanentlyAction(teacherId: string) {
           details: `Deleted teacher ${teacher.user.name} (${teacher.user.email})`,
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/teachers");
     revalidatePath("/dashboard/admin/timetable");

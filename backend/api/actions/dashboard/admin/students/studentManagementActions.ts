@@ -60,6 +60,29 @@ const studentUpdateSchema = studentCreateSchema.extend({
   parentStatus: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
 });
 
+function formatActionError(error: unknown, fallback: string): string {
+  if (error instanceof z.ZodError) {
+    return error.issues?.[0]?.message || "Validation failed";
+  }
+  const code = (error as { code?: string })?.code;
+  const msg = error instanceof Error ? error.message : String(error || "");
+  if (
+    code === "P2028" ||
+    code === "P2024" ||
+    code === "P1001" ||
+    /transaction already closed|transaction api error|can't reach database|timed out/i.test(msg)
+  ) {
+    return "Database busy, please retry.";
+  }
+  if (code === "P2002") {
+    return "A record with that email, roll number, or admission number already exists.";
+  }
+  if (msg.includes("Invalid `prisma.") || msg.includes("invocation:")) {
+    return fallback;
+  }
+  return msg || fallback;
+}
+
 export async function createStudentAction(rawData: z.infer<typeof studentCreateSchema>) {
   try {
     const session = await getServerSession(getAuthOptions());
@@ -89,30 +112,50 @@ export async function createStudentAction(rawData: z.infer<typeof studentCreateS
     }
 
     let parentId = validated.existingParentId || null;
+    let newParentPayload: {
+      name: string;
+      email: string;
+      googleEmail: string | null;
+      passwordHash: string;
+      phone: string | null;
+      alternatePhone: string | null;
+      occupation: string | null;
+    } | null = null;
 
-    // Run transaction
+    if (!parentId && validated.parentEmail?.trim()) {
+      const normParentEmail = validated.parentEmail.trim().toLowerCase();
+      const normGoogleEmail = validated.parentGoogleEmail?.trim().toLowerCase() || null;
+
+      const existingEmail = await prisma.user.findFirst({
+        where: { email: { equals: normParentEmail, mode: "insensitive" } }
+      });
+      if (existingEmail) {
+        return { error: `Email "${normParentEmail}" is already used. Select "Link Existing Parent" if this is a sibling.` };
+      }
+
+      const plainPass = validated.parentPassword || "Parent@123";
+      const passwordHash = await bcrypt.hash(plainPass, 10);
+      newParentPayload = {
+        name: validated.parentName?.trim() || `${validated.firstName}'s Parent`,
+        email: normParentEmail,
+        googleEmail: normGoogleEmail,
+        passwordHash,
+        phone: validated.parentPhone?.trim() || null,
+        alternatePhone: validated.parentAlternatePhone?.trim() || null,
+        occupation: validated.parentOccupation?.trim() || null,
+      };
+    }
+
+    // Run transaction (writes only — zero bcrypt or pre-validation reads inside)
     const result = await prisma.$transaction(async (tx) => {
       // 1. If no existing parent linked, create new Parent & User if details provided
-      if (!parentId && validated.parentEmail?.trim()) {
-        const normParentEmail = validated.parentEmail.trim().toLowerCase();
-        const normGoogleEmail = validated.parentGoogleEmail?.trim().toLowerCase() || null;
-
-        const existingEmail = await tx.user.findFirst({
-          where: { email: { equals: normParentEmail, mode: "insensitive" } }
-        });
-        if (existingEmail) {
-          throw new Error(`Email "${normParentEmail}" is already used. Select "Link Existing Parent" if this is a sibling.`);
-        }
-
-        const plainPass = validated.parentPassword || "Parent@123";
-        const hashedPass = await bcrypt.hash(plainPass, 10);
-
+      if (!parentId && newParentPayload) {
         const parentUser = await tx.user.create({
           data: {
-            name: validated.parentName?.trim() || `${validated.firstName}'s Parent`,
-            email: normParentEmail,
-            googleEmail: normGoogleEmail,
-            password: hashedPass,
+            name: newParentPayload.name,
+            email: newParentPayload.email,
+            googleEmail: newParentPayload.googleEmail,
+            password: newParentPayload.passwordHash,
             role: "PARENT",
             status: "ACTIVE",
             sessionVersion: 1,
@@ -122,9 +165,9 @@ export async function createStudentAction(rawData: z.infer<typeof studentCreateS
         const parent = await tx.parent.create({
           data: {
             userId: parentUser.id,
-            phone: validated.parentPhone?.trim() || null,
-            alternatePhone: validated.parentAlternatePhone?.trim() || null,
-            occupation: validated.parentOccupation?.trim() || null,
+            phone: newParentPayload.phone,
+            alternatePhone: newParentPayload.alternatePhone,
+            occupation: newParentPayload.occupation,
             isActive: true,
           }
         });
@@ -173,7 +216,7 @@ export async function createStudentAction(rawData: z.infer<typeof studentCreateS
       });
 
       return { studentId: student.id };
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/students");
     await invalidateAllStatsCaches();
@@ -231,6 +274,111 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
       return { error: `Roll number "${validated.rollNumber}" is already in use in this class.` };
     }
 
+    // Pre-read & pre-hash ALL slow work BEFORE entering the transaction (prevents 5s pooler timeouts)
+    const existingBusAssignments =
+      validated.residenceType === "HOSTEL" || validated.isActive === false
+        ? await prisma.busStudent.findMany({
+            where: { studentId: student.id },
+            include: { bus: true },
+          })
+        : [];
+
+    const currentParentStudent = student.parents[0];
+    const targetParentId = validated.existingParentId || validated.parentId || currentParentStudent?.parentId;
+
+    let existingParentUpdate: {
+      parentId: string;
+      userId: string;
+      parentUpdates: Record<string, unknown>;
+      userUpdates: Record<string, unknown>;
+    } | null = null;
+
+    let brandNewParentPayload: {
+      name: string;
+      email: string;
+      googleEmail: string | null;
+      passwordHash: string;
+      phone: string | null;
+      alternatePhone: string | null;
+      occupation: string | null;
+    } | null = null;
+
+    if (targetParentId) {
+      const parentRecord = await prisma.parent.findUnique({
+        where: { id: targetParentId },
+        include: { user: true },
+      });
+
+      if (parentRecord) {
+        const parentUpdates: Record<string, unknown> = {};
+        if (validated.parentPhone !== undefined) parentUpdates.phone = validated.parentPhone.trim() || null;
+        if (validated.parentAlternatePhone !== undefined) parentUpdates.alternatePhone = validated.parentAlternatePhone.trim() || null;
+        if (validated.parentOccupation !== undefined) parentUpdates.occupation = validated.parentOccupation.trim() || null;
+        parentUpdates.isActive = validated.parentStatus === "ACTIVE";
+
+        const userUpdates: Record<string, unknown> = {};
+        if (validated.parentName?.trim()) userUpdates.name = validated.parentName.trim();
+        if (validated.parentEmail?.trim()) {
+          const normEmail = validated.parentEmail.trim().toLowerCase();
+          if (normEmail !== parentRecord.user.email.toLowerCase()) {
+            const dup = await prisma.user.findFirst({
+              where: {
+                id: { not: parentRecord.userId },
+                email: { equals: normEmail, mode: "insensitive" },
+              },
+            });
+            if (dup) {
+              return { error: `Parent email "${normEmail}" is already used by another account.` };
+            }
+            userUpdates.email = normEmail;
+            userUpdates.sessionVersion = { increment: 1 };
+          }
+        }
+        if (validated.parentGoogleEmail !== undefined) {
+          userUpdates.googleEmail = validated.parentGoogleEmail.trim().toLowerCase() || null;
+        }
+        if (validated.parentPassword && validated.parentPassword.length >= 6) {
+          userUpdates.password = await bcrypt.hash(validated.parentPassword, 10);
+          userUpdates.sessionVersion = { increment: 1 };
+        }
+        if (validated.parentStatus !== parentRecord.user.status) {
+          userUpdates.status = validated.parentStatus;
+          if (validated.parentStatus === "INACTIVE") {
+            userUpdates.sessionVersion = { increment: 1 };
+          }
+        }
+
+        existingParentUpdate = {
+          parentId: targetParentId,
+          userId: parentRecord.userId,
+          parentUpdates,
+          userUpdates,
+        };
+      }
+    } else if (validated.parentEmail?.trim()) {
+      const normParentEmail = validated.parentEmail.trim().toLowerCase();
+      const normGoogleEmail = validated.parentGoogleEmail?.trim().toLowerCase() || null;
+
+      const existingEmail = await prisma.user.findFirst({
+        where: { email: { equals: normParentEmail, mode: "insensitive" } },
+      });
+      if (existingEmail) {
+        return { error: `Email "${normParentEmail}" is already in use.` };
+      }
+
+      const plainPass = validated.parentPassword || "Parent@123";
+      const passwordHash = await bcrypt.hash(plainPass, 10);
+      brandNewParentPayload = {
+        name: validated.parentName?.trim() || `${validated.firstName}'s Parent`,
+        email: normParentEmail,
+        googleEmail: normGoogleEmail,
+        passwordHash,
+        phone: validated.parentPhone?.trim() || null,
+        alternatePhone: validated.parentAlternatePhone?.trim() || null,
+        occupation: validated.parentOccupation?.trim() || null,
+      };
+    }
+
     await prisma.$transaction(async (tx) => {
       // 1. Update Student record
       await tx.student.update({
@@ -253,36 +401,22 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
       });
 
       // 1b. Automatic Bus unassignment if switched to HOSTEL or Deactivated (Day Scholar only rule)
-      if (validated.residenceType === "HOSTEL" || validated.isActive === false) {
-        const existingBusAssignments = await tx.busStudent.findMany({
+      if (existingBusAssignments.length > 0) {
+        await tx.busStudent.deleteMany({
           where: { studentId: student.id },
-          include: { bus: true },
         });
-
-        if (existingBusAssignments.length > 0) {
-          await tx.busStudent.deleteMany({
-            where: { studentId: student.id },
-          });
-
-          for (const ba of existingBusAssignments) {
-            await tx.busStatusLog.create({
-              data: {
-                busId: ba.busId,
-                status: ba.bus.status,
-                issueType: "OTHER",
-                description: `Auto-unassigned student ${validated.firstName.trim()} ${validated.lastName.trim()} (Roll: ${validated.rollNumber.trim()}): status changed to ${!validated.isActive ? "Inactive" : "Hosteller"}. Seat freed up.`,
-              },
-            });
-          }
-        }
+        await tx.busStatusLog.createMany({
+          data: existingBusAssignments.map((ba) => ({
+            busId: ba.busId,
+            status: ba.bus.status,
+            issueType: "OTHER",
+            description: `Auto-unassigned student ${validated.firstName.trim()} ${validated.lastName.trim()} (Roll: ${validated.rollNumber.trim()}): status changed to ${!validated.isActive ? "Inactive" : "Hosteller"}. Seat freed up.`,
+          })),
+        });
       }
 
-      // 2. Manage Parent Details & Credentials
-      const currentParentStudent = student.parents[0];
-      const targetParentId = validated.existingParentId || validated.parentId || currentParentStudent?.parentId;
-
+      // 2. Manage Parent Details & Credentials (pure writes inside tx)
       if (targetParentId) {
-        // If switching to an existing sibling's parent
         if (currentParentStudent && currentParentStudent.parentId !== targetParentId) {
           await tx.parentStudent.delete({
             where: {
@@ -297,83 +431,25 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
           });
         }
 
-        // Update target parent's profile and user credentials if fields provided
-        const parentRecord = await tx.parent.findUnique({
-          where: { id: targetParentId },
-          include: { user: true }
-        });
-
-        if (parentRecord) {
-          const parentUpdates: any = {};
-          if (validated.parentPhone !== undefined) parentUpdates.phone = validated.parentPhone.trim() || null;
-          if (validated.parentAlternatePhone !== undefined) parentUpdates.alternatePhone = validated.parentAlternatePhone.trim() || null;
-          if (validated.parentOccupation !== undefined) parentUpdates.occupation = validated.parentOccupation.trim() || null;
-          parentUpdates.isActive = validated.parentStatus === "ACTIVE";
-
+        if (existingParentUpdate) {
           await tx.parent.update({
-            where: { id: targetParentId },
-            data: parentUpdates
+            where: { id: existingParentUpdate.parentId },
+            data: existingParentUpdate.parentUpdates
           });
-
-          // Update User
-          const userUpdates: any = {};
-          if (validated.parentName?.trim()) userUpdates.name = validated.parentName.trim();
-          if (validated.parentEmail?.trim()) {
-            const normEmail = validated.parentEmail.trim().toLowerCase();
-            if (normEmail !== parentRecord.user.email.toLowerCase()) {
-              const dup = await tx.user.findFirst({
-                where: {
-                  id: { not: parentRecord.userId },
-                  email: { equals: normEmail, mode: "insensitive" }
-                }
-              });
-              if (dup) throw new Error(`Parent email "${normEmail}" is already used by another account.`);
-              userUpdates.email = normEmail;
-              userUpdates.sessionVersion = { increment: 1 };
-            }
-          }
-          if (validated.parentGoogleEmail !== undefined) {
-            userUpdates.googleEmail = validated.parentGoogleEmail.trim().toLowerCase() || null;
-          }
-          if (validated.parentPassword && validated.parentPassword.length >= 6) {
-            userUpdates.password = await bcrypt.hash(validated.parentPassword, 10);
-            userUpdates.sessionVersion = { increment: 1 };
-          }
-          if (validated.parentStatus !== parentRecord.user.status) {
-            userUpdates.status = validated.parentStatus;
-            if (validated.parentStatus === "INACTIVE") {
-              userUpdates.sessionVersion = { increment: 1 };
-            }
-          }
-
-          if (Object.keys(userUpdates).length > 0) {
+          if (Object.keys(existingParentUpdate.userUpdates).length > 0) {
             await tx.user.update({
-              where: { id: parentRecord.userId },
-              data: userUpdates
+              where: { id: existingParentUpdate.userId },
+              data: existingParentUpdate.userUpdates
             });
           }
         }
-      } else if (validated.parentEmail?.trim()) {
-        // Create brand new parent for this student
-        const normParentEmail = validated.parentEmail.trim().toLowerCase();
-        const normGoogleEmail = validated.parentGoogleEmail?.trim().toLowerCase() || null;
-
-        const existingEmail = await tx.user.findFirst({
-          where: { email: { equals: normParentEmail, mode: "insensitive" } }
-        });
-        if (existingEmail) {
-          throw new Error(`Email "${normParentEmail}" is already in use.`);
-        }
-
-        const plainPass = validated.parentPassword || "Parent@123";
-        const hashedPass = await bcrypt.hash(plainPass, 10);
-
+      } else if (brandNewParentPayload) {
         const parentUser = await tx.user.create({
           data: {
-            name: validated.parentName?.trim() || `${validated.firstName}'s Parent`,
-            email: normParentEmail,
-            googleEmail: normGoogleEmail,
-            password: hashedPass,
+            name: brandNewParentPayload.name,
+            email: brandNewParentPayload.email,
+            googleEmail: brandNewParentPayload.googleEmail,
+            password: brandNewParentPayload.passwordHash,
             role: "PARENT",
             status: "ACTIVE",
             sessionVersion: 1,
@@ -383,9 +459,9 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
         const newParent = await tx.parent.create({
           data: {
             userId: parentUser.id,
-            phone: validated.parentPhone?.trim() || null,
-            alternatePhone: validated.parentAlternatePhone?.trim() || null,
-            occupation: validated.parentOccupation?.trim() || null,
+            phone: brandNewParentPayload.phone,
+            alternatePhone: brandNewParentPayload.alternatePhone,
+            occupation: brandNewParentPayload.occupation,
             isActive: true,
           }
         });
@@ -405,7 +481,7 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
           details: `Updated student ${validated.firstName} ${validated.lastName} (Class ID: ${validated.classId})`,
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/students");
     revalidatePath("/admin/buses");
@@ -413,13 +489,7 @@ export async function updateStudentAction(rawData: z.infer<typeof studentUpdateS
     await invalidateAllStatsCaches();
     return { success: true };
   } catch (error: unknown) {
-    if (error instanceof z.ZodError) {
-      return { error: error.issues?.[0]?.message || "Validation failed" };
-    }
-    if (error instanceof Error) {
-      return { error: error.message };
-    }
-    return { error: "Failed to update student." };
+    return { error: formatActionError(error, "Failed to update student.") };
   }
 }
 
@@ -436,6 +506,12 @@ export async function toggleStudentStatusAction(studentId: string) {
     if (!student) return { error: "Student not found." };
 
     const newIsActive = !student.isActive;
+    const existingBusAssignments = !newIsActive
+      ? await prisma.busStudent.findMany({
+          where: { studentId },
+          include: { bus: true },
+        })
+      : [];
 
     await prisma.$transaction(async (tx) => {
       await tx.student.update({
@@ -444,28 +520,18 @@ export async function toggleStudentStatusAction(studentId: string) {
       });
 
       // Automatic Bus unassignment if deactivated (Day Scholar only rule)
-      if (!newIsActive) {
-        const existingBusAssignments = await tx.busStudent.findMany({
+      if (existingBusAssignments.length > 0) {
+        await tx.busStudent.deleteMany({
           where: { studentId },
-          include: { bus: true },
         });
-
-        if (existingBusAssignments.length > 0) {
-          await tx.busStudent.deleteMany({
-            where: { studentId },
-          });
-
-          for (const ba of existingBusAssignments) {
-            await tx.busStatusLog.create({
-              data: {
-                busId: ba.busId,
-                status: ba.bus.status,
-                issueType: "OTHER",
-                description: `Auto-unassigned student ${student.firstName} ${student.lastName} (Roll: ${student.rollNumber}): student deactivated. Seat freed up.`,
-              },
-            });
-          }
-        }
+        await tx.busStatusLog.createMany({
+          data: existingBusAssignments.map((ba) => ({
+            busId: ba.busId,
+            status: ba.bus.status,
+            issueType: "OTHER",
+            description: `Auto-unassigned student ${student.firstName} ${student.lastName} (Roll: ${student.rollNumber}): student deactivated. Seat freed up.`,
+          })),
+        });
       }
 
       await tx.auditLog.create({
@@ -477,7 +543,7 @@ export async function toggleStudentStatusAction(studentId: string) {
           details: `${newIsActive ? "Activated" : "Deactivated"} student ${student.firstName} ${student.lastName}`,
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     revalidatePath("/dashboard/admin/students");
     revalidatePath("/admin/buses");
@@ -485,8 +551,7 @@ export async function toggleStudentStatusAction(studentId: string) {
     await invalidateAllStatsCaches();
     return { success: true, newStatus: newIsActive };
   } catch (error: unknown) {
-    if (error instanceof Error) return { error: error.message };
-    return { error: "Failed to toggle student status." };
+    return { error: formatActionError(error, "Failed to toggle student status.") };
   }
 }
 

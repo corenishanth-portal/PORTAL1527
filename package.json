@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:unit": "vitest run lib tests/consistency/formulas.test.ts",
     "test:notifications": "vitest run tests/notifications",
+    "test:scan": "vitest run tests/scanning",
+    "test:upload": "vitest run tests/scanning",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
     "db:sync": "node scripts/sync-neon-to-supabase.js",

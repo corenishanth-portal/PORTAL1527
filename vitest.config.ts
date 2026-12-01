@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       "tests/consistency/**/*.test.ts",
       "tests/notifications/**/*.test.ts",
+      "tests/scanning/**/*.test.ts",
       "lib/**/__tests__/**/*.test.ts",
     ],
     testTimeout: 30000,

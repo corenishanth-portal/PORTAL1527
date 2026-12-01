@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
-import { getFirebaseAdminApp, sendFcmMulticast } from "@/lib/firebaseAdmin";
+import { getFirebaseAdminStatus, sendFcmMulticast } from "@/lib/firebaseAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -162,12 +162,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const firebaseApp = getFirebaseAdminApp();
-  if (!firebaseApp) {
+  const fbStatus = getFirebaseAdminStatus();
+  if (!fbStatus.app) {
     return NextResponse.json(
       {
         success: false,
         error:
+          fbStatus.error ||
           "Firebase Admin SDK is not configured. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.",
       },
       { status: 503 }

@@ -69,6 +69,18 @@ export async function GET(req: Request) {
         present: Boolean(process.env.FIREBASE_SERVICE_ACCOUNT),
         length: process.env.FIREBASE_SERVICE_ACCOUNT ? process.env.FIREBASE_SERVICE_ACCOUNT.length : 0,
       },
+      FIREBASE_PROJECT_ID: {
+        present: Boolean(process.env.FIREBASE_PROJECT_ID),
+        length: process.env.FIREBASE_PROJECT_ID ? process.env.FIREBASE_PROJECT_ID.length : 0,
+      },
+      FIREBASE_CLIENT_EMAIL: {
+        present: Boolean(process.env.FIREBASE_CLIENT_EMAIL),
+        length: process.env.FIREBASE_CLIENT_EMAIL ? process.env.FIREBASE_CLIENT_EMAIL.length : 0,
+      },
+      FIREBASE_PRIVATE_KEY: {
+        present: Boolean(process.env.FIREBASE_PRIVATE_KEY),
+        length: process.env.FIREBASE_PRIVATE_KEY ? process.env.FIREBASE_PRIVATE_KEY.length : 0,
+      },
       DATABASE_URL: {
         present: Boolean(process.env.DATABASE_URL),
         length: process.env.DATABASE_URL ? process.env.DATABASE_URL.length : 0,

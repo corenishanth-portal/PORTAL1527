@@ -47,6 +47,14 @@ try {
 let firebaseApp: App | null = null;
 let firebaseInitialized = false;
 
+function stripQuotes(val: string): string {
+  const t = val.trim();
+  if (t.length >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))) {
+    return t.slice(1, -1).trim();
+  }
+  return t;
+}
+
 function getFirebaseAdmin(): App | null {
   if (firebaseApp) return firebaseApp;
   const existingApps = getApps();
@@ -55,27 +63,51 @@ function getFirebaseAdmin(): App | null {
     return firebaseApp;
   }
 
-  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!serviceAccountJson) {
-    if (!firebaseInitialized) {
-      console.warn(
-        "[Notify] FIREBASE_SERVICE_ACCOUNT env var not provided. Android native FCM push disabled."
-      );
-      firebaseInitialized = true;
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT
+    ? stripQuotes(process.env.FIREBASE_SERVICE_ACCOUNT)
+    : "";
+
+  if (serviceAccountJson) {
+    try {
+      const serviceAccount = JSON.parse(serviceAccountJson);
+      if (typeof serviceAccount.private_key === "string") {
+        serviceAccount.private_key = stripQuotes(serviceAccount.private_key).replace(/\\n/g, "\n");
+      }
+      firebaseApp = initializeApp({
+        credential: cert(serviceAccount),
+      });
+      return firebaseApp;
+    } catch (e) {
+      console.warn("[Notify] Failed to parse FIREBASE_SERVICE_ACCOUNT JSON:", e instanceof Error ? e.message : String(e));
+      return null;
     }
-    return null;
   }
 
-  try {
-    const serviceAccount = JSON.parse(serviceAccountJson);
-    firebaseApp = initializeApp({
-      credential: cert(serviceAccount),
-    });
-    return firebaseApp;
-  } catch (e) {
-    console.warn("[Notify] Failed to parse FIREBASE_SERVICE_ACCOUNT JSON:", e);
-    return null;
+  const projectId = process.env.FIREBASE_PROJECT_ID ? stripQuotes(process.env.FIREBASE_PROJECT_ID) : "";
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL ? stripQuotes(process.env.FIREBASE_CLIENT_EMAIL) : "";
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY
+    ? stripQuotes(process.env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, "\n")
+    : "";
+
+  if (projectId && clientEmail && privateKey) {
+    try {
+      firebaseApp = initializeApp({
+        credential: cert({ projectId, clientEmail, privateKey }),
+      });
+      return firebaseApp;
+    } catch (e) {
+      console.warn("[Notify] Failed to initialize Firebase Admin from split env vars:", e instanceof Error ? e.message : String(e));
+      return null;
+    }
   }
+
+  if (!firebaseInitialized) {
+    console.warn(
+      "[Notify] Firebase Admin credentials not configured. Android native FCM push disabled."
+    );
+    firebaseInitialized = true;
+  }
+  return null;
 }
 
 export interface UniversalNotificationOptions {

@@ -9,10 +9,177 @@ const FCM_CONCURRENCY = 5;
 const globalForFirebase = globalThis as unknown as {
   firebaseAdminApp?: App | null;
   firebaseWarned?: boolean;
+  firebaseLastError?: string;
 };
 
-function normalizePrivateKey(key: string): string {
-  return key.replace(/\\n/g, "\n");
+function stripSurroundingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+export function normalizePrivateKey(key: string): string {
+  return stripSurroundingQuotes(key).replace(/\\n/g, "\n").trim();
+}
+
+function isValidPemPrivateKey(key: string): boolean {
+  return (
+    key.includes("-----BEGIN") &&
+    key.includes("PRIVATE KEY-----") &&
+    key.includes("-----END")
+  );
+}
+
+export interface FirebaseAdminStatus {
+  configured: boolean;
+  app: App | null;
+  error?: string;
+  missing?: string[];
+  malformed?: string[];
+}
+
+export function resetFirebaseAdminCacheForTests(): void {
+  globalForFirebase.firebaseAdminApp = undefined;
+  globalForFirebase.firebaseWarned = false;
+  globalForFirebase.firebaseLastError = undefined;
+}
+
+/**
+ * Validates Firebase Admin credentials, initializes once per server runtime,
+ * and returns a structured status with exact missing/malformed variable names
+ * (never printing secret values).
+ */
+export function getFirebaseAdminStatus(): FirebaseAdminStatus {
+  if (globalForFirebase.firebaseAdminApp) {
+    return { configured: true, app: globalForFirebase.firebaseAdminApp };
+  }
+
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    globalForFirebase.firebaseAdminApp = existingApps[0]!;
+    return { configured: true, app: globalForFirebase.firebaseAdminApp };
+  }
+
+  try {
+    const rawJsonEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
+    const rawJson = rawJsonEnv ? stripSurroundingQuotes(rawJsonEnv) : "";
+
+    if (rawJson) {
+      let parsed: {
+        project_id?: string;
+        client_email?: string;
+        private_key?: string;
+      };
+      try {
+        parsed = JSON.parse(rawJson);
+      } catch {
+        const msg = "Firebase Admin SDK configuration error: FIREBASE_SERVICE_ACCOUNT is malformed JSON.";
+        if (!globalForFirebase.firebaseWarned) {
+          console.error(`[firebaseAdmin] ${msg}`);
+          globalForFirebase.firebaseWarned = true;
+        }
+        globalForFirebase.firebaseLastError = msg;
+        return { configured: false, app: null, error: msg, malformed: ["FIREBASE_SERVICE_ACCOUNT"] };
+      }
+
+      const missingFields: string[] = [];
+      const malformedFields: string[] = [];
+
+      const pid = typeof parsed.project_id === "string" ? stripSurroundingQuotes(parsed.project_id) : "";
+      const email = typeof parsed.client_email === "string" ? stripSurroundingQuotes(parsed.client_email) : "";
+      const pkey = typeof parsed.private_key === "string" ? normalizePrivateKey(parsed.private_key) : "";
+
+      if (!pid) missingFields.push("FIREBASE_SERVICE_ACCOUNT.project_id");
+      if (!email) missingFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
+      else if (!email.includes("@")) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
+      if (!pkey) missingFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
+      else if (!isValidPemPrivateKey(pkey)) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
+
+      if (missingFields.length > 0 || malformedFields.length > 0) {
+        const parts: string[] = [];
+        if (missingFields.length > 0) parts.push(`missing ${missingFields.join(", ")}`);
+        if (malformedFields.length > 0) parts.push(`malformed ${malformedFields.join(", ")}`);
+        const msg = `Firebase Admin SDK configuration error: ${parts.join("; ")}.`;
+        if (!globalForFirebase.firebaseWarned) {
+          console.error(`[firebaseAdmin] ${msg}`);
+          globalForFirebase.firebaseWarned = true;
+        }
+        globalForFirebase.firebaseLastError = msg;
+        return { configured: false, app: null, error: msg, missing: missingFields, malformed: malformedFields };
+      }
+
+      const app = initializeApp({
+        credential: cert({
+          projectId: pid,
+          clientEmail: email,
+          privateKey: pkey,
+        }),
+      });
+      globalForFirebase.firebaseAdminApp = app;
+      globalForFirebase.firebaseLastError = undefined;
+      return { configured: true, app };
+    }
+
+    const projectId = process.env.FIREBASE_PROJECT_ID
+      ? stripSurroundingQuotes(process.env.FIREBASE_PROJECT_ID)
+      : "";
+    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
+      ? stripSurroundingQuotes(process.env.FIREBASE_CLIENT_EMAIL)
+      : "";
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY
+      ? normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY)
+      : "";
+
+    const missing: string[] = [];
+    const malformed: string[] = [];
+
+    if (!projectId) missing.push("FIREBASE_PROJECT_ID");
+    if (!clientEmail) {
+      missing.push("FIREBASE_CLIENT_EMAIL");
+    } else if (!clientEmail.includes("@")) {
+      malformed.push("FIREBASE_CLIENT_EMAIL");
+    }
+    if (!privateKey) {
+      missing.push("FIREBASE_PRIVATE_KEY");
+    } else if (!isValidPemPrivateKey(privateKey)) {
+      malformed.push("FIREBASE_PRIVATE_KEY");
+    }
+
+    if (missing.length > 0 || malformed.length > 0) {
+      const parts: string[] = [];
+      if (missing.length > 0) parts.push(`missing ${missing.join(", ")}`);
+      if (malformed.length > 0) parts.push(`malformed ${malformed.join(", ")}`);
+      const msg = `Firebase Admin SDK is not configured: ${parts.join("; ")}.`;
+      if (!globalForFirebase.firebaseWarned) {
+        console.warn(`[firebaseAdmin] ${msg}`);
+        globalForFirebase.firebaseWarned = true;
+      }
+      globalForFirebase.firebaseLastError = msg;
+      return { configured: false, app: null, error: msg, missing, malformed };
+    }
+
+    const app = initializeApp({
+      credential: cert({
+        projectId,
+        clientEmail,
+        privateKey,
+      }),
+    });
+    globalForFirebase.firebaseAdminApp = app;
+    globalForFirebase.firebaseLastError = undefined;
+    return { configured: true, app };
+  } catch (err) {
+    const msg = `Firebase Admin SDK initialization failed: ${err instanceof Error ? err.message : String(err)}`;
+    console.error("[firebaseAdmin] Initialization failed:", err instanceof Error ? err.message : String(err));
+    globalForFirebase.firebaseLastError = msg;
+    return { configured: false, app: null, error: msg };
+  }
 }
 
 /**
@@ -21,70 +188,7 @@ function normalizePrivateKey(key: string): string {
  * FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY. Never crashes if unconfigured.
  */
 export function getFirebaseAdminApp(): App | null {
-  if (globalForFirebase.firebaseAdminApp) {
-    return globalForFirebase.firebaseAdminApp;
-  }
-
-  const existingApps = getApps();
-  if (existingApps.length > 0) {
-    globalForFirebase.firebaseAdminApp = existingApps[0]!;
-    return globalForFirebase.firebaseAdminApp;
-  }
-
-  try {
-    const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
-    if (rawJson) {
-      const parsed = JSON.parse(rawJson) as {
-        project_id?: string;
-        client_email?: string;
-        private_key?: string;
-      };
-      if (!parsed.project_id || !parsed.client_email || !parsed.private_key) {
-        if (!globalForFirebase.firebaseWarned) {
-          console.error("[firebaseAdmin] FIREBASE_SERVICE_ACCOUNT is missing required fields.");
-          globalForFirebase.firebaseWarned = true;
-        }
-        return null;
-      }
-      const app = initializeApp({
-        credential: cert({
-          projectId: parsed.project_id,
-          clientEmail: parsed.client_email,
-          privateKey: normalizePrivateKey(parsed.private_key),
-        }),
-      });
-      globalForFirebase.firebaseAdminApp = app;
-      return app;
-    }
-
-    const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
-
-    if (projectId && clientEmail && privateKey) {
-      const app = initializeApp({
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey: normalizePrivateKey(privateKey),
-        }),
-      });
-      globalForFirebase.firebaseAdminApp = app;
-      return app;
-    }
-
-    if (!globalForFirebase.firebaseWarned) {
-      console.warn("[firebaseAdmin] Firebase credentials not configured; FCM push disabled.");
-      globalForFirebase.firebaseWarned = true;
-    }
-    return null;
-  } catch (err) {
-    console.error(
-      "[firebaseAdmin] Initialization failed:",
-      err instanceof Error ? err.message : String(err)
-    );
-    return null;
-  }
+  return getFirebaseAdminStatus().app;
 }
 
 export interface FcmMulticastResult {
@@ -117,17 +221,18 @@ export async function sendFcmMulticast(
     return { configured: true, successCount: 0, failureCount: 0, removedTokens: 0, durationMs: 0 };
   }
 
-  const app = getFirebaseAdminApp();
-  if (!app) {
+  const fbStatus = getFirebaseAdminStatus();
+  if (!fbStatus.app) {
     return {
       configured: false,
       successCount: 0,
       failureCount: 0,
       removedTokens: 0,
       durationMs: Date.now() - startedAt,
-      error: "Firebase Admin credentials are not configured.",
+      error: fbStatus.error || "Firebase Admin credentials are not configured.",
     };
   }
+  const app = fbStatus.app;
 
   try {
     const messaging = getMessaging(app);

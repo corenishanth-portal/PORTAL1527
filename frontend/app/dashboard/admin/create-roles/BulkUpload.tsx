@@ -184,22 +184,27 @@ export default function BulkUpload({
 
   const performScan = (targetFile: File, useAutoFix: boolean = autoFixEnabled) => {
     startTransition(async () => {
-      setGeneralError(null);
-      setScanResult(null);
+      try {
+        setGeneralError(null);
+        setScanResult(null);
 
-      const formData = new FormData();
-      formData.append("file", targetFile);
-      formData.append("autoFix", String(useAutoFix));
-      if (activeClasses.length > 0) {
-        formData.append("fallbackClasses", JSON.stringify(activeClasses));
-      }
+        const formData = new FormData();
+        formData.append("file", targetFile);
+        formData.append("autoFix", String(useAutoFix));
+        if (activeClasses.length > 0) {
+          formData.append("fallbackClasses", JSON.stringify(activeClasses));
+        }
 
-      const res = await scanExcelFileAction(formData, type);
-      if (!res.success) {
-        setGeneralError(res.error || "Failed to scan Excel file.");
-        if (res.result) setScanResult(res.result);
-      } else if (res.result) {
-        setScanResult(res.result);
+        const res = await scanExcelFileAction(formData, type);
+        if (!res.success) {
+          setGeneralError(res.error || "Failed to scan Excel file.");
+          if (res.result) setScanResult(res.result);
+        } else if (res.result) {
+          setScanResult(res.result);
+        }
+      } catch (err) {
+        console.error("performScan failed:", err);
+        setGeneralError(err instanceof Error ? err.message : "Failed to scan Excel file. Please reload and try again.");
       }
     });
   };
@@ -208,15 +213,20 @@ export default function BulkUpload({
   const handleRevalidateAll = () => {
     if (!scanResult) return;
     startTransition(async () => {
-      const rawRows = scanResult.rows.map(r => r.data);
-      const res = await revalidateExcelRowsAction(rawRows, type, {
-        autoFix: autoFixEnabled,
-        fallbackClasses: activeClasses,
-      });
-      if (res.success && res.result) {
-        setScanResult(res.result);
-      } else {
-        setGeneralError(res.error || "Revalidation failed.");
+      try {
+        const rawRows = scanResult.rows.map(r => r.data);
+        const res = await revalidateExcelRowsAction(rawRows, type, {
+          autoFix: autoFixEnabled,
+          fallbackClasses: activeClasses,
+        });
+        if (res.success && res.result) {
+          setScanResult(res.result);
+        } else {
+          setGeneralError(res.error || "Revalidation failed.");
+        }
+      } catch (err) {
+        console.error("handleRevalidateAll failed:", err);
+        setGeneralError(err instanceof Error ? err.message : "Revalidation failed. Please try again.");
       }
     });
   };

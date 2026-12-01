@@ -19,9 +19,23 @@ export default function DashboardError({
     (error.message || "UNKNOWN").split("").reduce((acc, char) => (acc << 5) - acc + char.charCodeAt(0), 0)
   ).toString(36).toUpperCase().slice(0, 6)}`;
 
+  const isChunkOrDeployError =
+    error.name === "ChunkLoadError" ||
+    /loading chunk|dynamically imported module|failed to find server action|unexpected response was received from the server/i.test(
+      error.message || ""
+    );
+
   useEffect(() => {
     console.error(`[DashboardError][${errorCode}]`, error);
-  }, [error, errorCode]);
+    if (isChunkOrDeployError && typeof window !== "undefined") {
+      const key = "srt_chunk_reload_at";
+      const last = Number(sessionStorage.getItem(key) || "0");
+      if (Date.now() - last > 15000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+      }
+    }
+  }, [error, errorCode, isChunkOrDeployError]);
 
   const handleCopy = () => {
     const errorDetails = `Error Code: ${errorCode}\nMessage: ${error.message || "Unknown error"}\nDigest: ${error.digest || "N/A"}\nTime: ${new Date().toISOString()}`;
@@ -114,7 +128,13 @@ export default function DashboardError({
       >
         <button
           type="button"
-          onClick={() => reset()}
+          onClick={() => {
+            if (isChunkOrDeployError && typeof window !== "undefined") {
+              window.location.reload();
+            } else {
+              reset();
+            }
+          }}
           style={{
             display: "inline-flex",
             alignItems: "center",

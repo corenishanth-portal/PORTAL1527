@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireSession } from "@/lib/auth/routeAuth";
 import { getUnreadNotificationStats } from "@/backend/services/stats";
 import { withDbRetry } from "@/lib/db";
 import { ServerTimer } from "@/lib/perf/serverTimer";
@@ -13,17 +11,12 @@ export async function GET(req: NextRequest) {
   const timer = new ServerTimer("/api/notifications/unread-count", "GET");
 
   try {
-    const token = await timer.measure("auth", () =>
-      getToken({
-        req,
-        secret: process.env.NEXTAUTH_SECRET || process.env.SUPABASE_JWT_SECRET,
-      })
-    );
+    const auth = await timer.measure("auth", () => requireSession(req));
 
-    if (token?.isRevoked) {
+    if (!auth.ok) {
       timer.logSummary(401);
       return NextResponse.json(
-        { unreadCount: 0, hasBusAlert: false, messageCount: 0, notificationCount: 0, busAlertCount: 0 },
+        { ok: false, error: "Unauthorized", unreadCount: 0, hasBusAlert: false, messageCount: 0, notificationCount: 0, busAlertCount: 0 },
         {
           status: 401,
           headers: { "Server-Timing": timer.getHeaderValue() },
@@ -31,19 +24,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const session = !token?.id ? await getServerSession(getAuthOptions()) : null;
-    const userId = (token?.id as string) || session?.user?.id;
-
-    if (!userId) {
-      timer.logSummary(401);
-      return NextResponse.json(
-        { unreadCount: 0, hasBusAlert: false, messageCount: 0, notificationCount: 0, busAlertCount: 0 },
-        {
-          status: 401,
-          headers: { "Server-Timing": timer.getHeaderValue() },
-        }
-      );
-    }
+    const userId = auth.user.id;
     // Prefer header 'x-cleared-time' so URL remains clean and static for deduplication
     const clearedTimeParam =
       req.headers.get("x-cleared-time") || req.nextUrl.searchParams.get("clearedTime");
@@ -54,7 +35,7 @@ export async function GET(req: NextRequest) {
       withDbRetry(() => getUnreadNotificationStats(userId, { clearedAfter }))
     );
 
-    timer.logSummary(200, (token?.role as string) || session?.user?.role);
+    timer.logSummary(200, auth.user.role);
 
     return NextResponse.json(
       {

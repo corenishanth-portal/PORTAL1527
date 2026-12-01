@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireRole, jsonError } from "@/lib/auth/routeAuth";
 import { dispatchNotification } from "@/lib/dispatcher";
 
 export const dynamic = "force-dynamic";
@@ -12,22 +11,14 @@ export const maxDuration = 15;
  */
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(getAuthOptions());
-    if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    const role = String(session.user.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "TEACHER") {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const auth = await requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"], req);
+    if (!auth.ok) {
+      return auth.response;
     }
 
     const body = await req.json().catch(() => null);
     if (!body || !body.title || !body.body) {
-      return NextResponse.json(
-        { success: false, error: "title and body are required." },
-        { status: 400 }
-      );
+      return jsonError(400, "title and body are required.", auth.requestId);
     }
 
     void dispatchNotification({
@@ -39,7 +30,7 @@ export async function POST(req: Request) {
       tag: typeof body.tag === "string" ? body.tag : undefined,
       audience: body.audience,
       recipients: body.recipients,
-      excludeUserId: session.user.id,
+      excludeUserId: auth.user.id,
     }).catch((err) => {
       console.error("[POST /api/push/send] Async dispatch error:", err instanceof Error ? err.message : String(err));
     });

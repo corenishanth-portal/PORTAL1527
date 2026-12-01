@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
+import { requireSession } from "@/lib/auth/routeAuth";
 import {
   getAdminDashboardSummary,
   getUnreadNotificationStats,
@@ -71,37 +71,24 @@ export async function GET(req: NextRequest) {
   const timer = new ServerTimer("/api/bootstrap", "GET");
 
   try {
-    const token = await timer.measure("auth", () =>
-      getToken({
-        req,
-        secret: process.env.NEXTAUTH_SECRET || process.env.SUPABASE_JWT_SECRET,
-      })
-    );
+    const auth = await timer.measure("auth", () => requireSession(req));
 
-    if (!token?.id || token.isRevoked) {
+    if (!auth.ok) {
       timer.logSummary(401);
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        {
-          status: 401,
-          headers: {
-            "Server-Timing": timer.getHeaderValue(),
-            "Cache-Control": "no-store",
-          },
-        }
-      );
+      auth.response.headers.set("Server-Timing", timer.getHeaderValue());
+      return auth.response;
     }
 
-    const userId = String(token.id);
-    const role = normalizeRole(token.role ? String(token.role) : "USER");
+    const userId = auth.user.id;
+    const role = auth.user.role;
 
     // Optional strict role-scope guard if a client requests ?scopeRole=...
     const requestedScope = req.nextUrl.searchParams.get("scopeRole");
     if (requestedScope) {
       const scopeUpper = normalizeRole(requestedScope);
       const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
-      const available = Array.isArray(token.availableRoles)
-        ? (token.availableRoles as string[]).map((r) => normalizeRole(r))
+      const available = auth.user.availableRoles?.length
+        ? auth.user.availableRoles
         : [role];
       if (!isAdmin && scopeUpper !== role && !available.includes(scopeUpper)) {
         timer.logSummary(403, role);
@@ -142,8 +129,8 @@ export async function GET(req: NextRequest) {
         timestamp: new Date().toISOString(),
         user: {
           id: userId,
-          name: token.name || "User",
-          email: token.email || null,
+          name: auth.user.name || "User",
+          email: auth.user.email || null,
           role,
         },
         stats,

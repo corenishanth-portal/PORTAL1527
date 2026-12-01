@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { getToken } from "next-auth/jwt";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireSession } from "@/lib/auth/routeAuth";
 import { prisma } from "@/backend/db/prisma";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +10,11 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(getAuthOptions());
-    const token = !session?.user?.id
-      ? await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
-      : null;
-
-    const userId = session?.user?.id || (token?.id as string);
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireSession(req);
+    if (!auth.ok) {
+      return auth.response;
     }
+    const userId = auth.user.id;
 
     const body = await req.json().catch(() => ({}));
     const { endpoint } = body;

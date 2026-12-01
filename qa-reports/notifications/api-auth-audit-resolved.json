@@ -1,0 +1,958 @@
+[
+  {
+    "route": "/api/admin/classhub/special-classes",
+    "methods": "GET,POST,PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/classhub/special-classes/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/classhub/tours-events",
+    "methods": "GET,POST,PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/classhub/tours-events/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/diagnostics",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/diagnostics/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/excel-import/commit",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/excel-import/commit/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/excel-import/scan",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/excel-import/scan/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/notifications/diagnostics",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/notifications/diagnostics/route.ts",
+      "frontend/app/api/admin/notifications/diagnostics/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/push/broadcast-test",
+    "methods": "GET,POST",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/push/broadcast-test/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/settings/school-timing",
+    "methods": "GET,PUT",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/settings/school-timing/route.ts"
+    ]
+  },
+  {
+    "route": "/api/admin/timetable/scan",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/admin/timetable/scan/route.ts"
+    ]
+  },
+  {
+    "route": "/api/announcements/[id]",
+    "methods": "PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/announcements/[id]/route.ts",
+      "frontend/app/api/announcements/[id]/route.ts",
+      "backend/api/announcements/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/auth/session-status",
+    "methods": "GET,POST",
+    "auth": "JWT_ONLY",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/auth/session-status/route.ts",
+      "frontend/app/api/auth/session-status/route.ts"
+    ]
+  },
+  {
+    "route": "/api/auth/switch-role",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/auth/switch-role/route.ts"
+    ]
+  },
+  {
+    "route": "/api/auth/[...nextauth]",
+    "methods": "GET, POST",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/auth/[...nextauth]/route.ts",
+      "frontend/app/api/auth/[...nextauth]/route.ts"
+    ]
+  },
+  {
+    "route": "/api/bootstrap",
+    "methods": "GET",
+    "auth": "JWT_ONLY",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/bootstrap/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses/[id]/messages",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/[id]/messages/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses/[id]",
+    "methods": "GET,PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/[id]/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses/[id]/status",
+    "methods": "PATCH",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/[id]/status/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses/[id]/status-logs",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/[id]/status-logs/route.ts"
+    ]
+  },
+  {
+    "route": "/api/buses/[id]/students",
+    "methods": "POST,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/buses/[id]/students/route.ts"
+    ]
+  },
+  {
+    "route": "/api/classhub/sessions",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/classhub/sessions/route.ts"
+    ]
+  },
+  {
+    "route": "/api/complaints/[id]",
+    "methods": "PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/complaints/[id]/route.ts",
+      "frontend/app/api/complaints/[id]/route.ts",
+      "backend/api/complaints/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/cron/birthdays",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/cron/birthdays/route.ts"
+    ]
+  },
+  {
+    "route": "/api/cron/cleanup",
+    "methods": "GET",
+    "auth": "CRON_SECRET",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/cron/cleanup/route.ts",
+      "frontend/app/api/cron/cleanup/route.ts"
+    ]
+  },
+  {
+    "route": "/api/cron/cleanup-attachments",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/cron/cleanup-attachments/route.ts"
+    ]
+  },
+  {
+    "route": "/api/cron/keepalive",
+    "methods": "GET,POST",
+    "auth": "CRON_SECRET",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/cron/keepalive/route.ts"
+    ]
+  },
+  {
+    "route": "/api/emails/invite",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/emails/invite/route.ts",
+      "frontend/app/api/emails/invite/route.ts",
+      "backend/api/emails/invite/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/files/signed-url",
+    "methods": "POST,GET",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/files/signed-url/route.ts"
+    ]
+  },
+  {
+    "route": "/api/health/live",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/health/live/route.ts"
+    ]
+  },
+  {
+    "route": "/api/health",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/health/route.ts"
+    ]
+  },
+  {
+    "route": "/api/internal/cron/birthdays",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/internal/cron/birthdays/route.ts",
+      "app/api/cron/birthdays/route.ts"
+    ]
+  },
+  {
+    "route": "/api/internal/sync",
+    "methods": "GET,POST",
+    "auth": "CRON_SECRET",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/internal/sync/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages/broadcast",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/broadcast/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages/clear",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/clear/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages/thread",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/thread/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages/upload",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/upload/route.ts"
+    ]
+  },
+  {
+    "route": "/api/messages/[id]",
+    "methods": "PATCH,DELETE",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/messages/[id]/route.ts",
+      "frontend/app/api/messages/[id]/route.ts",
+      "backend/api/messages/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/notification-preferences",
+    "methods": "GET,PUT",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notification-preferences/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/mark-read",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/mark-read/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/outbox/process",
+    "methods": "POST,GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/outbox/process/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/push/dispatch-active",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/push/dispatch-active/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/push/public-key",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/push/public-key/route.ts",
+      "frontend/app/api/notifications/push/public-key/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/push/subscribe",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/push/subscribe/route.ts",
+      "frontend/app/api/notifications/push/subscribe/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/push/unsubscribe",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/push/unsubscribe/route.ts",
+      "frontend/app/api/notifications/push/unsubscribe/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/read-all",
+    "methods": "PATCH",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/read-all/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/register",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/register/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications",
+    "methods": "GET",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/unread-count",
+    "methods": "GET",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/unread-count/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/unseen",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/unseen/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/[id]/read",
+    "methods": "PATCH",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/[id]/read/route.ts"
+    ]
+  },
+  {
+    "route": "/api/notifications/[id]",
+    "methods": "DELETE",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/notifications/[id]/route.ts"
+    ]
+  },
+  {
+    "route": "/api/parent/bus",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/parent/bus/route.ts"
+    ]
+  },
+  {
+    "route": "/api/parent/report-cards/verify",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/parent/report-cards/verify/route.ts",
+      "frontend/app/api/parent/report-cards/verify/route.ts",
+      "backend/api/parent/report-cards/verify/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/pdf/birthdays",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/pdf/birthdays/route.ts"
+    ]
+  },
+  {
+    "route": "/api/pdf/parent/[id]",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/pdf/parent/[id]/route.ts",
+      "frontend/app/api/pdf/parent/[id]/route.ts",
+      "backend/api/pdf/parent/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/pdf/report-card",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/pdf/report-card/route.ts",
+      "frontend/app/api/pdf/report-card/route.ts",
+      "backend/api/pdf/report-card/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/pdf/student/[id]",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/pdf/student/[id]/route.ts",
+      "frontend/app/api/pdf/student/[id]/route.ts",
+      "backend/api/pdf/student/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/pdf/teacher/[id]",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/pdf/teacher/[id]/route.ts",
+      "frontend/app/api/pdf/teacher/[id]/route.ts",
+      "backend/api/pdf/teacher/[id]/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/ping",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/ping/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/diagnostics",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": true,
+    "trustsQuery": true,
+    "resolvedTo": [
+      "app/api/push/diagnostics/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/public-key",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/public-key/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/register",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/register/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/send",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/send/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/subscribe",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/subscribe/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/test",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/test/route.ts"
+    ]
+  },
+  {
+    "route": "/api/push/unsubscribe",
+    "methods": "POST",
+    "auth": "SESSION+JWT",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/push/unsubscribe/route.ts"
+    ]
+  },
+  {
+    "route": "/api/report-cards/extract",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/report-cards/extract/route.ts"
+    ]
+  },
+  {
+    "route": "/api/report-cards/template",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/report-cards/template/route.ts"
+    ]
+  },
+  {
+    "route": "/api/report-cards/[testId]/export",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/report-cards/[testId]/export/route.ts"
+    ]
+  },
+  {
+    "route": "/api/staff/my-bus",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/staff/my-bus/route.ts"
+    ]
+  },
+  {
+    "route": "/api/stats/summary",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/stats/summary/route.ts"
+    ]
+  },
+  {
+    "route": "/api/teacher/marks",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/teacher/marks/route.ts",
+      "frontend/app/api/teacher/marks/route.ts",
+      "backend/api/teacher/marks/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/teacher/report-cards/dispatch-one",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/teacher/report-cards/dispatch-one/route.ts"
+    ]
+  },
+  {
+    "route": "/api/teacher/report-cards/scan",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/teacher/report-cards/scan/route.ts"
+    ]
+  },
+  {
+    "route": "/api/uploads/cleanup",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/uploads/cleanup/route.ts"
+    ]
+  },
+  {
+    "route": "/api/uploads/complete",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/uploads/complete/route.ts"
+    ]
+  },
+  {
+    "route": "/api/uploads/file/[id]",
+    "methods": "GET",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/uploads/file/[id]/route.ts"
+    ]
+  },
+  {
+    "route": "/api/uploads/presign",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/uploads/presign/route.ts"
+    ]
+  },
+  {
+    "route": "/api/uploads/stream",
+    "methods": "POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/uploads/stream/route.ts"
+    ]
+  },
+  {
+    "route": "/api/user/preferences",
+    "methods": "GET,PATCH",
+    "auth": "SESSION",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/user/preferences/route.ts",
+      "frontend/app/api/user/preferences/route.ts",
+      "backend/api/user/preferences/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/users",
+    "methods": "GET,POST",
+    "auth": "SESSION",
+    "hasRoleCheck": true,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/users/route.ts",
+      "frontend/app/api/users/route.ts",
+      "backend/api/users/routeHandler.ts"
+    ]
+  },
+  {
+    "route": "/api/warmup",
+    "methods": "GET",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/warmup/route.ts"
+    ]
+  },
+  {
+    "route": "/api/[...catchall]",
+    "methods": "GET,POST,PUT,PATCH,DELETE",
+    "auth": "NONE/PUBLIC",
+    "hasRoleCheck": false,
+    "trustsBody": false,
+    "trustsQuery": false,
+    "resolvedTo": [
+      "app/api/[...catchall]/route.ts"
+    ]
+  }
+]

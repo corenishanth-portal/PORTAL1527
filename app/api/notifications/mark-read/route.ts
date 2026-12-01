@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireSession } from "@/lib/auth/routeAuth";
 import { prisma } from "@/backend/db/prisma";
 import { invalidateUserNotifCache } from "@/backend/api/actions/notifications/unifiedNotificationActions";
 import { invalidateAllStatsCaches } from "@/backend/services/stats";
@@ -9,11 +8,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(getAuthOptions());
-    const targetUserId = session?.user?.id;
-    if (!targetUserId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireSession(req);
+    if (!auth.ok) {
+      return auth.response;
     }
+    const targetUserId = auth.user.id;
 
     const body = await req.json().catch(() => ({}));
     const { notificationId, markAll = false } = body;

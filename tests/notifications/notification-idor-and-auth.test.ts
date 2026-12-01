@@ -5,6 +5,10 @@ const {
   mockGetServerSession,
   mockGetToken,
   mockNotifUpdateMany,
+  mockNotifFindUnique,
+  mockNotifUpdate,
+  mockNotifDelete,
+  mockGetUnreadStats,
   mockPushUpdateMany,
   mockPushFindUnique,
   mockPushUpsert,
@@ -13,6 +17,16 @@ const {
   mockGetServerSession: vi.fn(),
   mockGetToken: vi.fn(),
   mockNotifUpdateMany: vi.fn(async () => ({ count: 1 })),
+  mockNotifFindUnique: vi.fn(async () => ({ id: "victim-notif-1", userId: "victim-user-id" })),
+  mockNotifUpdate: vi.fn(async () => ({ id: "victim-notif-1", isRead: true })),
+  mockNotifDelete: vi.fn(async () => ({ id: "victim-notif-1" })),
+  mockGetUnreadStats: vi.fn(async () => ({
+    unreadCount: 3,
+    hasBusAlert: false,
+    messageCount: 1,
+    notificationCount: 2,
+    busAlertCount: 0,
+  })),
   mockPushUpdateMany: vi.fn(async () => ({ count: 1 })),
   mockPushFindUnique: vi.fn(async () => null),
   mockPushUpsert: vi.fn(async () => ({ id: "sub_1", userId: "victim", platform: "Web", deviceName: "Test" })),
@@ -27,6 +41,7 @@ vi.mock("@/backend/api/actions/notifications/unifiedNotificationActions", () => 
 }));
 vi.mock("@/backend/services/stats", () => ({
   invalidateAllStatsCaches: vi.fn(async () => {}),
+  getUnreadNotificationStats: mockGetUnreadStats,
 }));
 vi.mock("@/backend/services/push/nativePushDispatcher", () => ({
   registerDevicePushSubscription: mockRegisterDevice,
@@ -40,7 +55,12 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/backend/db/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => ({ id: "victim-user-id" })) },
-    notification: { updateMany: mockNotifUpdateMany },
+    notification: {
+      updateMany: mockNotifUpdateMany,
+      findUnique: mockNotifFindUnique,
+      update: mockNotifUpdate,
+      delete: mockNotifDelete,
+    },
     pushSubscription: {
       updateMany: mockPushUpdateMany,
       findUnique: mockPushFindUnique,
@@ -50,6 +70,9 @@ vi.mock("@/backend/db/prisma", () => ({
 }));
 
 import { POST as markReadPost } from "@/app/api/notifications/mark-read/route";
+import { PATCH as readByIdPatch } from "@/app/api/notifications/[id]/read/route";
+import { DELETE as deleteById } from "@/app/api/notifications/[id]/route";
+import { GET as unreadCountGet } from "@/app/api/notifications/unread-count/route";
 import { POST as pushSubscribePost } from "@/app/api/push/subscribe/route";
 import { POST as notifRegisterPost } from "@/app/api/notifications/register/route";
 import { POST as pushUnsubscribePost } from "@/app/api/push/unsubscribe/route";
@@ -143,5 +166,50 @@ describe("Notification API IDOR & Authentication Guards", () => {
     const res = await pushUnsubscribePost(req);
     expect(res.status).toBe(401);
     expect(mockPushUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("NOTIF-001b: cross-user mark-read scopes updateMany to authenticated userId only", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "attacker-user-id", role: "PARENT" } });
+    const req = new NextRequest("http://localhost:3000/api/notifications/mark-read", {
+      method: "POST",
+      body: JSON.stringify({ notificationId: "victim-notif-1" }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const res = await markReadPost(req);
+    expect(res.status).toBe(200);
+    expect(mockNotifUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "victim-notif-1", userId: "attacker-user-id" },
+      })
+    );
+  });
+
+  it("NOTIF-001c: cross-user PATCH /api/notifications/[id]/read and DELETE /api/notifications/[id] return 403", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "attacker-user-id", role: "PARENT" } });
+    const patchRes = await readByIdPatch(
+      new NextRequest("http://localhost:3000/api/notifications/victim-notif-1/read", { method: "PATCH" }),
+      { params: Promise.resolve({ id: "victim-notif-1" }) }
+    );
+    expect(patchRes.status).toBe(403);
+    expect(mockNotifUpdate).not.toHaveBeenCalled();
+
+    const delRes = await deleteById(
+      new NextRequest("http://localhost:3000/api/notifications/victim-notif-1", { method: "DELETE" }),
+      { params: Promise.resolve({ id: "victim-notif-1" }) }
+    );
+    expect(delRes.status).toBe(403);
+    expect(mockNotifDelete).not.toHaveBeenCalled();
+  });
+
+  it("NOTIF-005: GET /api/notifications/unread-count accepts valid NextAuth session when getToken returns null, and rejects unauth with 401", async () => {
+    const unauthRes = await unreadCountGet(new NextRequest("http://localhost:3000/api/notifications/unread-count"));
+    expect(unauthRes.status).toBe(401);
+
+    mockGetToken.mockResolvedValue(null);
+    mockGetServerSession.mockResolvedValue({ user: { id: "valid-user-1", role: "PARENT" } });
+    const okRes = await unreadCountGet(new NextRequest("http://localhost:3000/api/notifications/unread-count"));
+    expect(okRes.status).toBe(200);
+    const json = await okRes.json();
+    expect(json.unreadCount).toBe(3);
   });
 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireRole } from "@/lib/auth/routeAuth";
 import { prisma } from "@/backend/db/prisma";
 import { dispatchNotification, processNotificationOutbox, retryDeadLetters } from "@/lib/dispatcher";
 import { ONESIGNAL_APP_ID } from "@/backend/services/push/oneSignalService";
@@ -254,16 +255,16 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(getAuthOptions());
-    if (!session || !session.user || session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Unauthorized. Admin required." }, { status: 401 });
+    const auth = await requireRole(["ADMIN", "SUPER_ADMIN"], req);
+    if (!auth.ok) {
+      return auth.response;
     }
 
     const body = await req.json().catch(() => ({}));
     const action = body.action;
 
     if (action === "send_test") {
-      const targetUserId = body.userId || session.user.id;
+      const targetUserId = body.userId || auth.user.id;
       const result = await dispatchNotification({
         type: "TEST",
         recipients: [targetUserId],

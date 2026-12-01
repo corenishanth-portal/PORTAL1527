@@ -1,0 +1,815 @@
+{
+  "totalRoutes": 84,
+  "rows": [
+    {
+      "route": "/api/admin/classhub/special-classes",
+      "methods": "GET,POST,PATCH,DELETE",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/classhub/tours-events",
+      "methods": "GET,POST,PATCH,DELETE",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/diagnostics",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/excel-import/commit",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/excel-import/scan",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/notifications/diagnostics",
+      "methods": "GET",
+      "authType": "REEXPORT(GET)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/push/broadcast-test",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/settings/school-timing",
+      "methods": "GET,PUT",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/admin/timetable/scan",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/announcements/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/auth/session-status",
+      "methods": "GET, POST",
+      "authType": "REEXPORT(GET, POST)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/auth/switch-role",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/auth/[...nextauth]",
+      "methods": "GET, POST",
+      "authType": "REEXPORT(GET, POST)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/bootstrap",
+      "methods": "GET",
+      "authType": "JWT_ONLY",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses/[id]/messages",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses/[id]",
+      "methods": "GET,PATCH,DELETE",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses/[id]/status",
+      "methods": "PATCH",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses/[id]/status-logs",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/buses/[id]/students",
+      "methods": "POST,DELETE",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/classhub/sessions",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/complaints/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/cron/birthdays",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/cron/cleanup",
+      "methods": "GET",
+      "authType": "REEXPORT(GET)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/cron/cleanup-attachments",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/cron/keepalive",
+      "methods": "GET,POST",
+      "authType": "CRON_SECRET",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/emails/invite",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/files/signed-url",
+      "methods": "POST,GET",
+      "authType": "SESSION+JWT",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/health/live",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/health",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/internal/cron/birthdays",
+      "methods": "GET,\n  POST,",
+      "authType": "REEXPORT(GET,\n  POST,)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/internal/sync",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/broadcast",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/clear",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/thread",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/upload",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notification-preferences",
+      "methods": "GET,PUT",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/mark-read",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/outbox/process",
+      "methods": "POST,GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/push/dispatch-active",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/push/public-key",
+      "methods": "GET",
+      "authType": "REEXPORT(GET)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/push/subscribe",
+      "methods": "POST",
+      "authType": "REEXPORT(POST)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/push/unsubscribe",
+      "methods": "POST",
+      "authType": "REEXPORT(POST)",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/read-all",
+      "methods": "PATCH",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/register",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications",
+      "methods": "GET",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/unread-count",
+      "methods": "GET",
+      "authType": "SESSION+JWT",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/unseen",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/[id]/read",
+      "methods": "PATCH",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/[id]",
+      "methods": "DELETE",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/parent/bus",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/parent/report-cards/verify",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/birthdays",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/parent/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/report-card",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/student/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/teacher/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/ping",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/diagnostics",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": true
+    },
+    {
+      "route": "/api/push/public-key",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/register",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/send",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/subscribe",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/test",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/unsubscribe",
+      "methods": "POST",
+      "authType": "SESSION+JWT",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/report-cards/extract",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/report-cards/template",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/report-cards/[testId]/export",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/staff/my-bus",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/stats/summary",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/teacher/marks",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/teacher/report-cards/dispatch-one",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/teacher/report-cards/scan",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/uploads/cleanup",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/uploads/complete",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/uploads/file/[id]",
+      "methods": "GET",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/uploads/presign",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/uploads/stream",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/user/preferences",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/users",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/warmup",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/[...catchall]",
+      "methods": "GET,POST,PUT,PATCH,DELETE",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    }
+  ],
+  "flagged": [
+    {
+      "route": "/api/announcements/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/bootstrap",
+      "methods": "GET",
+      "authType": "JWT_ONLY",
+      "hasRole": true,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/complaints/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/emails/invite",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/messages/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/notifications/register",
+      "methods": "POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/parent/report-cards/verify",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/birthdays",
+      "methods": "GET",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/parent/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/report-card",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/student/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/pdf/teacher/[id]",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/push/diagnostics",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": true,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": true
+    },
+    {
+      "route": "/api/push/subscribe",
+      "methods": "GET,POST",
+      "authType": "SESSION",
+      "hasRole": false,
+      "trustsBodyUserId": true,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/teacher/marks",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/user/preferences",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    },
+    {
+      "route": "/api/users",
+      "methods": "UNKNOWN",
+      "authType": "NONE/PUBLIC",
+      "hasRole": false,
+      "trustsBodyUserId": false,
+      "trustsQueryUserId": false
+    }
+  ]
+}

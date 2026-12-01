@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireSession, jsonError } from "@/lib/auth/routeAuth";
 import { registerDevicePushSubscription } from "@/backend/services/push/nativePushDispatcher";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +11,9 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(getAuthOptions());
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireSession(req);
+    if (!auth.ok) {
+      return auth.response;
     }
 
     const body = await req.json();
@@ -29,13 +28,10 @@ export async function POST(req: NextRequest) {
       userId: bodyUserId,
     } = body;
 
-    if (typeof bodyUserId === "string" && bodyUserId.trim() && bodyUserId.trim() !== session.user.id) {
-      return NextResponse.json(
-        { error: "Forbidden: Cannot register push device for another user." },
-        { status: 403 }
-      );
+    if (typeof bodyUserId === "string" && bodyUserId.trim() && bodyUserId.trim() !== auth.user.id) {
+      return jsonError(403, "Forbidden: Cannot register push device for another user.", auth.requestId);
     }
-    const resolvedUserId = session.user.id;
+    const resolvedUserId = auth.user.id;
 
     if (!endpoint || !keys?.p256dh || !keys?.auth) {
       return NextResponse.json(

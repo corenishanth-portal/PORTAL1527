@@ -1,0 +1,83 @@
+{
+  "beforeCounts": {
+    "user": 1,
+    "teacher": 0,
+    "parent": 0,
+    "student": 0,
+    "staff": 0,
+    "parentStudent": 0,
+    "notification": 0,
+    "notificationPreference": 0,
+    "pushSubscription": 1,
+    "pwaSubscription": 0,
+    "deviceNotificationsRegistry": 1,
+    "notificationDelivery": 0
+  },
+  "users": {
+    "admin": {
+      "id": "cmx4mug0h000098gsidf4c7k4",
+      "email": "qa_test_admin@example.invalid",
+      "role": "ADMIN"
+    },
+    "teacher": {
+      "id": "cmx4mugac000198gsx9maplwq",
+      "email": "qa_test_teacher@example.invalid",
+      "role": "TEACHER"
+    },
+    "parent": {
+      "id": "cmx4mugrf000498gsmem9lkze",
+      "email": "qa_test_parent@example.invalid",
+      "role": "PARENT"
+    },
+    "parent2": {
+      "id": "cmx4muhua000998gsf3nj0thw",
+      "email": "qa_test_parent2@example.invalid",
+      "role": "PARENT"
+    },
+    "staff": {
+      "id": "cmx4muica000e98gsbrs862jj",
+      "email": "qa_test_staff@example.invalid",
+      "role": "STAFF"
+    }
+  },
+  "teachers": [
+    "cmx4mugg0000398gs1a9o0s6b"
+  ],
+  "parents": [
+    "cmx4mugx3000698gs5l32piqv",
+    "cmx4muhyy000b98gs1dgmolj4"
+  ],
+  "students": [
+    "cmx4muh7k000898gsle1oe4na",
+    "cmx4mui3r000d98gs55980i4x"
+  ],
+  "staff": [
+    "cmx4muii0000g98gsfvbebyw4"
+  ],
+  "parentStudents": [
+    null,
+    null
+  ],
+  "classesUsed": {
+    "class1Id": "cmx4l70o00000uo6447h1on7d",
+    "class2Id": "cmx4l71dl0002uo642t6k82js"
+  },
+  "notifications": [
+    "cmx4ntcvl0001d4crbyctac25",
+    "cmx4ntd2m0003d4crx8qzr2c4",
+    "cmx4ntd870005d4crim8uo1n8",
+    "cmx4ntde60007d4crakovs9e8",
+    "cmx4ntho30009d4crw85cb0eq",
+    "cmx4nthtg000bd4cr6lquaxc5",
+    "cmx4nthyz000dd4croeptw9u0",
+    "cmx4nti2j000fd4crxpgmzbip",
+    "cmx4ntisr000hd4crmzjdl2dw",
+    "cmx4ntj2p000jd4cr8jc9jhpd"
+  ],
+  "pushSubscriptions": [
+    "cmx4nt6ts004hxd3buhkb77pg",
+    "cmx4nt9cg004pxd3bkj3trk1n",
+    "cmx4ntaj1004xxd3bybpf1yq8",
+    "cmx4ntbrd0055xd3b75lwwv49"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "beforeCounts": {
+    "user": 1,
+    "teacher": 0,
+    "parent": 0,
+    "student": 0,
+    "staff": 0,
+    "parentStudent": 0,
+    "notification": 0,
+    "notificationPreference": 0,
+    "pushSubscription": 1,
+    "pwaSubscription": 0,
+    "deviceNotificationsRegistry": 1,
+    "notificationDelivery": 0
+  },
+  "afterCounts": {
+    "user": 30,
+    "teacher": 29,
+    "parent": 0,
+    "student": 0,
+    "staff": 0,
+    "parentStudent": 0,
+    "notification": 0,
+    "notificationPreference": 0,
+    "pushSubscription": 1,
+    "pwaSubscription": 0,
+    "deviceNotificationsRegistry": 1,
+    "notificationDelivery": 0
+  },
+  "exactMatch": false
+}

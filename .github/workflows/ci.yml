@@ -37,6 +37,9 @@ jobs:
       - name: Run Unit & Security Contract Tests
         run: npm run test:unit
 
+      - name: Run Notification Security & Failure Tests
+        run: npm run test:notifications
+
       - name: Run Next.js Production Build
         run: npm run build
         env:

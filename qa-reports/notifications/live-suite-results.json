@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-12-01T12:15:12.704Z",
+  "results": [
+    {
+      "step": "2a",
+      "role": "ADMIN",
+      "name": "All sidebar routes render (15 pages)",
+      "status": "PASS",
+      "durationMs": 221,
+      "detail": "15/15 routes returned 200 without errors"
+    },
+    {
+      "step": "2a",
+      "role": "TEACHER",
+      "name": "All sidebar routes render (20 pages)",
+      "status": "PASS",
+      "durationMs": 296,
+      "detail": "20/20 routes returned 200 without errors"
+    },
+    {
+      "step": "2a",
+      "role": "PARENT",
+      "name": "All sidebar routes render (16 pages)",
+      "status": "PASS",
+      "durationMs": 274,
+      "detail": "16/16 routes returned 200 without errors"
+    },
+    {
+      "step": "2a",
+      "role": "STAFF",
+      "name": "All sidebar routes render (3 pages)",
+      "status": "PASS",
+      "durationMs": 52,
+      "detail": "3/3 routes returned 200 without errors"
+    },
+    {
+      "step": "2b",
+      "role": "ADMIN",
+      "name": "Push token register, deactivate on logout, re-activate on login",
+      "status": "PASS",
+      "durationMs": 4439,
+      "detail": "Verified active -> inactive -> active lifecycle for qa_test_admin@example.invalid"
+    },
+    {
+      "step": "2b",
+      "role": "TEACHER",
+      "name": "Push token register, deactivate on logout, re-activate on login",
+      "status": "PASS",
+      "durationMs": 1791,
+      "detail": "Verified active -> inactive -> active lifecycle for qa_test_teacher@example.invalid"
+    },
+    {
+      "step": "2b",
+      "role": "PARENT",
+      "name": "Push token register, deactivate on logout, re-activate on login",
+      "status": "PASS",
+      "durationMs": 1580,
+      "detail": "Verified active -> inactive -> active lifecycle for qa_test_parent@example.invalid"
+    },
+    {
+      "step": "2b",
+      "role": "STAFF",
+      "name": "Push token register, deactivate on logout, re-activate on login",
+      "status": "PASS",
+      "durationMs": 1740,
+      "detail": "Verified active -> inactive -> active lifecycle for qa_test_staff@example.invalid"
+    },
+    {
+      "step": "2c/2d",
+      "role": "ALL",
+      "name": "Each role receives only its own targeted notifications (strict isolation)",
+      "status": "PASS",
+      "durationMs": 5346,
+      "detail": "All 4 roles + parent2 verified strictly isolated"
+    },
+    {
+      "step": "2e",
+      "role": "PARENT",
+      "name": "Mark read, read-all, delete, pagination, long text, emoji & XSS safety",
+      "status": "PASS",
+      "durationMs": 7661,
+      "detail": "Pagination, mark-read, read-all, empty state, delete, long text & emoji verified"
+    },
+    {
+      "step": "2f",
+      "role": "PARENT/STAFF/TEACHER",
+      "name": "Sending RBAC & validation (403 for unauthorized, 400 for invalid)",
+      "status": "PASS",
+      "durationMs": 250,
+      "detail": "403 enforced for PARENT/STAFF/TEACHER and 400 for invalid payload"
+    },
+    {
+      "step": "2g",
+      "role": "TEACHER",
+      "name": "Notification preferences GET & PUT mute/per-type toggles persist",
+      "status": "PASS",
+      "durationMs": 1695,
+      "detail": "Mute & per-type toggles persisted and restored cleanly"
+    },
+    {
+      "step": "3/4",
+      "role": "ADMIN",
+      "name": "Broadcast dry-run preview & performance (< 2s)",
+      "status": "PASS",
+      "durationMs": 323,
+      "detail": "Dry-run counted 0 users / 0 devices in 323ms"
+    },
+    {
+      "step": "3",
+      "role": "SYSTEM",
+      "name": "Cron /api/cron/birthdays rejects unauth (401) and runs idempotently for ADMIN",
+      "status": "PASS",
+      "durationMs": 2042,
+      "detail": "Unauth=401, Admin trigger=200 (processed cleanly)"
+    },
+    {
+      "step": "4",
+      "role": "SECURITY",
+      "name": "Live IDOR: parent2 cannot delete or mark-read parent1 notification or register parent1 token",
+      "status": "PASS",
+      "durationMs": 449,
+      "detail": "Cross-user DELETE and push subscribe both returned 403 Forbidden"
+    },
+    {
+      "step": "4",
+      "role": "PERF",
+      "name": "Notification list & unread-count latency under 2000ms",
+      "status": "PASS",
+      "durationMs": 1282,
+      "detail": "GET /api/notifications: 874ms, GET /api/notifications/unread-count: 408ms"
+    }
+  ]
+}

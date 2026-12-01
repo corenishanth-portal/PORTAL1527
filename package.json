@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:unit": "vitest run lib tests/consistency/formulas.test.ts",
+    "test:notifications": "vitest run tests/notifications",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
     "db:sync": "node scripts/sync-neon-to-supabase.js",

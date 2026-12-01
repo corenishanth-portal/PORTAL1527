@@ -246,6 +246,7 @@ export async function sendFcmMulticast(
 
     let totalSuccess = 0;
     let totalFailure = 0;
+    let lastBatchError: string | undefined;
     const invalidTokens: string[] = [];
 
     for (let i = 0; i < chunks.length; i += FCM_CONCURRENCY) {
@@ -314,6 +315,7 @@ export async function sendFcmMulticast(
               const code = r.error?.code || "";
               if (
                 code === "messaging/registration-token-not-registered" ||
+                code === "messaging/invalid-registration-token" ||
                 code === "messaging/invalid-argument"
               ) {
                 invalidTokens.push(batchTokens[idx]!);
@@ -323,11 +325,14 @@ export async function sendFcmMulticast(
         })
       );
 
-      for (const r of results) {
+      results.forEach((r, idx) => {
         if (r.status === "rejected") {
+          const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+          lastBatchError = msg;
+          totalFailure += wave[idx]?.length || 0;
           console.error("[firebaseAdmin.sendFcmMulticast] Batch rejected:", r.reason);
         }
-      }
+      });
     }
 
     let removedTokens = 0;
@@ -359,6 +364,7 @@ export async function sendFcmMulticast(
       failureCount: totalFailure,
       removedTokens,
       durationMs,
+      ...(lastBatchError ? { error: lastBatchError } : {}),
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

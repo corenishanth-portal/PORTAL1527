@@ -26,15 +26,18 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
     }
   }
 
+  const connLimit = process.env.DB_CONNECTION_LIMIT || "2";
+  const poolTimeout = process.env.DB_POOL_TIMEOUT || "8";
+
   if (url.includes("connection_limit=")) {
-    url = url.replace(/connection_limit=\d+/, "connection_limit=2");
+    url = url.replace(/connection_limit=\d+/, `connection_limit=${connLimit}`);
   } else {
-    url += (url.includes("?") ? "&" : "?") + "connection_limit=2";
+    url += (url.includes("?") ? "&" : "?") + `connection_limit=${connLimit}`;
   }
   if (url.includes("pool_timeout=")) {
-    url = url.replace(/pool_timeout=\d+/, "pool_timeout=8");
+    url = url.replace(/pool_timeout=\d+/, `pool_timeout=${poolTimeout}`);
   } else {
-    url += "&pool_timeout=8";
+    url += `&pool_timeout=${poolTimeout}`;
   }
   if (url.includes("connect_timeout=")) {
     url = url.replace(/connect_timeout=\d+/, "connect_timeout=8");

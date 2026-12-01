@@ -36,14 +36,20 @@ async function main() {
     if (studentIds.length > 0) {
       await prisma.student.deleteMany({ where: { id: { in: studentIds } } });
     }
-    if (parentIds.length > 0) {
-      await prisma.parent.deleteMany({ where: { id: { in: parentIds } } });
+    if (parentIds.length > 0 || userIds.length > 0) {
+      await prisma.parent.deleteMany({
+        where: { OR: [{ id: { in: parentIds } }, { userId: { in: userIds } }] },
+      });
     }
-    if (teacherIds.length > 0) {
-      await prisma.teacher.deleteMany({ where: { id: { in: teacherIds } } });
+    if (teacherIds.length > 0 || userIds.length > 0) {
+      await prisma.teacher.deleteMany({
+        where: { OR: [{ id: { in: teacherIds } }, { userId: { in: userIds } }] },
+      });
     }
-    if (staffIds.length > 0) {
-      await prisma.staff.deleteMany({ where: { id: { in: staffIds } } });
+    if (staffIds.length > 0 || userIds.length > 0) {
+      await prisma.staff.deleteMany({
+        where: { OR: [{ id: { in: staffIds } }, { userId: { in: userIds } }] },
+      });
     }
     if (userIds.length > 0) {
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });

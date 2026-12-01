@@ -1,49 +1,28 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { requireRole } from "@/lib/auth/routeAuth";
+import { verifySameOriginCsrf, enforceSendRateLimit } from "@/lib/security/sendGuards";
 import { prisma } from "@/backend/db/prisma";
 import { dispatchNotification } from "@/lib/dispatcher";
 
 export async function POST(request: Request) {
-  const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  let requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   try {
-    const session = await getServerSession(getAuthOptions());
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { ok: false, code: "UNAUTHORIZED", error: "Your session has expired. Please log in again.", requestId },
-        { status: 401 }
-      );
+    const auth = await requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"], request);
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const senderRole = (session.user.role || "").toUpperCase();
-    const senderId = session.user.id;
+    requestId = auth.requestId;
+    const senderRole = auth.user.role;
+    const senderId = auth.user.id;
 
-    // Strict Server-Side RBAC Enforcement: Parents cannot broadcast
-    if (senderRole === "PARENT") {
-      return NextResponse.json(
-        { 
-          ok: false, 
-          code: "FORBIDDEN", 
-          error: "Permission denied. Parents are not permitted to send broadcast messages.", 
-          requestId 
-        },
-        { status: 403 }
-      );
-    }
+    const csrfErr = verifySameOriginCsrf(request, requestId);
+    if (csrfErr) return csrfErr;
 
-    if (senderRole !== "ADMIN" && senderRole !== "SUPER_ADMIN" && senderRole !== "TEACHER") {
-      return NextResponse.json(
-        { 
-          ok: false, 
-          code: "FORBIDDEN", 
-          error: "Permission denied. Only Administrators and Teachers can broadcast messages.", 
-          requestId 
-        },
-        { status: 403 }
-      );
-    }
+    const rateErr = enforceSendRateLimit(senderId, requestId);
+    if (rateErr) return rateErr;
 
     let body: any;
     try {
@@ -238,7 +217,7 @@ export async function POST(request: Request) {
     try {
       const senderLabel = senderRole === "ADMIN" 
         ? "School Administration" 
-        : session.user.name || "Faculty Teacher";
+        : auth.user.name || "Faculty Teacher";
 
       const notifTitle = effectiveFileName 
         ? `📁 New File from ${senderLabel}`
@@ -280,7 +259,7 @@ export async function POST(request: Request) {
       { 
         ok: false, 
         code: "INTERNAL_ERROR", 
-        error: error.message || "Failed to broadcast message.", 
+        error: "Failed to broadcast message.", 
         requestId 
       },
       { status: 500 }

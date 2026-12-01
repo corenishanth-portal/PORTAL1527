@@ -337,8 +337,8 @@ export default function Topbar({
       setAppBadgeCount(stats.unreadCount).catch(() => {});
     });
 
-    // Initial check (cached/deduplicated)
-    getUnreadNotificationStats().then((stats) => {
+    // Initial check (force fresh fetch for current authenticated user)
+    getUnreadNotificationStats(true).then((stats) => {
       if (stats) {
         setUnreadCount(stats.unreadCount);
         setHasBusAlert(stats.hasBusAlert);
@@ -361,7 +361,7 @@ export default function Topbar({
 
     const handleWindowFocus = () => {
       if (!document.hidden) {
-        getUnreadNotificationStats();
+        getUnreadNotificationStats(true);
       }
     };
 

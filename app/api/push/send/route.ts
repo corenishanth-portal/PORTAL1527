@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireRole, jsonError } from "@/lib/auth/routeAuth";
+import { verifySameOriginCsrf, enforceSendRateLimit, validatePushPayload } from "@/lib/security/sendGuards";
 import { dispatchNotification } from "@/lib/dispatcher";
 
 export const dynamic = "force-dynamic";
@@ -16,16 +17,21 @@ export async function POST(req: Request) {
       return auth.response;
     }
 
+    const csrfErr = verifySameOriginCsrf(req, auth.requestId);
+    if (csrfErr) return csrfErr;
+
     const body = await req.json().catch(() => null);
-    if (!body || !body.title || !body.body) {
-      return jsonError(400, "title and body are required.", auth.requestId);
-    }
+    const validated = validatePushPayload(body, auth.requestId);
+    if (!validated.ok) return validated.response;
+
+    const rateErr = enforceSendRateLimit(auth.user.id, auth.requestId);
+    if (rateErr) return rateErr;
 
     void dispatchNotification({
       type: body.type || "ANNOUNCEMENT",
-      title: String(body.title),
-      body: String(body.body),
-      url: typeof body.url === "string" ? body.url : "/dashboard",
+      title: validated.title,
+      body: validated.body,
+      url: validated.url,
       priority: body.priority || "HIGH",
       tag: typeof body.tag === "string" ? body.tag : undefined,
       audience: body.audience,

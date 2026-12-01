@@ -79,6 +79,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.0",
+    "@playwright/test": "^1.65.1",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "puppeteer-core": "^25.16.0",

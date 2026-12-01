@@ -1,0 +1,65 @@
+[
+  {
+    "role": "PARENT",
+    "staticCount": 27,
+    "dynamicCount": 2,
+    "visitedCount": 27,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "TypeError: s.filter is not a function\n    at http://localhost:3099/_next/static/chunks/app/dashboard/parent-emails/page-8b0ed36925fbf418.js:1:3274"
+    ],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflows": []
+  },
+  {
+    "role": "TEACHER",
+    "staticCount": 29,
+    "dynamicCount": 8,
+    "visitedCount": 29,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "TypeError: s.filter is not a function\n    at http://localhost:3099/_next/static/chunks/app/dashboard/teacher-emails/page-dbd8147d0800ad0f.js:1:619"
+    ],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflows": []
+  },
+  {
+    "role": "STAFF",
+    "staticCount": 4,
+    "dynamicCount": 0,
+    "visitedCount": 4,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflows": []
+  },
+  {
+    "role": "STUDENT",
+    "staticCount": 3,
+    "dynamicCount": 0,
+    "visitedCount": 3,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflows": []
+  },
+  {
+    "role": "ADMIN",
+    "staticCount": 54,
+    "dynamicCount": 7,
+    "visitedCount": 54,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflows": []
+  }
+]

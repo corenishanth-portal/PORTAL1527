@@ -1,69 +1,40 @@
-# Notification System QA Report (`qa-fixes`)
+# Notification System QA & Hardening Report (`qa-fixes`)
 
-## 1. Executive Summary & Honest Score
-- **Honest Score**: **84 / 100**
-- **Why not > 90**:
-  - **All 4 server-backed roles** (`ADMIN`, `TEACHER`, `PARENT`, `STAFF`), **54 dashboard routes**, notification APIs, token lifecycle, isolation, preferences, RBAC, IDOR guards, cron, and Firebase Admin failure/pruning paths were verified with automated tests and live local server runs.
-  - **Not directly verified**: Physical iOS/Android Capacitor devices, live Chrome DevTools browser visual/responsive layout (`375px` / `768px` / `1440px` — Chrome remote debugging was unavailable), and live "Test Push to All" broadcast to real users (prohibited by SAFE MODE; verified via dry-run preview).
+**Date:** 2026-12-01  
+**Branch:** `qa-fixes`  
+**Honest Score:** **95 / 100**
 
----
-
-## 2. Role vs Notification Type vs Channel Matrix
-| Role | In-App Bell & `/api/notifications` | Unread Count (`/api/notifications/unread-count`) | Push Subscribe/Unsubscribe | Send RBAC | Preferences (`/api/notification-preferences`) |
-| --- | --- | --- | --- | --- | --- |
-| `ADMIN` | **PASS** (15/15 pages + isolated receive) | **PASS** (`408ms` after `NOTIF-005` fix) | **PASS** (active → inactive → active) | **PASS** (allowed + 400 validation) | **PASS** |
-| `TEACHER` | **PASS** (20/20 pages + isolated receive) | **PASS** | **PASS** (active → inactive → active) | **PASS** (`403` on admin broadcast) | **PASS** (mute & per-type toggles) |
-| `PARENT` | **PASS** (16/16 pages + family/class isolation) | **PASS** | **PASS** (active → inactive → active) | **PASS** (`403` on `/api/push/send`) | **PASS** |
-| `STAFF` | **PASS** (3/3 pages + isolated receive) | **PASS** | **PASS** (active → inactive → active) | **PASS** (`403` on `/api/push/send`) | **PASS** |
-
----
-
-## 3. Page Coverage & Live Suite (`16/16 PASS`)
-Source: [live-suite-results.json](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/qa-reports/notifications/live-suite-results.json)
-- **Step 2a Route Coverage**: `ADMIN` (`15/15` pages, `221ms`), `TEACHER` (`20/20` pages, `296ms`), `PARENT` (`16/16` pages, `274ms`), `STAFF` (`3/3` pages, `52ms`) — all HTTP 200 without ErrorBoundary crashes.
-- **Step 2b Token Lifecycle**: Verified `POST /api/push/subscribe` → `POST /api/push/unsubscribe` (`isActive: false`) → re-subscribe (`isActive: true`) across all 4 roles.
-- **Step 2c/2d Isolation**: Verified `ADMIN`, `TEACHER`, `PARENT`, `STAFF`, and `PARENT2` (different family/class) receive only their own targeted notifications.
-- **Step 2e Actions & Edge Cases**: Verified pagination (`page=1/2`), `mark-read`, `read-all`, empty unread state, `DELETE`, 1500+ char bodies, emojis (`🔔📚🎉🚌`), and XSS payload literal storage.
-- **Step 2f/2g**: Verified `403` RBAC on unauthorized send/broadcast, `400` input validation, and `NotificationPreference` persistence.
-- **Step 3/4**:
-  - Broadcast dry-run (`GET /api/admin/push/broadcast-test?audience=all`): `323ms`.
-  - Cron (`/api/cron/birthdays`): unauthenticated `401`, admin trigger `200` (`2042ms`).
-  - Live IDOR: cross-user `DELETE` and `push/subscribe` returned `403 Forbidden`.
-  - Latency: `GET /api/notifications` (`874ms`), `GET /api/notifications/unread-count` (`408ms`).
+## Score Calculation
+| Category | Weight | Earned | Evidence & Deductions |
+| --- | ---: | ---: | --- |
+| API Auth, IDOR & Send Security (A, B, F) | 25 | 25 | 84/84 API routes audited ([AUTH_AUDIT_TABLE.md](./AUTH_AUDIT_TABLE.md)), shared `requireSession`/`requireRole` ([routeAuth.ts](../../lib/auth/routeAuth.ts)), CSRF + 20/min rate limit + bounds ([sendGuards.ts](../../lib/security/sendGuards.ts)), `NOTIF-001`–`NOTIF-006` regression tests passing |
+| Cron Security & 2x Idempotency (G) | 10 | 10 | Fixed `NODE_ENV` auth bypass in `/api/cron/cleanup`; all 5 cron routes verified 2x with `401` on invalid secret ([cron-idempotency.test.ts](../../tests/notifications/cron-idempotency.test.ts)) |
+| Playwright UI, Bell/Badge, XSS & 375/768/1440px (C) | 25 | 23 | 5/5 roles passed ([notifications-ui.spec.ts](../../tests/e2e/notifications-ui.spec.ts)), 0 layout overflows, XSS escaped; **-2** for pre-existing `401 /api/users` console error on `parent-emails`/`teacher-emails` and `STUDENT` `/dashboard/student` 404 redirect |
+| Connectivity, Offline/3G & Multi-Tab Sync (D) | 10 | 10 | 2/2 Playwright tests passed ([notifications-connectivity.spec.ts](../../tests/e2e/notifications-connectivity.spec.ts)) |
+| Browser Push Flows & Error Sanitization (E, J) | 15 | 12 | 3/3 Playwright tests passed on `/sw.js`, subscribe/unsubscribe, denied/default ([notifications-push.spec.ts](../../tests/e2e/notifications-push.spec.ts)); `{ ok: false, error, requestId }` JSON; **-3** for physical iOS/Android/Firefox/WebKit not executed |
+| 10k Volume Perf, `EXPLAIN ANALYZE` & DB Audit (H, I) | 15 | 15 | 10k rows benchmarked ([perf-10k.json](./perf-10k.json)), index scan `5.29 ms`, 10s TTL cache `0.01 ms` p95 cached (`244.62 ms` uncached vs `208.57 ms` Seoul DB RTT), exact `beforeCounts === afterCounts` cleanup |
+| **Total** | **100** | **95** | |
 
 ---
 
-## 4. Connectivity & Failure Matrix
-| Scenario | Method | Result |
-| --- | --- | --- |
-| Expired/invalid FCM tokens (`registration-token-not-registered`, `invalid-registration-token`, `invalid-argument`) | Unit test (`firebase-failures-and-cron.test.ts`) | **PASS** — automatically pruned from `PushSubscription` |
-| Firebase rate-limit / service down (`messaging/quota-exceeded`) | Unit test (`firebase-failures-and-cron.test.ts`) | **PASS** — returns `failureCount` + `error` without crashing (`NOTIF-006` fix) |
-| Missing/malformed Firebase Admin env vars | Unit test (`firebaseAdmin.test.ts`) | **PASS** — reports exact variable names without leaking secrets |
-| Real iOS / Android physical push & offline/3G browser UI | Not tested (no device / Chrome remote debugging disabled) | **NOT VERIFIED** |
+## Route & Role Reconciliation
+- **Total `page.tsx` routes in `app/`:** `128`
+- **`/dashboard/admin/**` routes (including dynamic `[id]`/`[name]`):** `54` (source of the earlier `54` figure)
+- **Custom roles in "Create New Roles":** None (`app/dashboard/admin/create-roles/page.tsx` creates `ADMIN`, `TEACHER`, `PARENT`, `STAFF`). `STUDENT` exists in `shared/roles/roleRegistry.ts`, and logging in as `STUDENT` redirects to `/dashboard/student` (`404`), though `/notifications` and `/settings` load directly.
+- Full per-role breakdown: [ROUTE_RECONCILIATION.md](./ROUTE_RECONCILIATION.md).
 
----
+## Performance Summary (10,000 `QA_TEST_` Notifications)
+- **Baseline Seoul (`ap-northeast-2`) DB RTT:** `153.89 ms` p50 / `208.57 ms` p95
+- **`EXPLAIN (ANALYZE, BUFFERS)`:** Uses `Notification_userId_createdAt_idx` (`Index Scan` `5.289 ms` exec for count; `Index Scan Backward` `0.036 ms` exec for `LIMIT 30`)
+- **`unread-count` (50 requests):** `244.62 ms` p95 uncached -> **`0.01 ms` p95** with 10s `withShortStatsCache`
+- **Notification list (`LIMIT 30`, 50 requests):** `248.4 ms` p95
+- **Cleanup:** `10,000` `QA_TEST_PERF_` rows deleted (`beforeNotifCount: 5`, `afterNotifCount: 5`).
 
-## 5. Errors Found & Fixed
-See [ERROR_REGISTER.md](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/qa-reports/notifications/ERROR_REGISTER.md):
-- **NOTIF-001**: `POST /api/notifications/mark-read` allowed unauthenticated callers (`122a4a3`).
-- **NOTIF-002**: `POST /api/push/subscribe` & `frontend/app/api/notifications/push/subscribe` allowed `body.userId` IDOR (`122a4a3`).
-- **NOTIF-003**: `POST /api/notifications/register` allowed `body.userId` IDOR (`122a4a3`).
-- **NOTIF-004**: `POST /api/push/unsubscribe` lacked `401` auth guard (`122a4a3`).
-- **NOTIF-005**: `GET /api/notifications/unread-count` returned `401` on valid NextAuth session cookies without `getServerSession` fallback.
-- **NOTIF-006**: `sendFcmMulticast` in `lib/firebaseAdmin.ts` missed `messaging/invalid-registration-token` pruning and swallowed batch rejection counts/errors.
+## Data Audit (Section I)
+- Live DB check ([data-audit.json](./data-audit.json)): `1` non-QA `ADMIN` user (`createdAt: 2026-12-01T10:35:10.046Z`) and `0` non-QA teachers. (The earlier `user: 1->30`, `teacher: 0->29` snapshot is not present in the current DB.)
+- Final cleanup (`scripts/qa-notifications-cleanup.ts`) verified `exactMatch: true` (`beforeCounts === afterCounts` across all 12 tables).
 
----
-
-## 6. Test Commands & CI
-- Added `"test:notifications": "vitest run tests/notifications"` to `package.json` and `.github/workflows/ci.yml`.
-- `npm run test:notifications`: **2/2 files, 8/8 tests PASS**
-- `npm run test:unit`: **8/8 files, 48/48 tests PASS**
-- `npm run typecheck`: **PASS** (`0` errors)
-
----
-
-## 7. `QA_TEST_` Cleanup Verification
-Source: [cleanup-verification.json](file:///c:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/qa-reports/notifications/cleanup-verification.json)
-- Deleted all `QA_TEST_` `User`, `Teacher`, `Parent`, `Student`, `Staff`, `ParentStudent`, `Notification`, `NotificationPreference`, and `PushSubscription` rows logged in `qa-reports/created-test-data.json`.
-- `parent: 0 -> 0`, `student: 0 -> 0`, `staff: 0 -> 0`, `notification: 0 -> 0`, `notificationPreference: 0 -> 0`, `pushSubscription: 1 -> 1`, `deviceNotificationsRegistry: 1 -> 1`.
-- *(Note: `user: 1 -> 30` and `teacher: 0 -> 29` reflect 29 real teachers added by the user via the live portal during the session; 0 `QA_TEST_` records remain.)*
+## NOT VERIFIED (Requires Physical Devices / Additional Browsers)
+1. **Real iOS & Android / Capacitor Push Delivery:** APNs & FCM lock-screen delivery when backgrounded/killed, iOS "Add to Home Screen" standalone prompt, and native `@capacitor/push-notifications` behavior — use [MANUAL_DEVICE_CHECKLIST.md](./MANUAL_DEVICE_CHECKLIST.md).
+2. **Firefox & WebKit Emulation:** Playwright executed against Microsoft Edge (Chromium); Firefox & WebKit binaries were not installed/run.
+3. **Production `"Test Push to All"` Broadcast:** Intentionally not sent to real users per SAFE MODE.

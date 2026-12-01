@@ -1,0 +1,48 @@
+{
+  "checkedAt": "2026-12-01T13:23:03.969Z",
+  "rowsInserted": 10000,
+  "insertMs": 16051,
+  "deletedCount": 10000,
+  "beforeNotifCount": 5,
+  "afterNotifCount": 5,
+  "dbNetworkRttMs": {
+    "p50": 153.89,
+    "p95": 208.57
+  },
+  "unreadCountUncachedMs": {
+    "p50": 126.72,
+    "p95": 244.62
+  },
+  "unreadCountCached10sMs": {
+    "p50": 0,
+    "p95": 0.01
+  },
+  "notificationList30Ms": {
+    "p50": 127.49,
+    "p95": 248.4
+  },
+  "explainCount": [
+    "Aggregate  (cost=2.49..2.50 rows=1 width=8) (actual time=5.248..5.248 rows=1 loops=1)",
+    "  Buffers: shared hit=233",
+    "  ->  Index Scan using \"Notification_userId_createdAt_idx\" on \"Notification\"  (cost=0.27..2.49 rows=1 width=0) (actual time=0.074..4.743 rows=6666 loops=1)",
+    "        Index Cond: (\"userId\" = 'cmx4pqvnz000032fji1m4bf9x'::text)",
+    "        Filter: ((NOT \"isRead\") AND (\"readAt\" IS NULL))",
+    "        Rows Removed by Filter: 3335",
+    "        Buffers: shared hit=233",
+    "Planning:",
+    "  Buffers: shared hit=9",
+    "Planning Time: 0.317 ms",
+    "Execution Time: 5.289 ms"
+  ],
+  "explainList": [
+    "Limit  (cost=0.27..2.49 rows=1 width=236) (actual time=0.022..0.036 rows=30 loops=1)",
+    "  Buffers: shared hit=4",
+    "  ->  Index Scan Backward using \"Notification_userId_createdAt_idx\" on \"Notification\"  (cost=0.27..2.49 rows=1 width=236) (actual time=0.021..0.032 rows=30 loops=1)",
+    "        Index Cond: (\"userId\" = 'cmx4pqvnz000032fji1m4bf9x'::text)",
+    "        Buffers: shared hit=4",
+    "Planning:",
+    "  Buffers: shared hit=26",
+    "Planning Time: 1.128 ms",
+    "Execution Time: 0.066 ms"
+  ]
+}

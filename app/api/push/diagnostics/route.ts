@@ -239,7 +239,7 @@ export async function GET(req: Request) {
   } catch (err: any) {
     console.error("[Push Diagnostics API] Error:", err);
     return NextResponse.json(
-      { error: err?.message || "Failed to generate push diagnostics." },
+      { ok: false, success: false, error: "Failed to generate push diagnostics.", requestId: `req_${Date.now()}` },
       { status: 500 }
     );
   }
@@ -327,7 +327,7 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("[Push Diagnostics API POST] Error:", error);
     return NextResponse.json(
-      { success: false, error: error?.message || "Action failed" },
+      { ok: false, success: false, error: "Diagnostics action failed.", requestId: `req_${Date.now()}` },
       { status: 500 }
     );
   }

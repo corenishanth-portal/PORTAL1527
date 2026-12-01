@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-12-01T13:22:27.492Z",
+  "totalsIncludingQa": {
+    "userTotal": 7,
+    "teacherTotal": 1,
+    "parentTotal": 2,
+    "studentTotal": 2,
+    "notifTotal": 5
+  },
+  "nonQaUserCount": 1,
+  "nonQaUsers": [
+    {
+      "role": "ADMIN",
+      "createdAt": "2026-12-01T10:35:10.046Z"
+    }
+  ],
+  "qaUserCount": 6,
+  "qaUsers": [
+    {
+      "email": "qa_test_admin@example.invalid",
+      "role": "ADMIN"
+    },
+    {
+      "email": "qa_test_teacher@example.invalid",
+      "role": "TEACHER"
+    },
+    {
+      "email": "qa_test_parent@example.invalid",
+      "role": "PARENT"
+    },
+    {
+      "email": "qa_test_parent2@example.invalid",
+      "role": "PARENT"
+    },
+    {
+      "email": "qa_test_staff@example.invalid",
+      "role": "STAFF"
+    },
+    {
+      "email": "qa_test_student@example.invalid",
+      "role": "STUDENT"
+    }
+  ]
+}

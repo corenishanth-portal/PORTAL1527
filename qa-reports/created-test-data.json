@@ -15,44 +15,49 @@
   },
   "users": {
     "admin": {
-      "id": "cmx4mug0h000098gsidf4c7k4",
+      "id": "cmx4pjp3b0000mpqiyutiena1",
       "email": "qa_test_admin@example.invalid",
       "role": "ADMIN"
     },
     "teacher": {
-      "id": "cmx4mugac000198gsx9maplwq",
+      "id": "cmx4pjpcs0001mpqitmrwkrch",
       "email": "qa_test_teacher@example.invalid",
       "role": "TEACHER"
     },
     "parent": {
-      "id": "cmx4mugrf000498gsmem9lkze",
+      "id": "cmx4pjpp50004mpqihxqvbkt3",
       "email": "qa_test_parent@example.invalid",
       "role": "PARENT"
     },
     "parent2": {
-      "id": "cmx4muhua000998gsf3nj0thw",
+      "id": "cmx4pjqd00009mpqioseyxgr4",
       "email": "qa_test_parent2@example.invalid",
       "role": "PARENT"
     },
     "staff": {
-      "id": "cmx4muica000e98gsbrs862jj",
+      "id": "cmx4pjr45000empqizvj2g17l",
       "email": "qa_test_staff@example.invalid",
       "role": "STAFF"
+    },
+    "student": {
+      "id": "cmx4pqvnz000032fji1m4bf9x",
+      "email": "qa_test_student@example.invalid",
+      "role": "STUDENT"
     }
   },
   "teachers": [
-    "cmx4mugg0000398gs1a9o0s6b"
+    "cmx4pjpgl0003mpqi9xl090qg"
   ],
   "parents": [
-    "cmx4mugx3000698gs5l32piqv",
-    "cmx4muhyy000b98gs1dgmolj4"
+    "cmx4pjpsj0006mpqirdh500sx",
+    "cmx4pjqgq000bmpqiwl0yb8i5"
   ],
   "students": [
-    "cmx4muh7k000898gsle1oe4na",
-    "cmx4mui3r000d98gs55980i4x"
+    "cmx4pjpzc0008mpqia3b06vuk",
+    "cmx4pjqni000dmpqid8xdfucw"
   ],
   "staff": [
-    "cmx4muii0000g98gsfvbebyw4"
+    "cmx4pjr7l000gmpqit7pskwbq"
   ],
   "parentStudents": [
     null,
@@ -63,21 +68,76 @@
     "class2Id": "cmx4l71dl0002uo642t6k82js"
   },
   "notifications": [
-    "cmx4ntcvl0001d4crbyctac25",
-    "cmx4ntd2m0003d4crx8qzr2c4",
-    "cmx4ntd870005d4crim8uo1n8",
-    "cmx4ntde60007d4crakovs9e8",
-    "cmx4ntho30009d4crw85cb0eq",
-    "cmx4nthtg000bd4cr6lquaxc5",
-    "cmx4nthyz000dd4croeptw9u0",
-    "cmx4nti2j000fd4crxpgmzbip",
-    "cmx4ntisr000hd4crmzjdl2dw",
-    "cmx4ntj2p000jd4cr8jc9jhpd"
+    "cmx4ps5w000014k29sdlfj8r5",
+    "cmx4ps67n00034k298f40cld8",
+    "cmx4ps6d300054k29a1xsgx1j",
+    "cmx4ps6ir00074k29t5cuivwv",
+    "cmx4ps6og00094k29v3zajwr1",
+    "cmx4tit280001lw82aniizhl6",
+    "cmx4titd30003lw82vjv2syrj",
+    "cmx4titgr0005lw8205g9symk",
+    "cmx4titm50007lw824mf95zfn",
+    "cmx4titrt0009lw82i2e4g7qx",
+    "cmx4u1dyx00014t9a59e7bbc6",
+    "cmx4u1e8d00034t9a3wccxp32",
+    "cmx4u1ecx00054t9a6vfegbgr",
+    "cmx4u1eiu00074t9a7dfimztg",
+    "cmx4u1eoi00094t9a8vfwu5lo",
+    "cmx4u3rp400014i7gjvqtwbxw",
+    "cmx4u3s0h00034i7g85011m7p",
+    "cmx4u3s6f00054i7g03xh7y3u",
+    "cmx4u3sbo00074i7g3dhlwhuz",
+    "cmx4u3sfi00094i7gku4us72o",
+    "cmx4u7edd0001ru7z1tj6la34",
+    "cmx4u7ek80003ru7zikian6fn",
+    "cmx4u7ep40005ru7zrja6vd35",
+    "cmx4u7eut0007ru7zzs3iqvhq",
+    "cmx4u7f900009ru7zy12hugnx",
+    "cmx4uda4q000110ysgqvwmuly",
+    "cmx4udada000310ysufjrdaos",
+    "cmx4udahc000510ys9l8kj512",
+    "cmx4udals000710yss7upp6o1",
+    "cmx4udarh000910ys4705gox4",
+    "cmx4umy6c0001c91mutw8qww9",
+    "cmx4umyhp0003c91md030rehp",
+    "cmx4umyne0005c91mq1rqualg",
+    "cmx4umys40007c91mbnpfpmgu",
+    "cmx4umyvy0009c91mca92w1u4",
+    "cmx4urdaz0001sbp5m2l42msk",
+    "cmx4urdmc0003sbp5cjea4yrd",
+    "cmx4urds00005sbp50s4xorhc",
+    "cmx4urdxp0007sbp5tgstj4yi",
+    "cmx4ure3e0009sbp5dd9bjbx7",
+    "cmx4uwpur0001dk01i2d6q7sw",
+    "cmx4uwq640003dk01o6kvcvr5",
+    "cmx4uwqbt0005dk01hidtmgsc",
+    "cmx4uwqhj0007dk01xm8qdad7",
+    "cmx4uwqlr0009dk019g4osu86",
+    "cmx4uzeo40001peip48ams4lo",
+    "cmx4uzexl0003peipcipvs46j",
+    "cmx4uzf7b0005peip7axhz7gi",
+    "cmx4uzfb30007peipiu7z9mj3",
+    "cmx4uzfit0009peipznq1x4cm",
+    "cmx4v1zn90001wz6dlc32u2ye",
+    "cmx4v1zvm0003wz6d7r6w7ack",
+    "cmx4v20180005wz6d31z40kuc",
+    "cmx4v206q0007wz6dsd6o9fkk",
+    "cmx4v20nz0009wz6dc1ghbg1g",
+    "cmx4v6sr20001hg4yws6amlkn",
+    "cmx4v6t120003hg4ymtv654ju",
+    "cmx4v6t5a0005hg4y1ngl7jhc",
+    "cmx4v6taz0007hg4ydj7s85nz",
+    "cmx4v6tg40009hg4y3r8w9gq7",
+    "cmx4vjvz50001u2q36gx1d567",
+    "cmx4vjwbt0003u2q3mo8deql3",
+    "cmx4vjwg30005u2q3opp0wjpv",
+    "cmx4vjwm30007u2q3sytgzu5k",
+    "cmx4vjwri0009u2q3pf567qnx",
+    "cmx4vso8s0001146f84muryja",
+    "cmx4vsokk0003146f04j99ei0",
+    "cmx4vsoq80005146fr142v2sx",
+    "cmx4vsovz0007146f2nmlqt7q",
+    "cmx4vsp1n0009146fdw6674hq"
   ],
-  "pushSubscriptions": [
-    "cmx4nt6ts004hxd3buhkb77pg",
-    "cmx4nt9cg004pxd3bkj3trk1n",
-    "cmx4ntaj1004xxd3bybpf1yq8",
-    "cmx4ntbrd0055xd3b75lwwv49"
-  ]
+  "pushSubscriptions": []
 }

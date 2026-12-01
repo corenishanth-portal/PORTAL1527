@@ -229,7 +229,10 @@ export async function proxy(req: NextRequest) {
         : `api:${clientIp}`;
 
     // For polling & upload streaming chunks, allow up to 300 req/min; for standard endpoints, use 30 req/min
-    const effectiveLimit = isHighFrequencyInternal ? 300 : limit;
+    const isLocalQaBypass =
+      process.env.QA_DISABLE_RATE_LIMIT === "1" &&
+      (clientIp === "127.0.0.1" || clientIp === "::1" || clientIp === "unknown");
+    const effectiveLimit = isLocalQaBypass ? 10000 : isHighFrequencyInternal ? 300 : limit;
 
     const { allowed, remaining, resetAt } = checkRateLimit(rateKey, effectiveLimit, 60000);
 

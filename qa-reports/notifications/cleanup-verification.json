@@ -14,8 +14,8 @@
     "notificationDelivery": 0
   },
   "afterCounts": {
-    "user": 30,
-    "teacher": 29,
+    "user": 1,
+    "teacher": 0,
     "parent": 0,
     "student": 0,
     "staff": 0,
@@ -27,5 +27,5 @@
     "deviceNotificationsRegistry": 1,
     "notificationDelivery": 0
   },
-  "exactMatch": false
+  "exactMatch": true
 }

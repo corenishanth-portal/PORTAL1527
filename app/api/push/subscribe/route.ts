@@ -78,17 +78,20 @@ export async function POST(req: Request) {
 
     const session = await getServerSession(getAuthOptions());
     const authenticatedUserId = session?.user?.id || null;
+    if (!authenticatedUserId) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     const resolvedBodyUserId =
       typeof bodyUserId === "string" && bodyUserId.trim() ? bodyUserId.trim() : null;
-    let finalUserId = authenticatedUserId || resolvedBodyUserId || null;
-
-    // Only verify foreign key when userId came from untrusted body rather than verified session
-    if (!authenticatedUserId && finalUserId) {
-      const userExists = await withDbRetry(() =>
-        prisma.user.findUnique({ where: { id: finalUserId! }, select: { id: true } })
-      ).catch(() => null);
-      if (!userExists) finalUserId = null;
+    if (resolvedBodyUserId && resolvedBodyUserId !== authenticatedUserId) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Cannot register push subscription for another user." },
+        { status: 403 }
+      );
     }
+
+    const finalUserId = authenticatedUserId;
 
     const detectedPlatform = rawPlatform || detectPlatform(userAgent);
     const resolvedDeviceName = deviceName || `${detectedPlatform} PWA`;

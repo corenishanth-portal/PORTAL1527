@@ -20,6 +20,9 @@ export async function POST(req: Request) {
   try {
     const session = await getServerSession(getAuthOptions());
     const authenticatedUserId = session?.user?.id || null;
+    if (!authenticatedUserId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const body = await req.json().catch(() => null);
     if (!body) {
@@ -56,17 +59,14 @@ export async function POST(req: Request) {
     const detectedPlatform = rawPlatform || detectPlatform(userAgent);
     const resolvedDeviceName = deviceName || `${detectedPlatform} PWA`;
 
-    // 1. Check if a subscription with this endpoint already exists
-    const existingSub = await prisma.pushSubscription.findUnique({
-      where: { endpoint },
-    });
-
-    // Determine final userId:
-    // If user is currently logged in, bind to them.
-    // If body specifies a valid userId, bind to it.
-    // If user is NOT logged in, keep existing userId if already bound, otherwise null.
     const resolvedBodyUserId = typeof bodyUserId === "string" && bodyUserId.trim() ? bodyUserId.trim() : null;
-    const finalUserId = authenticatedUserId || resolvedBodyUserId || existingSub?.userId || null;
+    if (resolvedBodyUserId && resolvedBodyUserId !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: "Forbidden: Cannot register push subscription for another user." },
+        { status: 403 }
+      );
+    }
+    const finalUserId = authenticatedUserId;
 
     const subscription = await prisma.pushSubscription.upsert({
       where: { endpoint },

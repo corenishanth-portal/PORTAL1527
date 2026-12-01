@@ -10,13 +10,17 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(getAuthOptions());
+    const targetUserId = session?.user?.id;
+    if (!targetUserId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json().catch(() => ({}));
     const { notificationId, markAll = false } = body;
 
-    const targetUserId = session?.user?.id;
     const now = new Date();
 
-    if (markAll && targetUserId) {
+    if (markAll) {
       await prisma.notification.updateMany({
         where: { userId: targetUserId, OR: [{ isRead: false }, { readAt: null }] },
         data: { isRead: true, readAt: now },
@@ -26,19 +30,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, markedAll: true });
     }
 
-    if (notificationId) {
+    if (notificationId && typeof notificationId === "string") {
       await prisma.notification.updateMany({
         where: {
           id: notificationId,
-          ...(targetUserId ? { userId: targetUserId } : {}),
+          userId: targetUserId,
         },
         data: { isRead: true, readAt: now },
       });
 
-      if (targetUserId) {
-        await invalidateUserNotifCache(targetUserId);
-        await invalidateAllStatsCaches({ userId: targetUserId });
-      }
+      await invalidateUserNotifCache(targetUserId);
+      await invalidateAllStatsCaches({ userId: targetUserId });
       return NextResponse.json({ success: true, notificationId });
     }
 

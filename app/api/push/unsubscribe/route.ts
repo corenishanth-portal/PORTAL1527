@@ -18,6 +18,10 @@ export async function POST(req: NextRequest) {
       : null;
 
     const userId = session?.user?.id || (token?.id as string);
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json().catch(() => ({}));
     const { endpoint } = body;
 
@@ -28,11 +32,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Deactivate or delete the subscription
+    // Deactivate or delete the subscription owned by the authenticated user
     await prisma.pushSubscription.updateMany({
       where: {
         endpoint,
-        ...(userId ? { userId } : {}),
+        userId,
       },
       data: {
         isActive: false,

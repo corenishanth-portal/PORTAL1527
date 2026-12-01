@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(getAuthOptions());
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json();
 
     const {
@@ -25,10 +29,13 @@ export async function POST(req: NextRequest) {
       userId: bodyUserId,
     } = body;
 
-    const resolvedUserId = session?.user?.id || bodyUserId;
-    if (!resolvedUserId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (typeof bodyUserId === "string" && bodyUserId.trim() && bodyUserId.trim() !== session.user.id) {
+      return NextResponse.json(
+        { error: "Forbidden: Cannot register push device for another user." },
+        { status: 403 }
+      );
     }
+    const resolvedUserId = session.user.id;
 
     if (!endpoint || !keys?.p256dh || !keys?.auth) {
       return NextResponse.json(

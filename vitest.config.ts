@@ -4,7 +4,11 @@ import path from "path";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["tests/consistency/**/*.test.ts", "lib/**/__tests__/**/*.test.ts"],
+    include: [
+      "tests/consistency/**/*.test.ts",
+      "tests/notifications/**/*.test.ts",
+      "lib/**/__tests__/**/*.test.ts",
+    ],
     testTimeout: 30000,
   },
   resolve: {

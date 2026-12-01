@@ -1,0 +1,8 @@
+# Notification QA Error Register
+
+| ID | Role | Page / Endpoint | Severity | Symptom | Root Cause | File / Line | Fix | Test Name | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NOTIF-001 | All | `/api/notifications/mark-read` | HIGH | Unauthenticated callers could mark any notification read | `POST` handler skipped `401` when `session?.user?.id` was missing and omitted `userId` from `where` | `app/api/notifications/mark-read/route.ts:12` | Require `session?.user?.id` (`401` if missing) and always scope `where` by `userId` | `notification-idor-and-auth.test.ts` | Fixed |
+| NOTIF-002 | All | `/api/push/subscribe`, `/api/notifications/push/subscribe` | HIGH | Attacker could bind a push token/endpoint to another `userId` via `body.userId` | Handlers fell back to `body.userId` when unauthenticated or ignored mismatch | `app/api/push/subscribe/route.ts:83`, `frontend/app/api/notifications/push/subscribe/route.ts:69` | Require authenticated session (`401`) and reject mismatched `body.userId` (`403`) | `notification-idor-and-auth.test.ts` | Fixed |
+| NOTIF-003 | All | `/api/notifications/register` | HIGH | Unauthenticated/cross-user `body.userId` accepted for device registration | `session?.user?.id \|\| bodyUserId` fallback | `app/api/notifications/register/route.ts:28` | Require authenticated session (`401`) and return `403` on mismatched `body.userId` | `notification-idor-and-auth.test.ts` | Fixed |
+| NOTIF-004 | All | `/api/push/unsubscribe` | MEDIUM | Unauthenticated callers could deactivate a known push endpoint | Missing `if (!userId) return 401` | `app/api/push/unsubscribe/route.ts:20` | Require authenticated `userId` (`401`) and scope `updateMany` by `userId` | `notification-idor-and-auth.test.ts` | Fixed |

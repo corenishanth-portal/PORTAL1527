@@ -1192,6 +1192,7 @@ model Notification {
   readAt       DateTime? // Timestamp when notification was read (null = unread)
   deliveredAt  DateTime? // Timestamp when push notification was dispatched
   shownAt      DateTime? // Timestamp when in-app dashboard pop-up was displayed to user (null = unseen)
+  popupSeenAt  DateTime? // Server-truth timestamp when user saw this notification in the New Notifications Pop-up
   dedupeKey    String?   // Idempotency key (e.g. attendance:2026-04-14:student123)
   targetType   String?   // ALL, ROLE, CLASS, USER
   targetRole   String?
@@ -1208,6 +1209,7 @@ model Notification {
   @@index([userId, isRead, createdAt])
   @@index([userId, isRead, readAt])
   @@index([userId, shownAt, isRead, createdAt(sort: Desc)])
+  @@index([userId, popupSeenAt, createdAt])
   @@index([userId, isRead, type])
   @@index([userId, category])
   @@index([userId, isRead, category])

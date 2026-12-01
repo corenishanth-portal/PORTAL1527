@@ -123,7 +123,8 @@ export async function createCustomNotificationAction(formData: FormData) {
       }
     }
 
-    // 2. Create Master Notification record for tracking
+    // 2. Create Master Notification record for tracking (mark popupSeenAt so admin sender doesn't get a self-popup when broadcasting to others)
+    const hasExternalRecipients = userIdsToNotify.some((id) => id !== session.user.id);
     const masterNotification = await prisma.notification.create({
       data: {
         userId: session.user.id, // Admin creator
@@ -138,6 +139,7 @@ export async function createCustomNotificationAction(formData: FormData) {
         targetGroup: targetClassId || null,
         scheduledFor: scheduledDate,
         sentAt: isImmediate ? new Date() : null,
+        popupSeenAt: hasExternalRecipients ? new Date() : null,
         isRead: false,
       },
     });

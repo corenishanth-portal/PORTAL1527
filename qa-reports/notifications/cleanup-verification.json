@@ -1,6 +1,6 @@
 {
   "beforeCounts": {
-    "user": 1,
+    "user": 2,
     "teacher": 0,
     "parent": 0,
     "student": 0,
@@ -14,7 +14,7 @@
     "notificationDelivery": 0
   },
   "afterCounts": {
-    "user": 1,
+    "user": 2,
     "teacher": 0,
     "parent": 0,
     "student": 0,

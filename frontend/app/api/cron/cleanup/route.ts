@@ -1,15 +1,27 @@
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from 'next/server';
-import { prisma } from '@/backend/db/prisma';
-import { deleteUser } from '@/backend/api/actions/dashboard/admin/users/actions';
-import { cleanupExpiredSessions } from '@/backend/lib/session-manager';
+import { NextResponse } from "next/server";
+import crypto from "crypto";
+import { prisma } from "@/backend/db/prisma";
+import { deleteUser } from "@/backend/api/actions/dashboard/admin/users/actions";
+import { cleanupExpiredSessions } from "@/backend/lib/session-manager";
+
+function safeCompare(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET(request: Request) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}` && process.env.NODE_ENV === 'production') {
-      return new NextResponse('Unauthorized', { status: 401 });
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+    const cronHeader = request.headers.get("x-cron-secret");
+
+    if (!cronSecret || (!safeCompare(authHeader, cronSecret) && !safeCompare(cronHeader, cronSecret))) {
+      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
 
     const expiredUsers = await prisma.user.findMany({
@@ -18,7 +30,7 @@ export async function GET(request: Request) {
           lte: new Date(),
         },
       },
-      select: { id: true }
+      select: { id: true },
     });
 
     for (const user of expiredUsers) {
@@ -34,7 +46,7 @@ export async function GET(request: Request) {
       deletedSessionsCount,
     });
   } catch (error) {
-    console.error('Error cleaning up users:', error);
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    console.error("Error cleaning up users:", error);
+    return NextResponse.json({ success: false, error: "Internal Server Error" }, { status: 500 });
   }
 }

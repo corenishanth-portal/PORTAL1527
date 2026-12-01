@@ -13,6 +13,7 @@ import { BedrockProvider } from "./providers/bedrock";
 import { matchStudentToClass, MatchedStudentResult } from "./studentMatcher";
 import { normalizeSubjectName } from "./normalizer";
 import { prisma } from "@/backend/db/prisma";
+import { getGeminiModel } from "@/lib/ai/geminiKeys";
 
 export * from "./types";
 export * from "./normalizer";
@@ -339,7 +340,7 @@ export async function runReportCardExtraction(
         classId: req.classId,
         examId: req.examId || null,
         provider: sheetResult.providerUsed,
-        modelId: sheetResult.providerUsed === "BEDROCK" ? process.env.BEDROCK_MODEL_ID || "claude-3-5-haiku" : "gemini-2.0-flash",
+        modelId: sheetResult.providerUsed === "BEDROCK" ? process.env.BEDROCK_MODEL_ID || "claude-3-5-haiku" : getGeminiModel(),
         status: "STAGED",
         subjectCount: sheetResult.subjects.length,
         studentCount: sheetResult.students.length,
@@ -363,7 +364,7 @@ export async function runReportCardExtraction(
     success: true,
     extractionId: stagingId,
     providerUsed: sheetResult.providerUsed,
-    modelId: sheetResult.providerUsed === "BEDROCK" ? process.env.BEDROCK_MODEL_ID || "claude-3-5-haiku" : "gemini-2.0-flash",
+    modelId: sheetResult.providerUsed === "BEDROCK" ? process.env.BEDROCK_MODEL_ID || "claude-3-5-haiku" : getGeminiModel(),
     fileName: sourceRef,
     fileDetails: {
       name: sourceRef,

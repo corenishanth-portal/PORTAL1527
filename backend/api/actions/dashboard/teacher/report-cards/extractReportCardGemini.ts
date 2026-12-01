@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getGeminiApiKeys } from "@/lib/ai/geminiKeys";
+import { getGeminiApiKeys, callGeminiGenerateContent } from "@/lib/ai/geminiKeys";
 import type {
   ScannedReportCardSubject,
   DetectedStudentEntry,
@@ -118,66 +118,48 @@ Return ONLY a valid JSON object matching this exact schema:
 No markdown backticks, no explanatory text, return ONLY the raw JSON object.
 `;
 
-  for (let i = 0; i < apiKeys.length; i++) {
-    const apiKey = apiKeys[i];
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
+  const callRes = await callGeminiGenerateContent({
+    contents: [
+      {
+        parts: [
+          { text: prompt },
+          {
+            inline_data: {
+              mime_type: mimeType,
+              data: base64Data,
+            },
+          },
+        ],
+      },
+    ],
+    generationConfig: {
+      response_mime_type: "application/json",
+      temperature: 0.1,
+    },
+  });
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: mimeType,
-                      data: base64Data
-                    }
-                  }
-                ]
-              }
-            ],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.1
-            }
-          })
-        }
-      );
+  if (!callRes.ok || !callRes.text) {
+    console.warn("[extractReportCardWithGemini]", callRes.error);
+    return null;
+  }
 
-      clearTimeout(timeout);
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(callRes.text.replace(/```json/g, "").replace(/```/g, "").trim());
+  } catch {
+    return null;
+  }
 
-      if (!response.ok) {
-        console.warn(`Gemini Vision API request failed with status: ${response.status} on key #${i + 1}. Trying next key if available...`);
-        continue;
-      }
+  const zodResult = GeminiOutputSchema.safeParse(parsedRaw);
+  if (!zodResult.success) {
+    console.warn("[extractReportCardWithGemini] Schema validation failed:", zodResult.error.message);
+    return null;
+  }
+  const parsedJson = zodResult.data;
 
-      const data = await response.json();
-      const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!textOutput) {
-        continue;
-      }
-
-      let parsedRaw: any;
-      try {
-        parsedRaw = JSON.parse(textOutput);
-      } catch {
-        continue;
-      }
-
-      const zodResult = GeminiOutputSchema.safeParse(parsedRaw);
-      const parsedJson = zodResult.success ? zodResult.data : parsedRaw;
-
-    if (!parsedJson.students || !Array.isArray(parsedJson.students) || parsedJson.students.length === 0) {
-      return null;
-    }
+  if (!parsedJson.students || !Array.isArray(parsedJson.students) || parsedJson.students.length === 0) {
+    return null;
+  }
 
     // Map extracted students to the class roster and subjects
     const detectedStudents: DetectedStudentEntry[] = [];
@@ -243,11 +225,5 @@ No markdown backticks, no explanatory text, return ONLY the raw JSON object.
       docTotal: firstStudent?.docTotal,
       docPercentage: firstStudent?.docPercentage
     };
-    } catch (err) {
-      console.warn(`Gemini vision extraction error on key #${i + 1}:`, err);
-    }
-  }
-
-  return null;
 }
 

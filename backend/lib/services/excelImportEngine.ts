@@ -367,6 +367,27 @@ export async function parseAndScanWorkbook(
 ): Promise<ExcelScanResult> {
   // Use new resilient universal import engine for TEACHER and STUDENT_PARENT
   if (expectedType === "TEACHER" || expectedType === "STUDENT_PARENT") {
+    const byteLen = !buffer ? 0 : buffer instanceof ArrayBuffer ? buffer.byteLength : buffer.length;
+    if (byteLen === 0) {
+      return {
+        isValidWorkbook: false,
+        detectedTemplate: "UNKNOWN",
+        headersFound: [],
+        missingHeaders: [],
+        unexpectedHeaders: [],
+        totalRows: 0,
+        validRowsCount: 0,
+        errorRowsCount: 0,
+        duplicateRowsCount: 0,
+        conflictRowsCount: 0,
+        sampleRowsCount: 0,
+        readyToImportCount: 0,
+        rows: [],
+        availableClasses: [],
+        fileError: "Uploaded file is empty (0 bytes).",
+      };
+    }
+
     try {
       const role: ImportRole = expectedType === "TEACHER" ? "TEACHER" : "STUDENT";
       let parsedData;
@@ -428,6 +449,26 @@ export async function parseAndScanWorkbook(
         availableClasses,
       };
     } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/empty|valid table header|no worksheets|corrupt/i.test(msg)) {
+        return {
+          isValidWorkbook: false,
+          detectedTemplate: "UNKNOWN",
+          headersFound: [],
+          missingHeaders: [],
+          unexpectedHeaders: [],
+          totalRows: 0,
+          validRowsCount: 0,
+          errorRowsCount: 0,
+          duplicateRowsCount: 0,
+          conflictRowsCount: 0,
+          sampleRowsCount: 0,
+          readyToImportCount: 0,
+          rows: [],
+          availableClasses: [],
+          fileError: msg,
+        };
+      }
       console.warn("[ExcelImportEngine] Unified import engine note:", err);
     }
   }

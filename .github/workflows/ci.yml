@@ -40,6 +40,9 @@ jobs:
       - name: Run Notification Security & Failure Tests
         run: npm run test:notifications
 
+      - name: Run Scanning, Gemini & Upload Tests
+        run: npm run test:scan && npm run test:upload
+
       - name: Run Next.js Production Build
         run: npm run build
         env:

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getGeminiApiKeys } from "@/lib/ai/geminiKeys";
+import { getGeminiApiKeys, callGeminiGenerateContent } from "@/lib/ai/geminiKeys";
 
 const GeminiPeriodSlotSchema = z.object({
   order: z.number(),
@@ -90,65 +90,42 @@ Return ONLY a valid JSON object matching this exact schema:
 No markdown backticks, no explanatory text, return ONLY the raw JSON object.
 `;
 
-  // Try each configured API key in order (automatic failover)
-  for (let i = 0; i < apiKeys.length; i++) {
-    const apiKey = apiKeys[i];
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
+  const callRes = await callGeminiGenerateContent({
+    contents: [
+      {
+        parts: [
+          { text: prompt },
+          {
+            inline_data: {
+              mime_type: mimeType,
+              data: base64Data,
+            },
+          },
+        ],
+      },
+    ],
+    generationConfig: {
+      response_mime_type: "application/json",
+      temperature: 0.1,
+    },
+  });
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: mimeType,
-                      data: base64Data
-                    }
-                  }
-                ]
-              }
-            ],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.1
-            }
-          })
-        }
-      );
-
-      clearTimeout(timeout);
-
-      if (!response.ok) {
-        console.warn(`Gemini API key #${i + 1} returned status: ${response.status}. Trying next key if available...`);
-        continue;
-      }
-
-      const data = await response.json();
-      const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!textOutput) continue;
-
-      let parsedRaw: any;
-      try {
-        parsedRaw = JSON.parse(textOutput);
-      } catch {
-        continue;
-      }
-
-      const zodResult = GeminiTimetableOutputSchema.safeParse(parsedRaw);
-      return zodResult.success ? zodResult.data : parsedRaw;
-    } catch (err) {
-      console.warn(`Gemini Timetable vision error on key #${i + 1}:`, err);
-    }
+  if (!callRes.ok || !callRes.text) {
+    console.warn("[extractTimetableWithGemini]", callRes.error);
+    return null;
   }
 
-  return null;
+  try {
+    const cleanJson = callRes.text.replace(/```json/g, "").replace(/```/g, "").trim();
+    const parsedRaw = JSON.parse(cleanJson);
+    const zodResult = GeminiTimetableOutputSchema.safeParse(parsedRaw);
+    if (!zodResult.success) {
+      console.warn("[extractTimetableWithGemini] Schema validation failed:", zodResult.error.message);
+      return null;
+    }
+    return zodResult.data;
+  } catch (err) {
+    console.warn("[extractTimetableWithGemini] JSON parse failed:", err);
+    return null;
+  }
 }

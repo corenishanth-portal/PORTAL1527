@@ -150,10 +150,15 @@ export async function uploadBufferToS3(
 
     await withTimeout(client.send(command), 8000, "uploadBufferToS3");
 
+    const endpoint = getS3Endpoint();
+    const s3Url = endpoint
+      ? `${endpoint.replace(/\/$/, "")}/${bucket}/${key}`
+      : `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+
     return {
       success: true,
       key,
-      s3Url: `https://${bucket}.s3.${region}.amazonaws.com/${key}`,
+      s3Url,
     };
   } catch (err) {
     console.error("[S3Storage] Direct upload failed:", err);

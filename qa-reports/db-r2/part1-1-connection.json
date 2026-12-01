@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-01T09:34:20.288Z",
+  "results": [
+    {
+      "name": "Valid DATABASE_URL (6543, pgbouncer)",
+      "status": "FAIL",
+      "detail": "Please make sure your database server is running at `aws-1-ap-northeast-1.pooler.supabase.com:6543`."
+    },
+    {
+      "name": "Valid DIRECT_URL (5432)",
+      "status": "PASS",
+      "detail": "Connected in 1666ms"
+    },
+    {
+      "name": "Wrong password fails cleanly",
+      "status": "PASS",
+      "detail": "Please make sure to provide valid database credentials for the database server at `aws-1-ap-northeast-1.pooler.supabase.com`."
+    },
+    {
+      "name": "Wrong host fails cleanly",
+      "status": "PASS",
+      "detail": "Please make sure your database server is running at `nonexistent-test-host.invalid:5432`."
+    },
+    {
+      "name": "Unreachable port fails cleanly",
+      "status": "PASS",
+      "detail": "Please make sure your database server is running at `aws-1-ap-northeast-1.pooler.supabase.com:59999`."
+    },
+    {
+      "name": "SSL on (sslmode=require)",
+      "status": "PASS",
+      "detail": "Connected in 1526ms"
+    },
+    {
+      "name": "SSL off (sslmode=disable) behavior",
+      "status": "PASS",
+      "detail": "Allowed in 1006ms"
+    },
+    {
+      "name": "sanitizeConnectionUrl real URL",
+      "status": "PASS",
+      "detail": "postgresql://postgres.ipdlrfenyofhievppkfv:***@aws-1-ap-northeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=2&pool_timeout=8&connect_timeout=8"
+    },
+    {
+      "name": "withQueryTimeout triggers on slow real DB query",
+      "status": "PASS",
+      "detail": "Rejected with [DB Timeout]"
+    },
+    {
+      "name": "withDbRetry recovers against real DB",
+      "status": "PASS",
+      "detail": "Recovered in 2 attempts"
+    },
+    {
+      "name": "Pool concurrency (20 concurrent)",
+      "status": "PASS",
+      "detail": "20/20 succeeded in 1751ms"
+    },
+    {
+      "name": "Pool concurrency (50 concurrent)",
+      "status": "PASS",
+      "detail": "50/50 succeeded in 3479ms"
+    },
+    {
+      "name": "Pool concurrency (100 concurrent)",
+      "status": "PASS",
+      "detail": "100/100 succeeded in 8081ms"
+    },
+    {
+      "name": "Post-burst DB recovery",
+      "status": "PASS",
+      "detail": "Healthy after 100 concurrent requests"
+    }
+  ]
+}

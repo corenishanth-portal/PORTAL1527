@@ -1,0 +1,384 @@
+{
+  "generatedAt": "2026-12-01T09:39:55.223Z",
+  "targetProjectRef": "ipdlrfenyofhievppkfv",
+  "results": [
+    {
+      "name": "prisma validate",
+      "status": "PASS",
+      "durationMs": 2323,
+      "summary": "Command succeeded",
+      "output": "Environment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nThe schema at prisma\\schema.prisma is valid 🚀"
+    },
+    {
+      "name": "prisma migrate status (initial)",
+      "status": "FAIL",
+      "durationMs": 6765,
+      "summary": "Command failed: npx prisma migrate status",
+      "output": "Environment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nDatasource \"db\": PostgreSQL database \"postgres\", schema \"public\" at \"aws-1-ap-northeast-1.pooler.supabase.com:5432\"\n\n4 migrations found in prisma/migrations\n\nFollowing migration have failed:\n20261130000000_session_hubs\n\nDuring development if the failed migration(s) have not been deployed to a production database you can then fix the migration(s) and run prisma migrate dev.\n\nThe failed migration(s) can be marked as rolled back or applied:\n      \n- If you rolled back the migration(s) manually:\nprisma migrate resolve --rolled-back \"20261130000000_session_hubs\"\n\n- If you fixed the database manually (hotfix):\nprisma migrate resolve --applied \"20261130000000_session_hubs\"\n\nRead more about how to resolve migration issues in a production database:\nhttps://pris.ly/d/migrate-resolve"
+    },
+    {
+      "name": "prisma migrate deploy",
+      "status": "FAIL",
+      "durationMs": 6533,
+      "summary": "Command failed: npx prisma migrate deploy",
+      "output": "Environment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nDatasource \"db\": PostgreSQL database \"postgres\", schema \"public\" at \"aws-1-ap-northeast-1.pooler.supabase.com:5432\"\n\n4 migrations found in prisma/migrations\n\n\nError: P3009\n\nmigrate found failed migrations in the target database, new migrations will not be applied. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve\nThe `20261130000000_session_hubs` migration started at 2026-12-01 09:36:07.887393 UTC failed"
+    },
+    {
+      "name": "prisma db push --accept-data-loss",
+      "status": "PASS",
+      "durationMs": 90910,
+      "summary": "Command succeeded",
+      "output": "Environment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nDatasource \"db\": PostgreSQL database \"postgres\", schema \"public\" at \"aws-1-ap-northeast-1.pooler.supabase.com:5432\"\n\n⚠️  There might be data loss when applying the changes:\n\n  • A unique constraint covering the columns `[requestId]` on the table `Exam` will be added. If there are existing duplicate values, this will fail.\n\n  • A unique constraint covering the columns `[clientMessageId]` on the table `Message` will be added. If there are existing duplicate values, this will fail.\n\n\n\nYour database is now in sync with your Prisma schema. Done in 86.32s"
+    },
+    {
+      "name": "prisma migrate diff (drift check)",
+      "status": "PASS",
+      "durationMs": 9150,
+      "summary": "Command succeeded",
+      "output": "No difference detected."
+    },
+    {
+      "name": "prisma db seed (NODE_ENV=test)",
+      "status": "FAIL",
+      "durationMs": 7574,
+      "summary": "Command failed: npx prisma db seed",
+      "output": "Environment variables loaded from .env\nRunning seed command `tsx prisma/seed.ts` ...\n--- SRT PORTAL INITIALIZATION SEED ---\n\nSeed error: PrismaClientInitializationError: \nInvalid `prisma.student.count()` invocation in\nC:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\prisma\\seed.ts:16:45\n\n  13 }\n  14 \n  15 // Startup Guard 2: Refuse to run if real students already exist in database\n→ 16 const studentCount = await prisma.student.count(\nCan't reach database server at `aws-1-ap-northeast-1.pooler.supabase.com:6543`\n\nPlease make sure your database server is running at `aws-1-ap-northeast-1.pooler.supabase.com:6543`.\n    at $n.handleRequestError (C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\node_modules\\@prisma\\client\\runtime\\library.js:121:7615)\n    at $n.handleAndLogRequestError (C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async main (C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\prisma\\seed.ts:16:24) {\n  clientVersion: '5.22.0',\n  errorCode: undefined\n}\n\nAn error occurred while running the seed command:\nError: Command failed with exit code 1: tsx prisma/seed.ts"
+    },
+    {
+      "name": "prisma db seed (NODE_ENV=test via 5432)",
+      "status": "PASS",
+      "durationMs": 5137,
+      "summary": "Command succeeded",
+      "output": "Environment variables loaded from .env\nRunning seed command `tsx prisma/seed.ts` ...\n--- SRT PORTAL INITIALIZATION SEED ---\nNo administrator account found. Provisioning primary system admin...\n✅ Initial admin created (admin@srt.edu).\n✅ System seed finished cleanly. No demo or sample records created.\n\nThe seed command has been executed."
+    },
+    {
+      "name": "Static schema index audit",
+      "status": "WARN",
+      "durationMs": 5,
+      "summary": "Scanned 88 models: 34 FK fields and 29 filter fields without leading index"
+    }
+  ],
+  "indexAudit": {
+    "totalModels": 88,
+    "missingCount": 63,
+    "missingForeignKeyIndexes": [
+      {
+        "model": "UserLoginActivity",
+        "field": "deviceId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "BirthdayWish",
+        "field": "personId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "BirthdayWish",
+        "field": "notificationId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Exam",
+        "field": "sectionId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Exam",
+        "field": "dispatchedByStaffId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ReportCardExtraction",
+        "field": "examId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ReportCardExtraction",
+        "field": "modelId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ReportCardExtraction",
+        "field": "createdById",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Substitution",
+        "field": "timetableEntryId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Substitution",
+        "field": "absenceId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "TimetableAudit",
+        "field": "userId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Announcement",
+        "field": "targetId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "Announcement",
+        "field": "authorId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ConversationMeta",
+        "field": "otherUserId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "DeviceNotificationsRegistry",
+        "field": "deviceId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationDeliveryLog",
+        "field": "subscriptionId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationDelivery",
+        "field": "notificationId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationDelivery",
+        "field": "entityId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationDelivery",
+        "field": "onesignalNotificationId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationOutbox",
+        "field": "entityId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "NotificationOutbox",
+        "field": "recipientUserId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "AuditLog",
+        "field": "targetId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ExamRequest",
+        "field": "sectionId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "ExamRequest",
+        "field": "subjectId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "PromotionAudit",
+        "field": "fromBatchId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "PromotionAudit",
+        "field": "toBatchId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "PromotionAudit",
+        "field": "authorizedById",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SettingsSecurity",
+        "field": "updatedByUserId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SyncOutbox",
+        "field": "recordId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SchoolTiming",
+        "field": "updatedById",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SessionAttendance",
+        "field": "sessionId",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SessionAttendance",
+        "field": "markedById",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SessionAttendanceAudit",
+        "field": "changedById",
+        "reason": "foreign_key"
+      },
+      {
+        "model": "SessionMessage",
+        "field": "sessionId",
+        "reason": "foreign_key"
+      }
+    ],
+    "missingFilterFieldIndexes": [
+      {
+        "model": "UserLoginActivity",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "BirthdayWish",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "BirthdayWishLog",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "DobChangeLog",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Attendance",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "TeacherAttendance",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "StaffAttendance",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "ReportCardSubject",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "ReportCardExtraction",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "PeriodSlot",
+        "field": "type",
+        "reason": "filter_field"
+      },
+      {
+        "model": "TeacherAbsence",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Substitution",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Room",
+        "field": "isActive",
+        "reason": "filter_field"
+      },
+      {
+        "model": "DisciplineRecord",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "CalendarEvent",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "SchoolDaySchedule",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "SchoolProgram",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Message",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Attachment",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Notification",
+        "field": "type",
+        "reason": "filter_field"
+      },
+      {
+        "model": "PushSubscription",
+        "field": "isActive",
+        "reason": "filter_field"
+      },
+      {
+        "model": "NotificationRecipient",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "NotificationDelivery",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "Rating",
+        "field": "role",
+        "reason": "filter_field"
+      },
+      {
+        "model": "ImportBatch",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "BusMessage",
+        "field": "type",
+        "reason": "filter_field"
+      },
+      {
+        "model": "TourEvent",
+        "field": "type",
+        "reason": "filter_field"
+      },
+      {
+        "model": "TourEventParticipant",
+        "field": "status",
+        "reason": "filter_field"
+      },
+      {
+        "model": "SessionAttendance",
+        "field": "status",
+        "reason": "filter_field"
+      }
+    ]
+  }
+}

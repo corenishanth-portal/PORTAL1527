@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-12-01T10:00:39.854Z",
+  "results": [
+    {
+      "section": "1.3",
+      "name": "Create Class + Student (nested relation)",
+      "status": "PASS",
+      "durationMs": 1249,
+      "detail": "Created Class cmx4j0gsq0000ggam4d4zd9pb with Student cmx4j0gsq0001ggamjqglp29j"
+    },
+    {
+      "section": "1.3",
+      "name": "Read Student with Class relation",
+      "status": "PASS",
+      "durationMs": 476,
+      "detail": "Read Student qa_1796119225141_R1 in QA Grade qa_1796119225141"
+    },
+    {
+      "section": "1.3",
+      "name": "Update Student fields",
+      "status": "PASS",
+      "durationMs": 304,
+      "detail": "Updated firstName=UpdatedTest, residenceType=HOSTEL"
+    },
+    {
+      "section": "1.3",
+      "name": "Transaction rollback on error",
+      "status": "PASS",
+      "durationMs": 1043,
+      "detail": "Confirmed created row was rolled back on error"
+    },
+    {
+      "section": "1.3",
+      "name": "Unique constraint violation (P2002)",
+      "status": "PASS",
+      "durationMs": 392,
+      "detail": "Correctly threw Prisma P2002 on duplicate rollNumber"
+    },
+    {
+      "section": "1.3",
+      "name": "Foreign key constraint violation (P2003)",
+      "status": "PASS",
+      "durationMs": 307,
+      "detail": "Correctly threw Prisma P2003 on invalid classId"
+    },
+    {
+      "section": "1.3",
+      "name": "Delete Student + Class",
+      "status": "PASS",
+      "durationMs": 908,
+      "detail": "Deleted test Student and Class cleanly"
+    },
+    {
+      "section": "1.4",
+      "name": "Atomic increment concurrency (20 parallel updates)",
+      "status": "PASS",
+      "durationMs": 2041,
+      "detail": "20 parallel atomic increments resulted in exact sessionVersion=21"
+    },
+    {
+      "section": "1.4",
+      "name": "Concurrent Attendance upserts on same (studentId, date)",
+      "status": "PASS",
+      "durationMs": 1206,
+      "detail": "10/10 upserts succeeded without duplicate rows (1 row persisted)"
+    },
+    {
+      "section": "1.4",
+      "name": "Optimistic version check prevents lost update",
+      "status": "PASS",
+      "durationMs": 836,
+      "detail": "Optimistic CAS allowed exactly 1 of 2 concurrent writers (counts: 0, 1)"
+    },
+    {
+      "section": "1.5",
+      "name": "Pagination, filtering, sorting, and relation join",
+      "status": "PASS",
+      "durationMs": 1716,
+      "detail": "Verified 12 active students: page1=5, page3=2, ordered asc with class join"
+    },
+    {
+      "section": "1.5",
+      "name": "Empty and null edge cases",
+      "status": "PASS",
+      "durationMs": 664,
+      "detail": "take:0 -> 0 rows, missing filter -> 0 rows, null dateOfBirth -> 16 rows"
+    },
+    {
+      "section": "1.6",
+      "name": "withQueryTimeout rejects slow query cleanly",
+      "status": "PASS",
+      "durationMs": 257,
+      "detail": "Rejected cleanly with: [DB Timeout] qaSlowQuery exceeded 250ms"
+    },
+    {
+      "section": "1.6",
+      "name": "withDbRetry does NOT retry non-transient P2002 error",
+      "status": "PASS",
+      "durationMs": 0,
+      "detail": "Non-transient P2002 failed fast in 1 attempt without wasteful retries"
+    },
+    {
+      "section": "1.6",
+      "name": "withDbRetry retries transient connection error and recovers",
+      "status": "PASS",
+      "durationMs": 563,
+      "detail": "Recovered cleanly in 2 attempts against real DB"
+    }
+  ]
+}

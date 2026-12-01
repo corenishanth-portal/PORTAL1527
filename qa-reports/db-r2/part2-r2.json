@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-01T10:31:08.047Z",
+  "results": [
+    {
+      "name": "R2 configuration detection (isS3Configured & isS3SecureConfigured)",
+      "status": "PASS",
+      "durationMs": 1,
+      "detail": "Both s3Storage and s3Secure detected test R2 credentials"
+    },
+    {
+      "name": "sanitizeS3Key blocks path traversal and null bytes",
+      "status": "PASS",
+      "durationMs": 0,
+      "detail": "Sanitized output: etc/passwd/test.pdf"
+    },
+    {
+      "name": "Direct uploadBufferToS3 to R2",
+      "status": "PASS",
+      "durationMs": 803,
+      "detail": "Uploaded cleanly: https://0e68a50b035c65683f2990222cd3ec57.r2.cloudflarestorage.com/srt-portal-r2-test/qa-tests/qa-r2-1796121065190/direct-upload.txt"
+    },
+    {
+      "name": "getS3ObjectMetadata on uploaded object",
+      "status": "PASS",
+      "durationMs": 88,
+      "detail": "exists=true, size=64, contentType=text/plain"
+    },
+    {
+      "name": "getS3ObjectHeadBytes magic-byte range read",
+      "status": "PASS",
+      "durationMs": 234,
+      "detail": "Read 24 bytes matching header"
+    },
+    {
+      "name": "getPresignedDownloadUrl + HTTP GET fetch",
+      "status": "PASS",
+      "durationMs": 173,
+      "detail": "HTTP 200 GET verified (64 bytes)"
+    },
+    {
+      "name": "getSecurePresignedUrl (s3Secure) + HTTP GET fetch",
+      "status": "PASS",
+      "durationMs": 115,
+      "detail": "HTTP 200 GET verified via s3Secure"
+    },
+    {
+      "name": "getPresignedUploadUrl + browser-style HTTP PUT + Head verify",
+      "status": "PASS",
+      "durationMs": 366,
+      "detail": "HTTP 200 PUT verified, size=41, publicUrl=https://0e68a50b035c65683f2990222cd3ec57.r2.cloudflarestorage.com/srt-portal-r2-test/qa-tests/qa-r2-1796121065190/presigned-upload.json"
+    },
+    {
+      "name": "Non-existent key returns exists=false and HTTP 404",
+      "status": "PASS",
+      "durationMs": 265,
+      "detail": "HeadObject returned { exists: false } and signed GET returned HTTP 404"
+    },
+    {
+      "name": "deleteS3Object removes uploaded objects cleanly",
+      "status": "PASS",
+      "durationMs": 515,
+      "detail": "Deleted both test objects and confirmed exists=false"
+    }
+  ]
+}

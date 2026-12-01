@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-01T10:32:23.953Z",
+  "results": [
+    {
+      "name": "Upload to R2 + persist Attachment in DB + verify metadata & signed GET",
+      "status": "PASS",
+      "durationMs": 2100,
+      "detail": "Attachment cmx4k5fao00027vhpqceoa8in synced with R2 (34 bytes, HTTP 200 GET verified)"
+    },
+    {
+      "name": "Presigned upload lifecycle (PENDING -> PUT -> HeadBytes -> READY)",
+      "status": "PASS",
+      "durationMs": 1798,
+      "detail": "Transitioned cmx4k5gft00047vhp06fqtoly PENDING -> READY after PNG magic-byte check"
+    },
+    {
+      "name": "Compensating R2 cleanup when DB transaction rolls back",
+      "status": "PASS",
+      "durationMs": 1574,
+      "detail": "Confirmed DB rolled back and compensating R2 delete removed the object"
+    },
+    {
+      "name": "End-to-end R2 object cleanup",
+      "status": "PASS",
+      "durationMs": 743,
+      "detail": "Cleaned up all integration objects from srt-portal-r2-test"
+    }
+  ]
+}

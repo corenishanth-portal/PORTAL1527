@@ -355,12 +355,16 @@ export function getAuthOptions(): NextAuthOptions {
   },
   cookies: {
     sessionToken: {
-      name: process.env.NODE_ENV === "production" ? "__Secure-next-auth.session-token" : "next-auth.session-token",
+      name:
+        process.env.NODE_ENV === "production" && !(process.env.NEXTAUTH_URL || "").startsWith("http://")
+          ? "__Secure-next-auth.session-token"
+          : "next-auth.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure:
+          process.env.NODE_ENV === "production" && !(process.env.NEXTAUTH_URL || "").startsWith("http://"),
         maxAge: 315360000, // 10 Years persistent cookie
       },
     },

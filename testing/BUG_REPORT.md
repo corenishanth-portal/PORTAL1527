@@ -86,3 +86,16 @@
 - **Exact Fix**: Added `/notifications` and `/parent` to `isProtectedPage` in `proxy.ts`, `isProtected` in `resolveLaunchRedirect`, and `isUrlAllowedForRole` in `shared/roles/roleRegistry.ts`.
 - **Verification**: `node audit-scripts/e2e-verify-all.mjs` confirmed 128/128 pages pass (including `/notifications` and `/parent/bus` redirecting to `/login`), `npm run test:unit` (42/42), `npm run build` (0 errors).
 - **Final Status**: FIXED & VERIFIED
+
+---
+
+## BUG-008: NextAuth `__Secure-` Session Cookie Rejected Over HTTP `next start`
+- **Error ID**: BUG-008
+- **Title**: NextAuth forced `__Secure-next-auth.session-token` (`secure: true`) in `NODE_ENV=production` even when `NEXTAUTH_URL` starts with `http://`
+- **Severity**: High
+- **Category**: Authentication / Session Management
+- **File**: `backend/auth/authOptions.ts` (Lines 356-367)
+- **Root Cause**: Cookie `name` and `secure` checked only `process.env.NODE_ENV === "production"`, causing browsers to reject the session cookie when running `next start` on `http://localhost:3000` / `http://127.0.0.1:3099` and triggering an infinite `/login` redirect loop.
+- **Exact Fix**: Gated `__Secure-next-auth.session-token` and `secure: true` on `process.env.NODE_ENV === "production" && !(process.env.NEXTAUTH_URL || "").startsWith("http://")`.
+- **Verification**: Rebuilt (`npm run build`) and executed `node --env-file=.env audit-scripts/e2e-authenticated-workflows.mjs` — all 4 roles (ADMIN, TEACHER, PARENT, STAFF) logged in and accessed 25/25 authenticated pages cleanly.
+- **Final Status**: FIXED & VERIFIED

@@ -1,0 +1,341 @@
+{
+  "generatedAt": "2026-12-01T08:33:02.641Z",
+  "healthCheck": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "time": "2026-12-01T08:33:02.633Z",
+      "db": {
+        "ok": true,
+        "latencyMs": 1766
+      }
+    }
+  },
+  "roles": {
+    "ADMIN": {
+      "loggedInUrl": "http://127.0.0.1:3099/dashboard/admin",
+      "diagApiStatus": 200,
+      "pages": [
+        {
+          "route": "/dashboard/admin",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 590,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/students",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/students",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1291,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/teachers",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/teachers",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 926,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/parents",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/parents",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1045,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/classes",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/classes",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 663,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/subjects",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/subjects",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 760,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/attendance",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/attendance",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 824,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/exams",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/exams",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 767,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/transport",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/transport",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 916,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/notifications",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/notifications",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 827,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/settings",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/settings/unlock?returnUrl=%2Fdashboard%2Fadmin%2Fsettings",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "Unlock Settings | School Portal | SRT Universal School Portal",
+          "bodyLen": 406,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/admin/system-health",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/admin/system-health",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 2309,
+          "overflowX": false,
+          "hasBlankScreen": false
+        }
+      ]
+    },
+    "TEACHER": {
+      "pages": [
+        {
+          "route": "/dashboard/teacher",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1098,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/teacher/attendance",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher/attendance",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1050,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/teacher/classes",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher/classes",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 536,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/teacher/exams",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher/exams",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1448,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/teacher/notifications",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher/notifications",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 708,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/teacher/settings",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/teacher/settings",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1797,
+          "overflowX": false,
+          "hasBlankScreen": false
+        }
+      ],
+      "crossRoleAdminBlocked": true,
+      "blockedAdminUrl": "http://127.0.0.1:3099/dashboard/teacher",
+      "diagBlockedStatus": 403
+    },
+    "PARENT": {
+      "pages": [
+        {
+          "route": "/dashboard/parent",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/parent",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 1959,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/parent/attendance",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/parent/attendance",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 986,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/parent/exams",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/parent/exams",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 470,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/parent/report-cards",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/parent/report-cards",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 692,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/dashboard/parent/notifications",
+          "finalUrl": "http://127.0.0.1:3099/dashboard/parent/notifications",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 497,
+          "overflowX": false,
+          "hasBlankScreen": false
+        },
+        {
+          "route": "/parent/bus",
+          "finalUrl": "http://127.0.0.1:3099/parent/bus",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 797,
+          "overflowX": false,
+          "hasBlankScreen": false
+        }
+      ],
+      "crossRoleAdminBlocked": true,
+      "blockedAdminUrl": "http://127.0.0.1:3099/dashboard/parent"
+    },
+    "STAFF": {
+      "pages": [
+        {
+          "route": "/staff/my-bus",
+          "finalUrl": "http://127.0.0.1:3099/staff/my-bus",
+          "status": 200,
+          "consoleErrors": [],
+          "pageErrors": [],
+          "http500s": [],
+          "title": "SRT Universal School Portal",
+          "bodyLen": 758,
+          "overflowX": false,
+          "hasBlankScreen": false
+        }
+      ],
+      "crossRoleAdminBlocked": true,
+      "blockedAdminUrl": "http://127.0.0.1:3099/staff/my-bus"
+    }
+  }
+}

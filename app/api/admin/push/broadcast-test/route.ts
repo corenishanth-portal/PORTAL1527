@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
+import webpush from "web-push";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
 import { getFirebaseAdminStatus, sendFcmMulticast } from "@/lib/firebaseAdmin";
+
+const VAPID_PUBLIC_KEY =
+  process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@nipoportal.com";
+
+let vapidReady = false;
+try {
+  if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    vapidReady = true;
+  }
+} catch {}
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +128,9 @@ export async function GET(req: NextRequest) {
       select: {
         userId: true,
         token: true,
+        endpoint: true,
+        p256dh: true,
+        auth: true,
       },
     }),
     req.nextUrl.searchParams.get("includeClasses") === "1"
@@ -125,9 +142,13 @@ export async function GET(req: NextRequest) {
       : Promise.resolve(undefined),
   ]);
 
-  const fcmSubs = subs.filter((s) => Boolean(s.token && !s.token.startsWith("http")));
-  const userCount = new Set(fcmSubs.map((s) => s.userId)).size;
-  const deviceCount = fcmSubs.length;
+  const activeSubs = subs.filter(
+    (s) =>
+      Boolean(s.token && !s.token.startsWith("http")) ||
+      Boolean(s.endpoint && s.endpoint.startsWith("http") && s.p256dh && s.auth)
+  );
+  const userCount = new Set(activeSubs.map((s) => s.userId)).size;
+  const deviceCount = activeSubs.length;
 
   return NextResponse.json({
     success: true,
@@ -163,13 +184,13 @@ export async function POST(req: NextRequest) {
   }
 
   const fbStatus = getFirebaseAdminStatus();
-  if (!fbStatus.app) {
+  if (!fbStatus.app && !vapidReady) {
     return NextResponse.json(
       {
         success: false,
         error:
           fbStatus.error ||
-          "Firebase Admin SDK is not configured. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.",
+          "Push delivery is not configured. Check Firebase Admin or VAPID keys.",
       },
       { status: 503 }
     );
@@ -201,15 +222,22 @@ export async function POST(req: NextRequest) {
   const subs = await prisma.pushSubscription.findMany({
     where: buildAudienceWhere(audience, classId),
     select: {
+      id: true,
       userId: true,
       token: true,
+      endpoint: true,
+      p256dh: true,
+      auth: true,
     },
   });
 
   const fcmSubs = subs.filter((s) => Boolean(s.token && !s.token.startsWith("http")));
+  const webPushSubs = subs.filter((s) =>
+    Boolean(s.endpoint && s.endpoint.startsWith("http") && s.p256dh && s.auth)
+  );
   const tokens = Array.from(new Set(fcmSubs.map((s) => s.token as string)));
-  const totalUsers = new Set(fcmSubs.map((s) => s.userId)).size;
-  const totalDevices = tokens.length;
+  const totalUsers = new Set([...fcmSubs, ...webPushSubs].map((s) => s.userId)).size;
+  const totalDevices = tokens.length + webPushSubs.length;
 
   lastBroadcastByAdmin.set(session.user.id, now);
   pruneOldJobs();
@@ -232,33 +260,80 @@ export async function POST(req: NextRequest) {
   });
 
   void (async () => {
+    const startMs = Date.now();
     try {
-      const result = await sendFcmMulticast(tokens, {
-        title: customTitle,
-        body: customBody,
-        url: "/dashboard",
-        tag: "admin-broadcast-test",
-        data: {
-          type: "ADMIN_BROADCAST_TEST",
-          audience,
-          sentBy: session.user.id,
-          jobId,
-        },
-      });
+      let delivered = 0;
+      let failed = 0;
+      let removedTokens = 0;
+      let fcmError: string | undefined;
 
+      if (tokens.length > 0) {
+        const result = await sendFcmMulticast(tokens, {
+          title: customTitle,
+          body: customBody,
+          url: "/dashboard",
+          tag: "admin-broadcast-test",
+          data: {
+            type: "ADMIN_BROADCAST_TEST",
+            audience,
+            sentBy: session.user.id,
+            jobId,
+          },
+        });
+        delivered += result.successCount;
+        failed += result.failureCount;
+        removedTokens += result.removedTokens;
+        if (!result.configured) fcmError = result.error;
+      }
+
+      if (webPushSubs.length > 0 && vapidReady) {
+        const webPayload = JSON.stringify({
+          title: customTitle,
+          body: customBody,
+          url: "/dashboard",
+          tag: "admin-broadcast-test",
+        });
+        const expiredIds: string[] = [];
+        await Promise.all(
+          webPushSubs.map(async (sub) => {
+            try {
+              await webpush.sendNotification(
+                { endpoint: sub.endpoint!, keys: { p256dh: sub.p256dh!, auth: sub.auth! } },
+                webPayload,
+                { TTL: 86400 }
+              );
+              delivered += 1;
+            } catch (wpErr: unknown) {
+              failed += 1;
+              const statusCode = (wpErr as { statusCode?: number })?.statusCode;
+              if (statusCode === 404 || statusCode === 410) {
+                expiredIds.push(sub.id);
+              }
+            }
+          })
+        );
+        if (expiredIds.length > 0) {
+          removedTokens += expiredIds.length;
+          await prisma.pushSubscription
+            .deleteMany({ where: { id: { in: expiredIds } } })
+            .catch(() => {});
+        }
+      }
+
+      const durationMs = Date.now() - startMs;
       const status: BroadcastJobStatus = {
         jobId,
-        status: result.configured ? "completed" : "failed",
+        status: delivered > 0 || totalDevices === 0 || !fcmError ? "completed" : "failed",
         audience,
         totalUsers,
         totalDevices,
-        delivered: result.successCount,
-        failed: result.failureCount,
-        removedTokens: result.removedTokens,
-        durationMs: result.durationMs,
+        delivered,
+        failed,
+        removedTokens,
+        durationMs,
         sentBy: session.user.id,
         createdAt,
-        error: result.error,
+        error: fcmError,
       };
       broadcastJobs.set(jobId, status);
 
@@ -273,10 +348,10 @@ export async function POST(req: NextRequest) {
           timestamp: createdAt,
           totalUsers,
           totalDevices,
-          delivered: result.successCount,
-          failed: result.failureCount,
-          removedTokens: result.removedTokens,
-          durationMs: result.durationMs,
+          delivered,
+          failed,
+          removedTokens,
+          durationMs,
         })
       );
 
@@ -285,8 +360,8 @@ export async function POST(req: NextRequest) {
           data: {
             userId: session.user.id,
             title: `Admin Test Push Broadcast (${audience})`,
-            content: `Sent by ${session.user.name || session.user.email || session.user.id} [audience=${audience}${classId ? `, classId=${classId}` : ""}] to ${totalUsers} user(s) / ${totalDevices} device(s). Delivered: ${result.successCount}, Failed: ${result.failureCount}, Removed invalid tokens: ${result.removedTokens}.`,
-            body: `Audience: ${audience}. Delivered: ${result.successCount}, Failed: ${result.failureCount}.`,
+            content: `Sent by ${session.user.name || session.user.email || session.user.id} [audience=${audience}${classId ? `, classId=${classId}` : ""}] to ${totalUsers} user(s) / ${totalDevices} device(s). Delivered: ${delivered}, Failed: ${failed}, Removed invalid tokens: ${removedTokens}.`,
+            body: `Audience: ${audience}. Delivered: ${delivered}, Failed: ${failed}.`,
             type: "SYSTEM",
             category: "GENERAL",
             isRead: true,

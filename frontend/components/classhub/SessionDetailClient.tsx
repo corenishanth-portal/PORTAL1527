@@ -177,13 +177,26 @@ export default function SessionDetailClient({
     try {
       setEnrolling(true);
       setError(null);
+      const isAll = enrollClassId === "__ALL__";
       const res = await fetch(baseApi, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           mode === "SPECIAL_CLASS"
-            ? { action: "enrollStudents", specialClassId: sessionId, classId: enrollClassId, studentIds: [] }
-            : { action: "addStudents", tourEventId: sessionId, classId: enrollClassId, studentIds: [] }
+            ? {
+                action: "enrollStudents",
+                specialClassId: sessionId,
+                addAllStudents: isAll,
+                classId: isAll ? "" : enrollClassId,
+                studentIds: [],
+              }
+            : {
+                action: "addStudents",
+                tourEventId: sessionId,
+                addAllStudents: isAll,
+                classId: isAll ? "" : enrollClassId,
+                studentIds: [],
+              }
         ),
       });
       const data = await res.json();
@@ -368,9 +381,10 @@ export default function SessionDetailClient({
               onChange={(e) => setEnrollClassId(e.target.value)}
               className={styles.select}
               style={{ flex: "1 1 220px" }}
-              aria-label="Add whole class"
+              aria-label="Add whole class or all students"
             >
-              <option value="">-- Add Whole Class --</option>
+              <option value="">-- Select Class or All Students --</option>
+              <option value="__ALL__">All Students (Entire School)</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.section ? `${c.name} - ${c.section}` : c.name}
@@ -384,7 +398,7 @@ export default function SessionDetailClient({
               className={styles.btnPrimary}
             >
               {enrolling ? <Loader2 size={15} /> : <UserPlus size={15} />}
-              Add Class
+              {enrollClassId === "__ALL__" ? "Add All Students" : "Add Class"}
             </button>
           </div>
 

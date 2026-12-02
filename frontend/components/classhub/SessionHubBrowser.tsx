@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
+  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
@@ -18,7 +19,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -247,7 +247,7 @@ export default function SessionHubBrowser({ mode }: { mode: "SPECIAL_CLASS" | "T
             <div className={styles.statValue}>{loading ? "…" : stats ? stats.total : "—"}</div>
           </div>
           <div className={styles.statIconWrap}>
-            <Sparkles size={18} />
+            {isSpecial ? <BookOpen size={18} /> : <MapPin size={18} />}
           </div>
         </div>
 
@@ -420,7 +420,7 @@ export default function SessionHubBrowser({ mode }: { mode: "SPECIAL_CLASS" | "T
         </div>
       ) : !error && filteredRows.length === 0 ? (
         <div className={styles.emptyState}>
-          <Sparkles size={34} color="var(--primary)" />
+          {isSpecial ? <BookOpen size={34} color="var(--primary)" /> : <MapPin size={34} color="var(--primary)" />}
           <div style={{ fontWeight: 700, fontSize: "1rem" }}>
             No {isSpecial ? "special classes" : "tours or events"} found
           </div>

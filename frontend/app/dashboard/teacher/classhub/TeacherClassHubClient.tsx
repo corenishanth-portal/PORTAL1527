@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { BookOpen, Calendar, Clock, Compass, MessageSquare, Users } from "lucide-react";
+import { BookOpen, Calendar, Clock, Compass, MessageSquare, UserPlus, Users } from "lucide-react";
 import styles from "@/frontend/components/classhub/ClassHub.module.css";
 import SessionAttendancePanel from "@/frontend/components/classhub/SessionAttendancePanel";
 import SessionMessagesPanel from "@/frontend/components/classhub/SessionMessagesPanel";
+import SessionStudentsPanel from "@/frontend/components/classhub/SessionStudentsPanel";
 
 export type TeacherSessionItem = {
   sessionType: "SPECIAL_CLASS" | "TOUR_EVENT";
@@ -37,17 +38,18 @@ function formatIst(iso: string | null) {
 }
 
 export default function TeacherClassHubClient({
-  sessions,
+  sessions: initialSessions,
   currentUserId,
 }: {
   sessions: TeacherSessionItem[];
   currentUserId: string;
 }) {
+  const [sessions, setSessions] = useState<TeacherSessionItem[]>(initialSessions);
   const [groupFilter, setGroupFilter] = useState<"ALL" | "TODAY" | "UPCOMING" | "COMPLETED">("ALL");
   const [activeSessionKey, setActiveSessionKey] = useState<string | null>(
-    sessions[0] ? `${sessions[0].sessionType}:${sessions[0].id}` : null
+    initialSessions[0] ? `${initialSessions[0].sessionType}:${initialSessions[0].id}` : null
   );
-  const [activeTab, setActiveTab] = useState<"ATTENDANCE" | "MESSAGES">("ATTENDANCE");
+  const [activeTab, setActiveTab] = useState<"ATTENDANCE" | "STUDENTS" | "MESSAGES">("ATTENDANCE");
 
   const grouped = useMemo(() => {
     const today = sessions.filter((s) => s.isToday || s.status === "ONGOING");
@@ -162,13 +164,20 @@ export default function TeacherClassHubClient({
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       onClick={() => setActiveTab("ATTENDANCE")}
                       className={`${styles.tabBtn} ${activeTab === "ATTENDANCE" ? styles.tabBtnActive : ""}`}
                     >
                       <Users size={14} /> Attendance
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("STUDENTS")}
+                      className={`${styles.tabBtn} ${activeTab === "STUDENTS" ? styles.tabBtnActive : ""}`}
+                    >
+                      <UserPlus size={14} /> Students ({activeSession.studentCount})
                     </button>
                     <button
                       type="button"
@@ -186,6 +195,21 @@ export default function TeacherClassHubClient({
                   sessionType={activeSession.sessionType}
                   sessionId={activeSession.id}
                   isAdmin={false}
+                />
+              ) : activeTab === "STUDENTS" ? (
+                <SessionStudentsPanel
+                  key={`${activeSession.sessionType}:${activeSession.id}`}
+                  sessionType={activeSession.sessionType}
+                  sessionId={activeSession.id}
+                  onStudentsUpdated={(totalEnrolled) => {
+                    setSessions((prev) =>
+                      prev.map((item) =>
+                        item.id === activeSession.id && item.sessionType === activeSession.sessionType
+                          ? { ...item, studentCount: totalEnrolled }
+                          : item
+                      )
+                    );
+                  }}
                 />
               ) : (
                 <SessionMessagesPanel

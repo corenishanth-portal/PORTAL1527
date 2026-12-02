@@ -19,6 +19,7 @@ import {
   listSessionMessagesForUser,
   MarkAttendanceInputSchema,
   markSessionAttendance,
+  resolveTargetStudentIds,
   ScheduleInputSchema,
   sendSessionMessage,
   SendSessionMessageSchema,
@@ -45,6 +46,7 @@ const CreateTourEventSchema = z.object({
   staffUserIds: z.array(z.string().min(1)).optional().default([]),
   classId: z.string().trim().optional(),
   addWholeClass: z.boolean().optional().default(false),
+  addAllStudents: z.boolean().optional().default(false),
   studentIds: z.array(z.string().min(1)).optional().default([]),
   startDate: z.string().optional(),
   startTime: z.string().optional(),
@@ -344,14 +346,11 @@ export async function POST(req: Request) {
 
     const staffUserIds = Array.from(new Set(body.staffUserIds));
     const classId = body.classId || "";
-    let studentIds = Array.from(new Set(body.studentIds));
-
-    if (studentIds.length === 0 && classId && body.addWholeClass) {
-      const clsStudents = await withDbRetry(() =>
-        prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
-      );
-      studentIds = clsStudents.map((s) => s.id);
-    }
+    const studentIds = await resolveTargetStudentIds({
+      addAllStudents: body.addAllStudents,
+      classId: body.addWholeClass ? classId : "",
+      studentIds: body.studentIds,
+    });
 
     const created = await withDbRetry(() =>
       prisma.tourEvent.create({
@@ -420,24 +419,20 @@ export async function PATCH(req: Request) {
       const schema = z.object({
         tourEventId: z.string().min(1),
         classId: z.string().optional().default(""),
+        addAllStudents: z.boolean().optional().default(false),
         studentIds: z.array(z.string().min(1)).optional().default([]),
       });
       const parsed = schema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json({ success: false, error: "tourEventId is required." }, { status: 400 });
       }
-      let studentIds = Array.from(new Set(parsed.data.studentIds));
-      if (studentIds.length === 0 && parsed.data.classId) {
-        const classStudents = await withDbRetry(() =>
-          prisma.student.findMany({
-            where: { classId: parsed.data.classId, isActive: true },
-            select: { id: true },
-          })
-        );
-        studentIds = classStudents.map((s) => s.id);
-      }
+      const studentIds = await resolveTargetStudentIds({
+        addAllStudents: parsed.data.addAllStudents,
+        classId: parsed.data.classId,
+        studentIds: parsed.data.studentIds,
+      });
       if (studentIds.length === 0) {
-        return NextResponse.json({ success: false, error: "Select at least one student or class." }, { status: 400 });
+        return NextResponse.json({ success: false, error: "Select at least one student, a class, or All Students." }, { status: 400 });
       }
 
       const result = await withDbRetry(() =>

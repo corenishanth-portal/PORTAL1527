@@ -1,13 +1,12 @@
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
 import CreateTeacherClient from "./CreateTeacherClient";
 
 export default async function AdminCreateTeacherPage() {
-  const session = await getServerSession(getAuthOptions());
+  const session = await getCachedServerSession();
   if (!session || session.user.role !== 'ADMIN') return null;
 
   let subjects: any[] = [];

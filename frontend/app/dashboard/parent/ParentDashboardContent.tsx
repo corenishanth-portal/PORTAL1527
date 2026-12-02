@@ -410,7 +410,6 @@ export default async function ParentDashboardContent({
         {/* 1. Student Attendance Percentage */}
         <Link
           href={`/dashboard/parent/attendance?childId=${selectedChild.id}`}
-          prefetch={false}
           className={`${styles.statCard} ${styles.statPercentage}`}
         >
           <div className={styles.statIcon}>
@@ -425,7 +424,6 @@ export default async function ParentDashboardContent({
         {/* 2. Total Presented Days */}
         <Link
           href={`/dashboard/parent/attendance?childId=${selectedChild.id}`}
-          prefetch={false}
           className={`${styles.statCard} ${styles.statPresent}`}
         >
           <div className={styles.statIcon}>
@@ -440,7 +438,6 @@ export default async function ParentDashboardContent({
         {/* 3. Absented Days */}
         <Link
           href={`/dashboard/parent/attendance?childId=${selectedChild.id}`}
-          prefetch={false}
           className={`${styles.statCard} ${styles.statAbsent}`}
         >
           <div className={styles.statIcon}>
@@ -455,7 +452,6 @@ export default async function ParentDashboardContent({
         {/* 4. Enrolled Class (Class Details) */}
         <Link
           href={`/dashboard/parent/classes?childId=${selectedChild.id}`}
-          prefetch={false}
           className={`${styles.statCard} ${styles.statClass}`}
         >
           <div className={styles.statIcon}>
@@ -472,7 +468,6 @@ export default async function ParentDashboardContent({
         {/* 5. Total Subjects */}
         <Link
           href={`/dashboard/parent/classes?childId=${selectedChild.id}`}
-          prefetch={false}
           className={`${styles.statCard} ${styles.statSubjects}`}
         >
           <div className={styles.statIcon}>

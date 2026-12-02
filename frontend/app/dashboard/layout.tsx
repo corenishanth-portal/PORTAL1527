@@ -7,7 +7,6 @@ import styles from "./layout.module.css";
 import { getSystemSettings } from "@/backend/api/actions/dashboard/admin/settings/actions";
 
 import { SettingsProvider } from "@/frontend/contexts/SettingsContext";
-import NavigationProgressBar from "@/frontend/components/NavigationProgressBar";
 import SchoolPortalLoadingAnimation from "@/frontend/components/SchoolPortalLoadingAnimation";
 import NotificationPopupModal from "@/frontend/components/notifications/NotificationPopupModal";
 import PushDeviceAutoBinder from "@/frontend/components/notifications/PushDeviceAutoBinder";
@@ -48,7 +47,6 @@ export default async function DashboardLayout({
 
   return (
     <SettingsProvider settings={settings}>
-      <NavigationProgressBar />
       <SchoolPortalLoadingAnimation
         schoolName={settings.SCHOOL_NAME || "SRT School Management Portal"}
         schoolLogo={settings.SCHOOL_LOGO || null}

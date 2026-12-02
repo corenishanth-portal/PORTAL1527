@@ -1,12 +1,11 @@
 import Link from "next/link";
 import styles from "../../dashboard.module.css";
 import { Star, Video, AlertOctagon, Award, Megaphone, MessageSquare, Activity } from "lucide-react";
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { redirect } from "next/navigation";
 
 export default async function ActivityCentrePage() {
-  const session = await getServerSession(getAuthOptions());
+  const session = await getCachedServerSession();
   if (!session || session.user.role !== "ADMIN") redirect("/login");
 
   const links = [
@@ -24,7 +23,7 @@ export default async function ActivityCentrePage() {
       <h1 className={styles.title}>Activity Centre</h1>
       <div className={styles.statsGrid}>
         {links.map((link) => (
-          <Link key={link.href} href={link.href} prefetch={false} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <Link key={link.href} href={link.href} style={{ textDecoration: 'none', color: 'inherit' }}>
             <div className={styles.navCard}>
               <div className={styles.statIcon} style={{ color: link.color, backgroundColor: link.bg }}>
                 {link.icon}

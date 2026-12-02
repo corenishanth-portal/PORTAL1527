@@ -15,6 +15,7 @@ function LoaderInner({ schoolName = "SRT School Management Portal", schoolLogo }
 
   const [isLoading, setIsLoading] = useState(false);
   const [isFadingOut, setIsFadingOut] = useState(false);
+  const isLoadingRef = useRef(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialMount = useRef(true);
 
@@ -22,6 +23,7 @@ function LoaderInner({ schoolName = "SRT School Management Portal", schoolLogo }
     if (timerRef.current) clearTimeout(timerRef.current);
     // Cold start / slow network fallback: only show if navigation takes longer than 2.5 seconds
     timerRef.current = setTimeout(() => {
+      isLoadingRef.current = true;
       setIsFadingOut(false);
       setIsLoading(true);
 
@@ -33,13 +35,15 @@ function LoaderInner({ schoolName = "SRT School Management Portal", schoolLogo }
 
   const finishLoader = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (isLoading) {
+    if (isLoadingRef.current) {
+      isLoadingRef.current = false;
       setIsFadingOut(true);
       setTimeout(() => {
         setIsLoading(false);
         setIsFadingOut(false);
       }, 200);
     } else {
+      isLoadingRef.current = false;
       setIsLoading(false);
       setIsFadingOut(false);
     }

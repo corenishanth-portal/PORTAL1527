@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { redirect } from "next/navigation";
 import styles from "../../dashboard.module.css";
 import { getTransportOverviewAction } from "@/backend/api/actions/dashboard/admin/transport/actions";
@@ -8,7 +7,7 @@ import AdminBusManagement from "@/frontend/components/transport/AdminBusManageme
 export const dynamic = "force-dynamic";
 
 export default async function AdminTransportPage() {
-  const session = await getServerSession(getAuthOptions());
+  const session = await getCachedServerSession();
   if (!session?.user || !["ADMIN", "TEACHER"].includes(session.user.role)) {
     redirect("/login");
   }

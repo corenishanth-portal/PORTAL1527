@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/backend/db/prisma";
 import { getTeacherStats } from "@/backend/services/stats";
@@ -10,7 +9,7 @@ import SettingsNavSwitcher from "@/frontend/components/admin/SettingsNavSwitcher
 export const dynamic = "force-dynamic";
 
 export default async function AdminTeachersPage() {
-  const session = await getServerSession(getAuthOptions());
+  const session = await getCachedServerSession();
   if (!session || session.user?.role !== 'ADMIN') redirect("/login");
 
   const [teachers, allClasses, allSubjects, teacherStats] = await Promise.all([

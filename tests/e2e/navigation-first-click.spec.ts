@@ -26,6 +26,38 @@ async function waitForServer(url: string, timeoutMs = 30000): Promise<void> {
   throw new Error(`Server did not become ready at ${url} within ${timeoutMs}ms`);
 }
 
+async function verifyDestinationReady(
+  page: import("playwright").Page,
+  expectedText?: string
+): Promise<void> {
+  await page.waitForFunction(
+    (needle) => {
+      const main = document.querySelector("main");
+      if (!main) return false;
+      const text = (main.innerText || "").trim();
+      if (text.length < 15) return false;
+      if (/loading\.\.\./i.test(text) && text.length < 60) return false;
+      const skeletons = main.querySelectorAll(
+        '[class*="skeleton"], [class*="Skeleton"], [aria-busy="true"]'
+      );
+      if (skeletons.length > 0) return false;
+      if (needle && !text.toLowerCase().includes(needle.toLowerCase())) return false;
+      return true;
+    },
+    expectedText || null,
+    { timeout: 15000 }
+  );
+  await page.waitForFunction(
+    () => !document.querySelector('[aria-label="Page loading"]'),
+    { timeout: 10000 }
+  );
+  const mainText = await page.locator("main").first().innerText();
+  assert.ok(
+    !/Something went wrong|Application error|Minified React error/i.test(mainText),
+    `Unexpected error boundary on ${page.url()}`
+  );
+}
+
 async function dismissWelcomeDialog(page: import("playwright").Page): Promise<void> {
   const dialogBtn = page.locator('[role="dialog"] button').first();
   if (await dialogBtn.isVisible().catch(() => false)) {
@@ -151,34 +183,52 @@ async function main() {
       // Single-click sidebar link -> Main Roles
       await page.click('a[href="/dashboard/admin/main-roles"]');
       await page.waitForURL("**/dashboard/admin/main-roles", { timeout: 15000 });
-      assert.ok(page.url().endsWith("/dashboard/admin/main-roles"));
-      console.log("PASS: Desktop sidebar first-click -> /dashboard/admin/main-roles");
+      await verifyDestinationReady(page, "Main Roles");
+      console.log("PASS: Desktop sidebar first-click -> /dashboard/admin/main-roles (content ready)");
 
       // Single-click dashboard card on main-roles -> Students
       const studentCard = page.locator('a[href="/dashboard/admin/students"]').first();
       await studentCard.waitFor({ state: "visible", timeout: 10000 });
       await studentCard.click();
       await page.waitForURL("**/dashboard/admin/students", { timeout: 15000 });
-      console.log("PASS: Dashboard card first-click -> /dashboard/admin/students");
+      await verifyDestinationReady(page, "Student");
+      console.log("PASS: Dashboard card first-click -> /dashboard/admin/students (content ready)");
 
       // Rapid clicks across sidebar links
       await page.click('a[href="/dashboard/admin/notifications"]');
       await page.waitForURL("**/dashboard/admin/notifications", { timeout: 15000 });
+      await verifyDestinationReady(page, "Notifications");
       await page.click('a[href="/dashboard/admin/settings"]');
       await page.waitForURL("**/dashboard/admin/settings", { timeout: 15000 });
-      console.log("PASS: Rapid first-click sidebar navigation succeeded");
+      await verifyDestinationReady(page, "Settings");
+      console.log("PASS: Rapid first-click sidebar navigation succeeded (content ready)");
 
       // Browser Back & Forward
       await page.goBack({ waitUntil: "domcontentloaded" });
       await page.waitForURL("**/dashboard/admin/notifications", { timeout: 15000 });
+      await verifyDestinationReady(page, "Notifications");
       await page.goForward({ waitUntil: "domcontentloaded" });
       await page.waitForURL("**/dashboard/admin/settings", { timeout: 15000 });
-      console.log("PASS: Browser Back/Forward navigation succeeded");
+      await verifyDestinationReady(page, "Settings");
+      console.log("PASS: Browser Back/Forward navigation succeeded (content ready)");
 
       // Direct URL access
       await page.goto(`${BASE_URL}/dashboard/admin/classes`, { waitUntil: "domcontentloaded" });
-      assert.ok(page.url().endsWith("/dashboard/admin/classes"));
-      console.log("PASS: Direct URL navigation -> /dashboard/admin/classes");
+      await verifyDestinationReady(page, "Class");
+      console.log("PASS: Direct URL navigation -> /dashboard/admin/classes (content ready)");
+
+      // Slow 3G cold route navigation
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false,
+        downloadThroughput: (350 * 1024) / 8,
+        uploadThroughput: (350 * 1024) / 8,
+        latency: 350,
+      });
+      await page.click('a[href="/dashboard/admin/create-roles"]');
+      await page.waitForURL("**/dashboard/admin/create-roles", { timeout: 15000 });
+      await verifyDestinationReady(page, "Create New Roles");
+      console.log("PASS: Slow 3G first-click navigation -> /dashboard/admin/create-roles (content ready)");
 
       // Verify no stuck progress bar
       const stuckBar = await page.locator('[aria-label="Page loading"]').count();

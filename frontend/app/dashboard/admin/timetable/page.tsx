@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
 import styles from "../../dashboard.module.css";
 import TimetableClient from "./TimetableClient";
@@ -21,7 +20,7 @@ export default async function AdminTimetablePage({
 }: {
   searchParams: Promise<{ classId?: string; weekOf?: string }>;
 }) {
-  const session = await getServerSession(getAuthOptions());
+  const session = await getCachedServerSession();
   if (!session || session.user.role !== 'ADMIN') return null;
 
   const resolvedSearchParams = await searchParams;
@@ -44,39 +43,39 @@ export default async function AdminTimetablePage({
   };
   const weekLabel = formatWeekLabel(currentWeekStart, currentWeekEnd);
 
-  const classes = await prisma.class.findMany({
-    where: { isActive: true },
-    orderBy: [{ name: 'asc' }, { section: 'asc' }]
-  });
-
-  const allTimetables = await prisma.timetable.findMany({
-    include: {
-      subject: {
-        include: { teacher: { include: { user: true } } }
-      },
-      teacher: {
-        include: { user: true }
-      },
-      class: {
-        select: { id: true, name: true, section: true }
+  const [classes, allTimetables, allTeachers, initialPeriodSlots] = await Promise.all([
+    prisma.class.findMany({
+      where: { isActive: true },
+      orderBy: [{ name: 'asc' }, { section: 'asc' }]
+    }),
+    prisma.timetable.findMany({
+      include: {
+        subject: {
+          include: { teacher: { include: { user: true } } }
+        },
+        teacher: {
+          include: { user: true }
+        },
+        class: {
+          select: { id: true, name: true, section: true }
+        }
       }
-    }
-  });
+    }),
+    prisma.teacher.findMany({
+      where: { isActive: true },
+      include: {
+        user: true,
+        subjects: true
+      },
+      orderBy: { user: { name: 'asc' } }
+    }),
+    prisma.periodSlot.findMany({
+      where: classId ? { OR: [{ classId }, { classId: null }] } : { classId: null },
+      orderBy: { order: 'asc' }
+    })
+  ]);
 
-  const allTeachers = await prisma.teacher.findMany({
-    where: { isActive: true },
-    include: {
-      user: true,
-      subjects: true
-    },
-    orderBy: { user: { name: 'asc' } }
-  });
-
-  // Fetch Period Slots (or seed standard defaults if none exist)
-  let periodSlots = await prisma.periodSlot.findMany({
-    where: classId ? { OR: [{ classId }, { classId: null }] } : { classId: null },
-    orderBy: { order: 'asc' }
-  });
+  let periodSlots = initialPeriodSlots;
 
   if (periodSlots.length === 0) {
     const defaultSlots = [

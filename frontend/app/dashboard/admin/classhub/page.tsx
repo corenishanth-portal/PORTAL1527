@@ -41,7 +41,6 @@ export default async function ClassHubPage() {
     <div style={{ padding: "1.5rem", maxWidth: "1000px", margin: "0 auto" }}>
       <Link
         href="/dashboard/admin/main-roles"
-        prefetch={false}
         style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", textDecoration: "none", fontSize: "0.9rem", marginBottom: "1rem" }}
       >
         <ArrowLeft size={16} /> Back to Main Roles
@@ -57,7 +56,6 @@ export default async function ClassHubPage() {
           <Link
             key={card.href}
             href={card.href}
-            prefetch={false}
             style={{
               display: "flex",
               flexDirection: "column",

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
-import { Sparkles, MapPin, ArrowRight, ArrowLeft } from "lucide-react";
+import { BookOpen, MapPin, ArrowRight, ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export default async function ClassHubPage() {
       title: "1. Special Classes",
       description: "Create special classes, add students class-wise, and assign grades.",
       count: `${specialClassCount} Active`,
-      icon: <Sparkles size={26} color="#8b5cf6" />,
+      icon: <BookOpen size={26} color="#8b5cf6" />,
       bg: "rgba(139, 92, 246, 0.1)",
     },
     {

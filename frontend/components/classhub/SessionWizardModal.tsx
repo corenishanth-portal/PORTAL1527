@@ -3,14 +3,15 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
+  BookOpen,
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Loader2,
+  MapPin,
   Search,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -83,6 +84,7 @@ export default function SessionWizardModal({
   const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
 
   // Step 4: Students
+  const [addAllStudents, setAddAllStudents] = useState(false);
   const [classId, setClassId] = useState("");
   const [addWholeClass, setAddWholeClass] = useState(true);
   const [classStudents, setClassStudents] = useState<WizardStudentItem[]>([]);
@@ -90,7 +92,7 @@ export default function SessionWizardModal({
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const isDirty = Boolean(
-    title.trim() || description.trim() || startDate || selectedStaffIds.length > 0 || classId
+    title.trim() || description.trim() || startDate || selectedStaffIds.length > 0 || classId || addAllStudents
   );
 
   const handleRequestClose = () => {
@@ -191,9 +193,10 @@ export default function SessionWizardModal({
               name: title.trim(),
               description: description.trim() || undefined,
               staffUserIds: selectedStaffIds,
-              classId: classId || undefined,
-              addWholeClass: classId ? addWholeClass : false,
-              studentIds: classId && !addWholeClass ? selectedStudentIds : [],
+              addAllStudents,
+              classId: !addAllStudents && classId ? classId : undefined,
+              addWholeClass: !addAllStudents && classId ? addWholeClass : false,
+              studentIds: !addAllStudents && classId && !addWholeClass ? selectedStudentIds : [],
               ...(startDate && endDate ? { startDate, startTime, endDate, endTime, allowPast } : {}),
             }
           : {
@@ -202,9 +205,10 @@ export default function SessionWizardModal({
               location: location.trim() || undefined,
               description: description.trim() || undefined,
               staffUserIds: selectedStaffIds,
-              classId: classId || undefined,
-              addWholeClass: classId ? addWholeClass : false,
-              studentIds: classId && !addWholeClass ? selectedStudentIds : [],
+              addAllStudents,
+              classId: !addAllStudents && classId ? classId : undefined,
+              addWholeClass: !addAllStudents && classId ? addWholeClass : false,
+              studentIds: !addAllStudents && classId && !addWholeClass ? selectedStudentIds : [],
               ...(startDate && endDate ? { startDate, startTime, endDate, endTime, allowPast } : {}),
             };
 
@@ -226,11 +230,13 @@ export default function SessionWizardModal({
     }
   };
 
-  const studentCountSummary = classId
-    ? addWholeClass
-      ? `${classStudents.length} (whole class)`
-      : `${selectedStudentIds.length} selected`
-    : "0 (can add later)";
+  const studentCountSummary = addAllStudents
+    ? "All active students"
+    : classId
+      ? addWholeClass
+        ? `${classStudents.length} (whole class)`
+        : `${selectedStudentIds.length} selected`
+      : "0 (assigned staff or admin can add later)";
 
   return (
     <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-label="Create Session Wizard">
@@ -239,7 +245,7 @@ export default function SessionWizardModal({
         <div className={styles.modalHeader}>
           <div>
             <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <Sparkles size={18} color="var(--primary)" />
+              {mode === "SPECIAL_CLASS" ? <BookOpen size={18} color="var(--primary)" /> : <MapPin size={18} color="var(--primary)" />}
               {mode === "SPECIAL_CLASS" ? "New Special Class" : "New Tour / Event"}
             </h2>
             <p className={styles.subtitle} style={{ margin: "0.2rem 0 0", fontSize: "0.78rem" }}>
@@ -458,12 +464,42 @@ export default function SessionWizardModal({
           {/* Step 4: Students */}
           {step === 3 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-              {classes.length === 0 ? (
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.55rem",
+                  fontSize: "0.86rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  padding: "0.65rem 0.85rem",
+                  borderRadius: "10px",
+                  border: "1px solid var(--border-color, #e2e8f0)",
+                  background: addAllStudents ? "rgba(37, 99, 235, 0.08)" : "transparent",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={addAllStudents}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setAddAllStudents(checked);
+                    if (checked) {
+                      setClassId("");
+                      setClassStudents([]);
+                      setSelectedStudentIds([]);
+                    }
+                  }}
+                />
+                <span>Add all active students (entire school)</span>
+              </label>
+
+              {!addAllStudents && classes.length === 0 ? (
                 <div className={styles.emptyState}>
                   <Users size={24} color="var(--text-muted)" />
                   <div style={{ fontSize: "0.86rem", fontWeight: 600 }}>No active classes found</div>
                 </div>
-              ) : (
+              ) : !addAllStudents ? (
                 <div className={styles.formGrid2}>
                   <div>
                     <label className={styles.fieldLabel}>Select Class (Optional)</label>
@@ -472,7 +508,7 @@ export default function SessionWizardModal({
                       onChange={(e) => handleClassChange(e.target.value)}
                       className={styles.select}
                     >
-                      <option value="">-- Skip / Add Later --</option>
+                      <option value="">-- Skip / Assigned Staff Can Add Later --</option>
                       {classes.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.section ? `${c.name} - ${c.section}` : c.name}
@@ -491,9 +527,9 @@ export default function SessionWizardModal({
                     </label>
                   )}
                 </div>
-              )}
+              ) : null}
 
-              {classId && !addWholeClass && (
+              {!addAllStudents && classId && !addWholeClass && (
                 <div className={styles.panelCard}>
                   {loadingStudents ? (
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.82rem" }}>

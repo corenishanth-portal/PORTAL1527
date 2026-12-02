@@ -120,4 +120,30 @@ describe("firebaseAdmin initialization & validation", () => {
     expect(status.malformed).toEqual(["FIREBASE_SERVICE_ACCOUNT"]);
     expect(status.error).toContain("FIREBASE_SERVICE_ACCOUNT");
   });
+
+  it("supports base64-encoded FIREBASE_SERVICE_ACCOUNT JSON", () => {
+    const json = JSON.stringify({
+      project_id: "srt-test-proj",
+      client_email: "firebase-adminsdk@srt-test-proj.iam.gserviceaccount.com",
+      private_key: VALID_FAKE_KEY.replace(/\\n/g, "\n"),
+    });
+    process.env.FIREBASE_SERVICE_ACCOUNT = Buffer.from(json, "utf8").toString("base64");
+
+    const status = getFirebaseAdminStatus();
+    expect(status.configured).toBe(true);
+    expect(status.app).toBeTruthy();
+    expect(mockInitializeApp).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to split FIREBASE_* variables when FIREBASE_SERVICE_ACCOUNT is malformed", () => {
+    process.env.FIREBASE_SERVICE_ACCOUNT = "{";
+    process.env.FIREBASE_PROJECT_ID = "srt-test-proj";
+    process.env.FIREBASE_CLIENT_EMAIL = "firebase-adminsdk@srt-test-proj.iam.gserviceaccount.com";
+    process.env.FIREBASE_PRIVATE_KEY = VALID_FAKE_KEY;
+
+    const status = getFirebaseAdminStatus();
+    expect(status.configured).toBe(true);
+    expect(status.app).toBeTruthy();
+    expect(mockInitializeApp).toHaveBeenCalledTimes(1);
+  });
 });

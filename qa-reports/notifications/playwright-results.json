@@ -4,7 +4,7 @@
       "C:\\Program Files\\nodejs\\node.exe",
       "C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\node_modules\\@playwright\\test\\cli.js",
       "test",
-      "tests/e2e/notifications-ui.spec.ts"
+      "tests/e2e/notifications-popup.spec.ts"
     ],
     "configFile": "C:\\Users\\rpnis\\OneDrive\\Desktop\\PORTAL_1527\\playwright.config.ts",
     "rootDir": "C:/Users/rpnis/OneDrive/Desktop/PORTAL_1527/tests/e2e",
@@ -112,25 +112,25 @@
   },
   "suites": [
     {
-      "title": "notifications-ui.spec.ts",
-      "file": "notifications-ui.spec.ts",
+      "title": "notifications-popup.spec.ts",
+      "file": "notifications-popup.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [],
       "suites": [
         {
-          "title": "Section C: Playwright UI, Bell/Badge, XSS, Console/Network & Responsive Audit",
-          "file": "notifications-ui.spec.ts",
-          "line": 113,
+          "title": "Step 4: New Notifications Pop-up End-to-End",
+          "file": "notifications-popup.spec.ts",
+          "line": 34,
           "column": 6,
           "specs": [
             {
-              "title": "verifies PARENT bell/badge, XSS escaping, routes, and 375/768/1440px layouts",
+              "title": "shows 3 unseen notifications once, escapes XSS, handles 375/768/1440px, and stays hidden after reload & cookie clear",
               "ok": true,
               "tags": [],
               "tests": [
                 {
-                  "timeout": 240000,
+                  "timeout": 180000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -140,12 +140,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 56583,
+                      "duration": 45844,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T15:58:36.373Z",
+                      "startTime": "2026-12-01T17:03:41.747Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -153,18 +153,18 @@
                   "status": "expected"
                 }
               ],
-              "id": "641027b164cb13a36ab9-7784e6395e9587aa0b74",
-              "file": "notifications-ui.spec.ts",
-              "line": 135,
-              "column": 5
+              "id": "b9b73b3f7aced8e19c7a-15b2d5f3ee0e97d6aa2e",
+              "file": "notifications-popup.spec.ts",
+              "line": 35,
+              "column": 3
             },
             {
-              "title": "verifies TEACHER bell/badge, XSS escaping, routes, and 375/768/1440px layouts",
+              "title": "2 browser contexts (same user): seen on Context A is NOT shown on Context B; switching user isolates state",
               "ok": true,
               "tags": [],
               "tests": [
                 {
-                  "timeout": 240000,
+                  "timeout": 180000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -174,12 +174,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 67396,
+                      "duration": 42567,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T15:59:33.489Z",
+                      "startTime": "2026-12-01T17:04:28.064Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -187,18 +187,18 @@
                   "status": "expected"
                 }
               ],
-              "id": "641027b164cb13a36ab9-60070fddf1eb2b003f3f",
-              "file": "notifications-ui.spec.ts",
-              "line": 135,
-              "column": 5
+              "id": "b9b73b3f7aced8e19c7a-f4208ddd53c757747379",
+              "file": "notifications-popup.spec.ts",
+              "line": 77,
+              "column": 3
             },
             {
-              "title": "verifies STAFF bell/badge, XSS escaping, routes, and 375/768/1440px layouts",
+              "title": "handles 55 unseen notifications in single pop-up, rapid resume debounce, offline->online, and API 500 retry",
               "ok": true,
               "tags": [],
               "tests": [
                 {
-                  "timeout": 240000,
+                  "timeout": 180000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -208,12 +208,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 18186,
+                      "duration": 19076,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T16:00:40.910Z",
+                      "startTime": "2026-12-01T17:05:10.652Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -221,18 +221,18 @@
                   "status": "expected"
                 }
               ],
-              "id": "641027b164cb13a36ab9-7f609f33d845dcb0c034",
-              "file": "notifications-ui.spec.ts",
-              "line": 135,
-              "column": 5
+              "id": "b9b73b3f7aced8e19c7a-e8e216f9b2fdc614467d",
+              "file": "notifications-popup.spec.ts",
+              "line": 109,
+              "column": 3
             },
             {
-              "title": "verifies STUDENT bell/badge, XSS escaping, routes, and 375/768/1440px layouts",
+              "title": "ADMIN role popup & click deep-link navigation marks notification read",
               "ok": true,
               "tags": [],
               "tests": [
                 {
-                  "timeout": 240000,
+                  "timeout": 120000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -242,12 +242,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 10460,
+                      "duration": 18413,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T16:00:59.117Z",
+                      "startTime": "2026-12-01T17:05:29.749Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -255,44 +255,10 @@
                   "status": "expected"
                 }
               ],
-              "id": "641027b164cb13a36ab9-425681a270be4798d1da",
-              "file": "notifications-ui.spec.ts",
-              "line": 135,
-              "column": 5
-            },
-            {
-              "title": "verifies ADMIN bell/badge, XSS escaping, routes, and 375/768/1440px layouts",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 240000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "chromium",
-                  "projectName": "chromium",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 99434,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-01T16:01:09.595Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "641027b164cb13a36ab9-902f3b7a2b2e7fced59c",
-              "file": "notifications-ui.spec.ts",
-              "line": 135,
-              "column": 5
+              "id": "b9b73b3f7aced8e19c7a-c3300247f55bd62e19b5",
+              "file": "notifications-popup.spec.ts",
+              "line": 167,
+              "column": 3
             }
           ]
         }
@@ -301,9 +267,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-01T15:58:34.905Z",
-    "duration": 255611.551,
-    "expected": 5,
+    "startTime": "2026-12-01T17:03:41.077Z",
+    "duration": 127753.708,
+    "expected": 4,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import { Bell, ShieldCheck, AlertCircle, Smartphone, Trash2, CheckCircle2 } from "lucide-react";
 import styles from "./PushNotificationManager.module.css";
 import {
@@ -22,6 +23,9 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export default function PushNotificationManager() {
+  const { data: session } = useSession();
+  const isAdmin =
+    session?.user?.role === "ADMIN" || session?.user?.role === "SUPER_ADMIN";
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [showInstallReminder, setShowInstallReminder] = useState(false);
@@ -486,14 +490,16 @@ export default function PushNotificationManager() {
                   <Bell size={16} /> Subscribe Device
                 </button>
               )}
-              <button
-                type="button"
-                onClick={handleSendTest}
-                className={styles.enableButton}
-                style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.15)" }}
-              >
-                Send Test Push
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleSendTest}
+                  className={styles.enableButton}
+                  style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.15)" }}
+                >
+                  Send Test Push
+                </button>
+              )}
               {testStatus && (
                 <span style={{ fontSize: "0.82rem", color: "#60a5fa" }}>
                   {testStatus}

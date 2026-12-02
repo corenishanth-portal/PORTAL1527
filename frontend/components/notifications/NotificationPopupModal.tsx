@@ -144,51 +144,27 @@ export default function NotificationPopupModal({
         }
         markNotificationsAsSeenInPopupAction([itemToShow.id]).catch(() => {});
 
-        const timer = setTimeout(() => {
-          setIsOpen(true);
-        }, 120);
-        return () => clearTimeout(timer);
+        // Auto-popup is now handled exclusively by NewNotificationsPopup (server-truth popupSeenAt).
+        // Keep NotificationPopupModal for manual Bell-click dropdown/modal only.
+        return undefined;
       }
     }
   }, [initialNotifications]);
 
-  // Fast active polling: checks for newly sent messages and alerts while user is on the portal
+  // Manual bell-click refresh only (auto-popup handled by root NewNotificationsPopup)
   useEffect(() => {
     if (!notificationsEnabled) return;
-
     let isMounted = true;
-
     const checkFreshNotifications = () => {
       getUnifiedNotificationsAction({ unreadOnly: true })
         .then((fresh) => {
-          if (!isMounted || !fresh || fresh.length === 0) return;
-          const activeFresh = filterActiveUnread(fresh);
-
-          if (activeFresh.length > 0) {
-            const itemToShow = activeFresh[0];
-            setNotifications([itemToShow]);
-            setCurrentIndex(0);
-
-            // Mark as seen immediately so it NEVER pops up again
-            seenIdRef.current.add(itemToShow.id);
-            if (typeof window !== "undefined") {
-              try {
-                localStorage.setItem(SEEN_POPUP_IDS_KEY, JSON.stringify(Array.from(seenIdRef.current)));
-              } catch {}
-            }
-            markNotificationsAsSeenInPopupAction([itemToShow.id]).catch(() => {});
-
-            setIsOpen(true);
+          if (isMounted && fresh && fresh.length > 0) {
+            cachedRecentRef.current = fresh;
           }
         })
         .catch(() => {});
     };
-
-    let initTimer: ReturnType<typeof setTimeout> | null = null;
-    // Initial immediate check if initialNotifications was empty
-    if (!initialNotifications || initialNotifications.length === 0) {
-      initTimer = setTimeout(checkFreshNotifications, 100);
-    }
+    const initTimer = setTimeout(checkFreshNotifications, 1500);
 
     // Fast 10000ms background poll when tab is active for urgent school intimations
     const POLL_INTERVAL_MS = 10000;

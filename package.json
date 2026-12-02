@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:unit": "vitest run lib tests/consistency/formulas.test.ts",
     "test:notifications": "vitest run tests/notifications",
+    "test:popup": "vitest run tests/notifications/popup-api.test.ts tests/notifications/popup-creation-scan.test.ts",
     "test:scan": "vitest run tests/scanning",
     "test:upload": "vitest run tests/scanning",
     "typecheck": "tsc --noEmit",

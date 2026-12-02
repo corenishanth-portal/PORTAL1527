@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-12-01T17:06:52.809Z",
+  "rowsInserted": 10000,
+  "deletedCount": 10000,
+  "beforeCount": 61,
+  "afterCount": 61,
+  "popupQueryP50Ms": 320.22,
+  "popupQueryP95Ms": 1023.73,
+  "explainPlan": [
+    "Limit  (cost=55.87..55.94 rows=26 width=176) (actual time=4.207..4.211 rows=26 loops=1)",
+    "  Buffers: shared hit=225",
+    "  ->  Sort  (cost=55.87..56.04 rows=69 width=176) (actual time=4.205..4.207 rows=26 loops=1)",
+    "        Sort Key: \"createdAt\", id",
+    "        Sort Method: top-N heapsort  Memory: 28kB",
+    "        Buffers: shared hit=225",
+    "        ->  Index Scan using \"Notification_userId_popupSeenAt_createdAt_idx\" on \"Notification\"  (cost=0.28..53.90 rows=69 width=176) (actual time=0.029..2.218 rows=5000 loops=1)",
+    "              Index Cond: ((\"userId\" = 'cmx4xrrfw000ejmbpt8xte6we'::text) AND (\"popupSeenAt\" IS NULL))",
+    "              Buffers: shared hit=225",
+    "Planning Time: 0.188 ms",
+    "Execution Time: 4.248 ms"
+  ]
+}

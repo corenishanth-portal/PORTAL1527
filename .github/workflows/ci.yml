@@ -40,6 +40,9 @@ jobs:
       - name: Run Notification Security & Failure Tests
         run: npm run test:notifications
 
+      - name: Run New Notifications Popup Tests
+        run: npm run test:popup
+
       - name: Run Scanning, Gemini & Upload Tests
         run: npm run test:scan && npm run test:upload
 

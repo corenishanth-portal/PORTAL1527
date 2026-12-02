@@ -5,9 +5,12 @@ import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
 import {
+  AddSessionStudentsSchema,
+  addStudentsToSession,
   canManageSession,
   deleteSessionMessage,
   getSessionAttendanceReport,
+  getSessionRosterOptions,
   listSessionMessagesForUser,
   MarkAttendanceInputSchema,
   markSessionAttendance,
@@ -65,6 +68,27 @@ export async function GET(req: Request) {
         return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       }
       return NextResponse.json({ success: true, messages: res.messages });
+    }
+
+    if (action === "getRosterOptions") {
+      const classId = searchParams.get("classId")?.trim() || "";
+      const res = await getSessionRosterOptions({
+        sessionType,
+        sessionId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+        classId: classId || undefined,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      return NextResponse.json({
+        success: true,
+        classes: res.classes,
+        totalActiveStudents: res.totalActiveStudents,
+        classStudents: res.classStudents,
+        enrolledStudents: res.enrolledStudents,
+      });
     }
 
     return NextResponse.json({ success: false, error: "Unsupported action." }, { status: 400 });
@@ -139,6 +163,32 @@ export async function POST(req: Request) {
         { success: true, message: res.message, recipientCount: res.recipientCount },
         { status: 202 }
       );
+    }
+
+    if (action === "addStudents") {
+      const parsed = AddSessionStudentsSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { success: false, error: parsed.error.issues[0]?.message || "Invalid student payload." },
+          { status: 400 }
+        );
+      }
+      const res = await addStudentsToSession({
+        sessionType,
+        sessionId,
+        actorId: session.user.id,
+        actorRole: session.user.role,
+        input: parsed.data,
+      });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      }
+      invalidateClassHubCaches();
+      return NextResponse.json({
+        success: true,
+        addedCount: res.addedCount,
+        totalEnrolled: res.totalEnrolled,
+      });
     }
 
     if (action === "deleteMessage") {

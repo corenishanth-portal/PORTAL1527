@@ -36,6 +36,47 @@ function isValidPemPrivateKey(key: string): boolean {
   );
 }
 
+interface ServiceAccountJson {
+  project_id?: string;
+  client_email?: string;
+  private_key?: string;
+}
+
+function parseServiceAccountJson(rawJson: string): ServiceAccountJson | null {
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (parsed && typeof parsed === "object") return parsed as ServiceAccountJson;
+  } catch {
+    // Try base64-encoded JSON (common in CI/hosting consoles)
+    try {
+      const decoded = Buffer.from(rawJson, "base64").toString("utf8").trim();
+      if (decoded.startsWith("{")) {
+        const parsed = JSON.parse(decoded);
+        if (parsed && typeof parsed === "object") return parsed as ServiceAccountJson;
+      }
+    } catch {
+      // ignore
+    }
+    // Try unescaping double-escaped quotes (\" -> ")
+    try {
+      if (rawJson.includes('\\"')) {
+        const parsed = JSON.parse(rawJson.replace(/\\"/g, '"'));
+        if (parsed && typeof parsed === "object") return parsed as ServiceAccountJson;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
+function hasValidSplitFirebaseEnv(): boolean {
+  const pid = process.env.FIREBASE_PROJECT_ID ? stripSurroundingQuotes(process.env.FIREBASE_PROJECT_ID) : "";
+  const email = process.env.FIREBASE_CLIENT_EMAIL ? stripSurroundingQuotes(process.env.FIREBASE_CLIENT_EMAIL) : "";
+  const pkey = process.env.FIREBASE_PRIVATE_KEY ? normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY) : "";
+  return Boolean(pid && email && email.includes("@") && pkey && isValidPemPrivateKey(pkey));
+}
+
 export interface FirebaseAdminStatus {
   configured: boolean;
   app: App | null;
@@ -71,59 +112,71 @@ export function getFirebaseAdminStatus(): FirebaseAdminStatus {
     const rawJson = rawJsonEnv ? stripSurroundingQuotes(rawJsonEnv) : "";
 
     if (rawJson) {
-      let parsed: {
-        project_id?: string;
-        client_email?: string;
-        private_key?: string;
-      };
-      try {
-        parsed = JSON.parse(rawJson);
-      } catch {
-        const msg = "Firebase Admin SDK configuration error: FIREBASE_SERVICE_ACCOUNT is malformed JSON.";
-        if (!globalForFirebase.firebaseWarned) {
-          console.error(`[firebaseAdmin] ${msg}`);
-          globalForFirebase.firebaseWarned = true;
+      const parsed = parseServiceAccountJson(rawJson);
+      if (!parsed) {
+        if (hasValidSplitFirebaseEnv()) {
+          if (!globalForFirebase.firebaseWarned) {
+            console.warn(
+              "[firebaseAdmin] FIREBASE_SERVICE_ACCOUNT is malformed JSON; falling back to FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY."
+            );
+            globalForFirebase.firebaseWarned = true;
+          }
+        } else {
+          const msg = "Firebase Admin SDK configuration error: FIREBASE_SERVICE_ACCOUNT is malformed JSON.";
+          if (!globalForFirebase.firebaseWarned) {
+            console.error(`[firebaseAdmin] ${msg}`);
+            globalForFirebase.firebaseWarned = true;
+          }
+          globalForFirebase.firebaseLastError = msg;
+          return { configured: false, app: null, error: msg, malformed: ["FIREBASE_SERVICE_ACCOUNT"] };
         }
-        globalForFirebase.firebaseLastError = msg;
-        return { configured: false, app: null, error: msg, malformed: ["FIREBASE_SERVICE_ACCOUNT"] };
-      }
+      } else {
+        const missingFields: string[] = [];
+        const malformedFields: string[] = [];
 
-      const missingFields: string[] = [];
-      const malformedFields: string[] = [];
+        const pid = typeof parsed.project_id === "string" ? stripSurroundingQuotes(parsed.project_id) : "";
+        const email = typeof parsed.client_email === "string" ? stripSurroundingQuotes(parsed.client_email) : "";
+        const pkey = typeof parsed.private_key === "string" ? normalizePrivateKey(parsed.private_key) : "";
 
-      const pid = typeof parsed.project_id === "string" ? stripSurroundingQuotes(parsed.project_id) : "";
-      const email = typeof parsed.client_email === "string" ? stripSurroundingQuotes(parsed.client_email) : "";
-      const pkey = typeof parsed.private_key === "string" ? normalizePrivateKey(parsed.private_key) : "";
+        if (!pid) missingFields.push("FIREBASE_SERVICE_ACCOUNT.project_id");
+        if (!email) missingFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
+        else if (!email.includes("@")) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
+        if (!pkey) missingFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
+        else if (!isValidPemPrivateKey(pkey)) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
 
-      if (!pid) missingFields.push("FIREBASE_SERVICE_ACCOUNT.project_id");
-      if (!email) missingFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
-      else if (!email.includes("@")) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.client_email");
-      if (!pkey) missingFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
-      else if (!isValidPemPrivateKey(pkey)) malformedFields.push("FIREBASE_SERVICE_ACCOUNT.private_key");
-
-      if (missingFields.length > 0 || malformedFields.length > 0) {
-        const parts: string[] = [];
-        if (missingFields.length > 0) parts.push(`missing ${missingFields.join(", ")}`);
-        if (malformedFields.length > 0) parts.push(`malformed ${malformedFields.join(", ")}`);
-        const msg = `Firebase Admin SDK configuration error: ${parts.join("; ")}.`;
-        if (!globalForFirebase.firebaseWarned) {
-          console.error(`[firebaseAdmin] ${msg}`);
-          globalForFirebase.firebaseWarned = true;
+        if (missingFields.length > 0 || malformedFields.length > 0) {
+          if (hasValidSplitFirebaseEnv()) {
+            if (!globalForFirebase.firebaseWarned) {
+              console.warn(
+                "[firebaseAdmin] FIREBASE_SERVICE_ACCOUNT is incomplete; falling back to FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY."
+              );
+              globalForFirebase.firebaseWarned = true;
+            }
+          } else {
+            const parts: string[] = [];
+            if (missingFields.length > 0) parts.push(`missing ${missingFields.join(", ")}`);
+            if (malformedFields.length > 0) parts.push(`malformed ${malformedFields.join(", ")}`);
+            const msg = `Firebase Admin SDK configuration error: ${parts.join("; ")}.`;
+            if (!globalForFirebase.firebaseWarned) {
+              console.error(`[firebaseAdmin] ${msg}`);
+              globalForFirebase.firebaseWarned = true;
+            }
+            globalForFirebase.firebaseLastError = msg;
+            return { configured: false, app: null, error: msg, missing: missingFields, malformed: malformedFields };
+          }
+        } else {
+          const app = initializeApp({
+            credential: cert({
+              projectId: pid,
+              clientEmail: email,
+              privateKey: pkey,
+            }),
+          });
+          globalForFirebase.firebaseAdminApp = app;
+          globalForFirebase.firebaseLastError = undefined;
+          return { configured: true, app };
         }
-        globalForFirebase.firebaseLastError = msg;
-        return { configured: false, app: null, error: msg, missing: missingFields, malformed: malformedFields };
       }
-
-      const app = initializeApp({
-        credential: cert({
-          projectId: pid,
-          clientEmail: email,
-          privateKey: pkey,
-        }),
-      });
-      globalForFirebase.firebaseAdminApp = app;
-      globalForFirebase.firebaseLastError = undefined;
-      return { configured: true, app };
     }
 
     const projectId = process.env.FIREBASE_PROJECT_ID

@@ -743,3 +743,169 @@ export async function cascadeDeleteSessionAssets(sessionType: SessionType, sessi
     }
   }
 }
+
+export const AddSessionStudentsSchema = z.object({
+  addAllStudents: z.boolean().optional().default(false),
+  classId: z.string().trim().optional().default(""),
+  studentIds: z.array(z.string().min(1)).optional().default([]),
+});
+
+export async function resolveTargetStudentIds(params: {
+  addAllStudents?: boolean;
+  classId?: string;
+  studentIds?: string[];
+}): Promise<string[]> {
+  const uniqueIds = Array.from(new Set(params.studentIds || []));
+  if (params.addAllStudents) {
+    const allStudents = await withDbRetry(() =>
+      prisma.student.findMany({ where: { isActive: true }, select: { id: true } })
+    );
+    return allStudents.map((s) => s.id);
+  }
+  if (uniqueIds.length > 0) {
+    return uniqueIds;
+  }
+  const classId = (params.classId || "").trim();
+  if (classId === "__ALL__") {
+    const allStudents = await withDbRetry(() =>
+      prisma.student.findMany({ where: { isActive: true }, select: { id: true } })
+    );
+    return allStudents.map((s) => s.id);
+  }
+  if (classId) {
+    const classStudents = await withDbRetry(() =>
+      prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true } })
+    );
+    return classStudents.map((s) => s.id);
+  }
+  return [];
+}
+
+export async function getSessionRosterOptions(params: {
+  sessionType: SessionType;
+  sessionId: string;
+  actorId: string;
+  actorRole?: string;
+  classId?: string;
+}) {
+  const { sessionType, sessionId, actorId, actorRole, classId } = params;
+  const perm = await canManageSession(actorId, actorRole, sessionType, sessionId);
+  if (!perm.allowed) {
+    return { ok: false as const, status: 403, error: "Forbidden" };
+  }
+
+  const core = await getSessionCore(sessionType, sessionId);
+  if (!core) {
+    return { ok: false as const, status: 404, error: "Session not found." };
+  }
+
+  const [classes, totalActiveStudents, classStudents] = await Promise.all([
+    withDbRetry(() =>
+      prisma.class.findMany({
+        where: { isActive: true },
+        orderBy: [{ name: "asc" }, { section: "asc" }],
+        select: { id: true, name: true, section: true },
+      })
+    ),
+    withDbRetry(() => prisma.student.count({ where: { isActive: true } })),
+    classId
+      ? withDbRetry(() =>
+          prisma.student.findMany({
+            where: { classId, isActive: true },
+            orderBy: [{ rollNumber: "asc" }, { firstName: "asc" }],
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              rollNumber: true,
+            },
+          })
+        )
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    ok: true as const,
+    classes,
+    totalActiveStudents,
+    classStudents,
+    enrolledStudents: core.students.map((s) => ({
+      id: s.student.id,
+      firstName: s.student.firstName,
+      lastName: s.student.lastName,
+      rollNumber: s.student.rollNumber,
+      className: s.student.class
+        ? s.student.class.section
+          ? `${s.student.class.name} - ${s.student.class.section}`
+          : s.student.class.name
+        : "Unassigned",
+    })),
+  };
+}
+
+export async function addStudentsToSession(params: {
+  sessionType: SessionType;
+  sessionId: string;
+  actorId: string;
+  actorRole?: string;
+  input: z.infer<typeof AddSessionStudentsSchema>;
+}) {
+  const { sessionType, sessionId, actorId, actorRole, input } = params;
+  const perm = await canManageSession(actorId, actorRole, sessionType, sessionId);
+  if (!perm.allowed) {
+    return {
+      ok: false as const,
+      status: 403,
+      error: "Only admins or assigned staff can add students to this session.",
+    };
+  }
+
+  const core = await getSessionCore(sessionType, sessionId);
+  if (!core) {
+    return { ok: false as const, status: 404, error: "Session not found." };
+  }
+
+  const studentIds = await resolveTargetStudentIds({
+    addAllStudents: input.addAllStudents,
+    classId: input.classId,
+    studentIds: input.studentIds,
+  });
+
+  if (studentIds.length === 0) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: "Select at least one student, a class, or All Students.",
+    };
+  }
+
+  const result =
+    sessionType === "SPECIAL_CLASS"
+      ? await withDbRetry(() =>
+          prisma.specialClassEnrollment.createMany({
+            data: studentIds.map((studentId) => ({
+              specialClassId: sessionId,
+              studentId,
+            })),
+            skipDuplicates: true,
+          })
+        )
+      : await withDbRetry(() =>
+          prisma.tourEventParticipant.createMany({
+            data: studentIds.map((studentId) => ({
+              tourEventId: sessionId,
+              studentId,
+              status: "CONFIRMED",
+            })),
+            skipDuplicates: true,
+          })
+        );
+
+  const updatedCore = await getSessionCore(sessionType, sessionId);
+
+  return {
+    ok: true as const,
+    addedCount: result.count,
+    totalEnrolled: updatedCore ? updatedCore.students.length : core.students.length + result.count,
+  };
+}

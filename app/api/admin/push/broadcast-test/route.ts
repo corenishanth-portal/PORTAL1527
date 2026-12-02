@@ -6,6 +6,7 @@ import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
 import { resolveVapidCredentials } from "@/backend/services/push/webPushService";
 import { getFirebaseAdminStatus, sendFcmMulticast } from "@/lib/firebaseAdmin";
+import { invalidateAllStatsCaches } from "@/backend/services/stats/cache";
 
 const {
   publicKey: VAPID_PUBLIC_KEY,
@@ -57,7 +58,7 @@ function normalizeAudience(value?: string | null): AudienceFilter {
   return "all";
 }
 
-function buildAudienceWhere(audience: AudienceFilter, classId?: string | null): Prisma.PushSubscriptionWhereInput {
+function buildUserAudienceWhere(audience: AudienceFilter, classId?: string | null): Prisma.UserWhereInput {
   const baseUserWhere: Prisma.UserWhereInput = {
     notificationsEnabled: true,
     status: "ACTIVE",
@@ -88,10 +89,89 @@ function buildAudienceWhere(audience: AudienceFilter, classId?: string | null): 
     ];
   }
 
-  return {
-    isActive: true,
-    user: baseUserWhere,
-  };
+  return baseUserWhere;
+}
+
+interface UnifiedBroadcastTarget {
+  id: string;
+  userId: string | null;
+  token?: string | null;
+  endpoint?: string | null;
+  p256dh?: string | null;
+  auth?: string | null;
+}
+
+async function collectUnifiedAudienceTargets(
+  audience: AudienceFilter,
+  classId?: string | null
+): Promise<UnifiedBroadcastTarget[]> {
+  const userWhere = buildUserAudienceWhere(audience, classId);
+  const [primarySubs, pwaSubs, registrySubs] = await Promise.all([
+    prisma.pushSubscription.findMany({
+      where: { isActive: true, user: userWhere },
+      select: {
+        id: true,
+        userId: true,
+        token: true,
+        endpoint: true,
+        p256dh: true,
+        auth: true,
+      },
+    }),
+    prisma.pwaSubscription
+      .findMany({
+        where: { user: userWhere },
+        select: {
+          id: true,
+          userId: true,
+          endpoint: true,
+          p256dhKey: true,
+          authKey: true,
+        },
+      })
+      .catch(() => []),
+    prisma.deviceNotificationsRegistry
+      .findMany({
+        where: { user: userWhere },
+        select: {
+          id: true,
+          userId: true,
+          endpoint: true,
+          p256dh: true,
+          auth: true,
+        },
+      })
+      .catch(() => []),
+  ]);
+
+  const byKey = new Map<string, UnifiedBroadcastTarget>();
+  for (const s of primarySubs) {
+    const key = s.endpoint || s.token || s.id;
+    byKey.set(key, s);
+  }
+  for (const s of pwaSubs) {
+    if (s.endpoint && !byKey.has(s.endpoint)) {
+      byKey.set(s.endpoint, {
+        id: s.id,
+        userId: s.userId,
+        endpoint: s.endpoint,
+        p256dh: s.p256dhKey,
+        auth: s.authKey,
+      });
+    }
+  }
+  for (const s of registrySubs) {
+    if (s.endpoint && !byKey.has(s.endpoint)) {
+      byKey.set(s.endpoint, {
+        id: s.id,
+        userId: s.userId,
+        endpoint: s.endpoint,
+        p256dh: s.p256dh,
+        auth: s.auth,
+      });
+    }
+  }
+  return Array.from(byKey.values());
 }
 
 function pruneOldJobs() {
@@ -125,16 +205,7 @@ export async function GET(req: NextRequest) {
   const classId = req.nextUrl.searchParams.get("classId");
 
   const [subs, classes] = await Promise.all([
-    prisma.pushSubscription.findMany({
-      where: buildAudienceWhere(audience, classId),
-      select: {
-        userId: true,
-        token: true,
-        endpoint: true,
-        p256dh: true,
-        auth: true,
-      },
-    }),
+    collectUnifiedAudienceTargets(audience, classId),
     req.nextUrl.searchParams.get("includeClasses") === "1"
       ? prisma.class.findMany({
           where: { isActive: true },
@@ -149,7 +220,7 @@ export async function GET(req: NextRequest) {
       Boolean(s.token && !s.token.startsWith("http")) ||
       Boolean(s.endpoint && s.endpoint.startsWith("http") && s.p256dh && s.auth)
   );
-  const userCount = new Set(activeSubs.map((s) => s.userId)).size;
+  const userCount = new Set(activeSubs.map((s) => s.userId).filter(Boolean)).size;
   const deviceCount = activeSubs.length;
 
   return NextResponse.json({
@@ -221,24 +292,20 @@ export async function POST(req: NextRequest) {
     // Use defaults
   }
 
-  const subs = await prisma.pushSubscription.findMany({
-    where: buildAudienceWhere(audience, classId),
-    select: {
-      id: true,
-      userId: true,
-      token: true,
-      endpoint: true,
-      p256dh: true,
-      auth: true,
-    },
-  });
+  const [subs, audienceUsers] = await Promise.all([
+    collectUnifiedAudienceTargets(audience, classId),
+    prisma.user.findMany({
+      where: buildUserAudienceWhere(audience, classId),
+      select: { id: true },
+    }),
+  ]);
 
   const fcmSubs = subs.filter((s) => Boolean(s.token && !s.token.startsWith("http")));
   const webPushSubs = subs.filter((s) =>
     Boolean(s.endpoint && s.endpoint.startsWith("http") && s.p256dh && s.auth)
   );
   const tokens = Array.from(new Set(fcmSubs.map((s) => s.token as string)));
-  const totalUsers = new Set([...fcmSubs, ...webPushSubs].map((s) => s.userId)).size;
+  const totalUsers = new Set([...fcmSubs, ...webPushSubs].map((s) => s.userId).filter(Boolean)).size;
   const totalDevices = tokens.length + webPushSubs.length;
 
   lastBroadcastByAdmin.set(session.user.id, now);
@@ -288,36 +355,64 @@ export async function POST(req: NextRequest) {
     }
 
     if (webPushSubs.length > 0 && vapidReady) {
+      const uniqueTag = `admin-broadcast-${jobId}`;
       const webPayload = JSON.stringify({
         title: customTitle,
         body: customBody,
+        icon: "/icon-192x192.png",
+        badge: "/badge-72x72.png",
         url: "/dashboard",
-        tag: "admin-broadcast-test",
+        tag: uniqueTag,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [200, 100, 200],
+        priority: "high",
+        data: {
+          url: "/dashboard",
+          tag: uniqueTag,
+          type: "ADMIN_BROADCAST_TEST",
+          audience,
+          jobId,
+          timestamp: Date.now(),
+        },
       });
-      const expiredIds: string[] = [];
+      const expiredEndpoints: string[] = [];
       await Promise.all(
         webPushSubs.map(async (sub) => {
           try {
             await webpush.sendNotification(
               { endpoint: sub.endpoint!, keys: { p256dh: sub.p256dh!, auth: sub.auth! } },
               webPayload,
-              { TTL: 86400 }
+              {
+                TTL: 86400,
+                urgency: "high",
+                headers: { Urgency: "high" },
+              }
             );
             delivered += 1;
           } catch (wpErr: unknown) {
             failed += 1;
             const statusCode = (wpErr as { statusCode?: number })?.statusCode;
-            if (statusCode === 403 || statusCode === 404 || statusCode === 410) {
-              expiredIds.push(sub.id);
+            if ((statusCode === 403 || statusCode === 404 || statusCode === 410) && sub.endpoint) {
+              expiredEndpoints.push(sub.endpoint);
             }
           }
         })
       );
-      if (expiredIds.length > 0) {
-        removedTokens += expiredIds.length;
-        await prisma.pushSubscription
-          .updateMany({ where: { id: { in: expiredIds } }, data: { isActive: false } })
-          .catch(() => {});
+      if (expiredEndpoints.length > 0) {
+        removedTokens += expiredEndpoints.length;
+        await Promise.allSettled([
+          prisma.pushSubscription.updateMany({
+            where: { endpoint: { in: expiredEndpoints } },
+            data: { isActive: false },
+          }),
+          prisma.pwaSubscription.deleteMany({
+            where: { endpoint: { in: expiredEndpoints } },
+          }),
+          prisma.deviceNotificationsRegistry.deleteMany({
+            where: { endpoint: { in: expiredEndpoints } },
+          }),
+        ]);
       }
     }
 
@@ -356,6 +451,31 @@ export async function POST(req: NextRequest) {
       })
     );
 
+    const recipientIds = audienceUsers
+      .map((u) => u.id)
+      .filter((id) => id !== session.user.id);
+
+    if (recipientIds.length > 0) {
+      await prisma.notification
+        .createMany({
+          data: recipientIds.map((uid) => ({
+            userId: uid,
+            title: customTitle,
+            content: customBody,
+            body: customBody,
+            type: "SYSTEM",
+            category: "GENERAL",
+            priority: "URGENT",
+            link: "/dashboard",
+            isRead: false,
+            dedupeKey: `admin-broadcast-${jobId}-${uid}`,
+          })),
+        })
+        .catch((recErr) => {
+          console.warn("[admin/push/broadcast-test] Recipient notification note:", recErr);
+        });
+    }
+
     await prisma.notification
       .create({
         data: {
@@ -366,12 +486,13 @@ export async function POST(req: NextRequest) {
           type: "SYSTEM",
           category: "GENERAL",
           isRead: true,
-          popupSeenAt: new Date(),
         },
       })
       .catch((auditErr) => {
         console.warn("[admin/push/broadcast-test] Audit record note:", auditErr);
       });
+
+    await invalidateAllStatsCaches().catch(() => {});
 
     return NextResponse.json({ success: true, ...status }, { status: 200 });
   } catch (err) {

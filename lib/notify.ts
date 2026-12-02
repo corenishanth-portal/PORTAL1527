@@ -357,9 +357,9 @@ export async function sendUniversalNotification(
             } catch (pushErr: any) {
               failedCount++;
               const statusCode = pushErr?.statusCode;
-              if (statusCode === 404 || statusCode === 410) {
+              if (statusCode === 403 || statusCode === 404 || statusCode === 410) {
                 await Promise.allSettled([
-                  prisma.pushSubscription.deleteMany({ where: { endpoint: sub.endpoint } }),
+                  prisma.pushSubscription.updateMany({ where: { endpoint: sub.endpoint }, data: { isActive: false } }),
                   prisma.pwaSubscription.deleteMany({ where: { endpoint: sub.endpoint } }),
                   prisma.deviceNotificationsRegistry.deleteMany({ where: { endpoint: sub.endpoint } }),
                 ]);

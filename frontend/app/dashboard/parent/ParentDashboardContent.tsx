@@ -113,7 +113,7 @@ const loadParentChildDashboard = unstable_cache(
             ).catch(() => []),
           ])
         ),
-      5500,
+      9000,
       "ParentDashboardContent:childPayload"
     );
   },
@@ -129,7 +129,7 @@ export default async function ParentDashboardContent({
   const resolvedSearchParams = await searchParams;
   const { session, parent, children, selectedChild } = await withQueryTimeout(
     () => getParentAndSelectedChild(resolvedSearchParams?.childId),
-    4000,
+    8000,
     "ParentDashboardContent:parentChild"
   ).catch(() => ({ session: null, parent: null, children: [], selectedChild: null }));
 
@@ -159,6 +159,24 @@ export default async function ParentDashboardContent({
       selectedChild.id,
       selectedChild.classId ?? null,
       todayDate.toISOString()
+    ).catch(
+      () =>
+        [
+          {
+            presentCount: 0,
+            absentCount: 0,
+            lateCount: 0,
+            leaveCount: 0,
+            attendedSessions: 0,
+            totalWorkingSessions: 0,
+            percentage: 0,
+          },
+          [],
+          null,
+          { totalActiveDays: 0, holidays: [] },
+          [],
+          [],
+        ] as unknown as Awaited<ReturnType<typeof loadParentChildDashboard>>
     );
 
   const childClass = selectedChild.class;

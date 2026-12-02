@@ -77,7 +77,7 @@ const loadTeacherDashboardPayload = unstable_cache(
               .catch(() => []),
           ])
         ),
-      5500,
+      9000,
       "TeacherDashboardContent:payload"
     );
   },
@@ -92,7 +92,7 @@ export default async function TeacherDashboardContent() {
 
   const teacher = await withQueryTimeout(
     () => getTeacherByUserId(session.user.id),
-    4000,
+    8000,
     "TeacherDashboardContent:teacher"
   ).catch(() => null);
 
@@ -123,7 +123,19 @@ export default async function TeacherDashboardContent() {
     teacherAbsenceToday,
     upcomingEvents,
     upcomingMeetings,
-  ] = await loadTeacherDashboardPayload(teacher.id, session.user.id, todayDate.toISOString());
+  ] = await loadTeacherDashboardPayload(teacher.id, session.user.id, todayDate.toISOString()).catch(
+    () =>
+      [
+        { totalSections: 0 },
+        { activeStudents: 0 },
+        0,
+        0,
+        [],
+        null,
+        [],
+        [],
+      ] as Awaited<ReturnType<typeof loadTeacherDashboardPayload>>
+  );
 
   const classCount = classStats.totalSections;
   const studentCount = studentStats.activeStudents;

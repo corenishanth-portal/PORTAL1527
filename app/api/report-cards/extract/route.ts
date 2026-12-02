@@ -1,10 +1,20 @@
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { getServerSession } from "next-auth/next";
 import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
 import { runReportCardExtraction, SsrfError } from "@/lib/report-card/extract";
+import { detectScanFile } from "@/lib/scan/detect";
+import { preprocessImageBuffer } from "@/lib/scan/preprocess";
+import {
+  checkAndConsumeScanQuota,
+  getCachedScanByHash,
+  setCachedScanByHash,
+  logScanUsage,
+} from "@/lib/scan/cacheAndLimits";
 
 // In-memory rate limiting map: userId -> [timestamp array]
 const rateLimitMap = new Map<string, number[]>();
@@ -112,16 +122,57 @@ export async function POST(req: NextRequest) {
       name: `${st.firstName || ""} ${st.lastName || ""}`.trim() || "Student"
     }));
 
-    // Buffer preparation if file was uploaded
+    // Buffer preparation + magic-byte security check + sharp pre-processing if file was uploaded
+    const requestId = randomUUID().slice(0, 8);
+    const startMs = Date.now();
+    const quota = checkAndConsumeScanQuota(userId);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { ok: false, requestId, error: quota.reason || "Scan quota exceeded.", errors: [quota.reason || "Quota exceeded"], warnings: [], rows: [] },
+        { status: 429 }
+      );
+    }
+
     let fileBuffer: Buffer | undefined;
     let mimeType: string | undefined;
     let fileName: string | undefined;
+    let cacheHash: string | null = null;
 
     if (file) {
-      const arrayBuffer = await file.arrayBuffer();
-      fileBuffer = Buffer.from(arrayBuffer);
-      mimeType = file.type || "application/octet-stream";
-      fileName = file.name;
+      const rawBuffer = Buffer.from(await file.arrayBuffer());
+      const detected = detectScanFile(rawBuffer, file.name, {
+        allowedKinds: ["XLSX", "XLS", "CSV", "PDF", "PNG", "JPEG", "WEBP", "HEIC"],
+      });
+      if (!detected.ok) {
+        return NextResponse.json(
+          { ok: false, requestId, error: detected.error || "Unsupported or corrupted file.", errors: [detected.error || "Invalid file"], warnings: detected.warnings, rows: [] },
+          { status: 400 }
+        );
+      }
+      fileName = detected.sanitizedName;
+      mimeType = detected.mimeType;
+      fileBuffer = rawBuffer;
+      cacheHash = `${classId}:${examId || ""}:${detected.sha256}`;
+
+      const cached = getCachedScanByHash<Record<string, unknown>>(cacheHash, "report-card");
+      if (cached) {
+        logScanUsage({
+          requestId,
+          userId,
+          kind: `REPORT_CARD_${detected.kind}`,
+          provider: String(cached.provider || "cache"),
+          durationMs: Date.now() - startMs,
+          cacheHit: true,
+          ok: true,
+        });
+        return NextResponse.json({ ok: true, requestId, ...cached });
+      }
+
+      if (["PNG", "JPEG", "WEBP", "HEIC"].includes(detected.kind)) {
+        const processed = await preprocessImageBuffer(rawBuffer, detected.mimeType);
+        fileBuffer = processed.buffer;
+        mimeType = processed.mimeType;
+      }
     }
 
     // Run unified extraction pipeline
@@ -141,7 +192,20 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    return NextResponse.json(extractionResult);
+    if (cacheHash && extractionResult) {
+      setCachedScanByHash(cacheHash, "report-card", extractionResult as unknown as Record<string, unknown>);
+    }
+    logScanUsage({
+      requestId,
+      userId,
+      kind: "REPORT_CARD",
+      provider: String((extractionResult as { provider?: string })?.provider || "unknown"),
+      durationMs: Date.now() - startMs,
+      cacheHit: false,
+      ok: Boolean((extractionResult as { success?: boolean })?.success ?? true),
+    });
+
+    return NextResponse.json({ ok: true, requestId, ...extractionResult });
   } catch (err: any) {
     if (err instanceof SsrfError) {
       return NextResponse.json(

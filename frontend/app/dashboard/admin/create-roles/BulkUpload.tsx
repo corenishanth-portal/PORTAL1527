@@ -227,20 +227,38 @@ export default function BulkUpload({
     });
   };
 
-  // Revalidate modified rows
+  // Revalidate modified rows via JSON API (never Server Action so responses are always structured JSON)
   const handleRevalidateAll = () => {
     if (!scanResult) return;
     startTransition(async () => {
       try {
         const rawRows = scanResult.rows.map(r => r.data);
-        const res = await revalidateExcelRowsAction(rawRows, type, {
-          autoFix: autoFixEnabled,
-          fallbackClasses: activeClasses,
+        const httpRes = await fetch("/api/admin/excel-import/revalidate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rows: rawRows,
+            expectedType: type,
+            autoFix: autoFixEnabled,
+            fallbackClasses: activeClasses,
+          }),
         });
-        if (res.success && res.result) {
+        const rawText = await httpRes.text();
+        let res: { success?: boolean; ok?: boolean; result?: ExcelScanResult; error?: string; requestId?: string } | null = null;
+        try {
+          res = JSON.parse(rawText);
+        } catch {
+          res = null;
+        }
+        if (!res) {
+          setGeneralError(`Server returned non-JSON response (HTTP ${httpRes.status}) during revalidation. Please retry.`);
+          return;
+        }
+        if ((res.success || res.ok) && res.result) {
           setScanResult(res.result);
         } else {
-          setGeneralError(res.error || "Revalidation failed.");
+          const reqSuffix = res.requestId ? ` (Request ID: ${res.requestId})` : "";
+          setGeneralError((res.error || "Revalidation failed.") + reqSuffix);
         }
       } catch (err) {
         console.error("handleRevalidateAll failed:", err);

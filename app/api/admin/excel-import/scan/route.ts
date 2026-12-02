@@ -6,6 +6,8 @@ import {
   parseAndScanWorkbook,
   ImportType,
 } from "@/backend/lib/services/excelImportEngine";
+import { detectScanFile } from "@/lib/scan/detect";
+import { logScanUsage } from "@/lib/scan/cacheAndLimits";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -96,6 +98,27 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    const detected = detectScanFile(buffer, file.name, {
+      maxBytes: MAX_FILE_SIZE_BYTES,
+      allowedKinds: ["XLSX", "XLS", "CSV"],
+    });
+    if (!detected.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          success: false,
+          requestId,
+          error: detected.error || "Invalid or unsupported spreadsheet file.",
+          summary: { totalRows: 0, validRows: 0, errorRows: 0 },
+          errors: [detected.error || "Invalid spreadsheet"],
+          warnings: detected.warnings,
+          rows: [],
+        },
+        { status: 400 }
+      );
+    }
+
+    const startMs = Date.now();
     const autoFix = formData.get("autoFix") !== "false";
     let fallbackClasses: { id: string; name: string; section: string }[] = [];
     const fallbackRaw = formData.get("fallbackClasses");
@@ -110,6 +133,15 @@ export async function POST(req: NextRequest) {
       expectedType === "student" ? "STUDENT_PARENT" : expectedType === "teacher" ? "TEACHER" : "ADMIN";
 
     const scanResult = await parseAndScanWorkbook(buffer, targetType, { autoFix, fallbackClasses });
+    logScanUsage({
+      requestId,
+      userId: session.user.id,
+      kind: `EXCEL_${targetType}`,
+      provider: "xlsx",
+      durationMs: Date.now() - startMs,
+      cacheHit: false,
+      ok: scanResult.isValidWorkbook,
+    });
 
     if (!scanResult.isValidWorkbook && scanResult.fileError) {
       return NextResponse.json(

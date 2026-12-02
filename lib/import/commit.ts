@@ -161,7 +161,7 @@ async function commitSingleTeacher(data: Record<string, any>) {
     }
 
     return teacher;
-  });
+  }, { maxWait: 15000, timeout: 30000 });
 }
 
 /**
@@ -294,7 +294,7 @@ async function commitSingleStudent(data: Record<string, any>) {
     });
 
     return student;
-  });
+  }, { maxWait: 15000, timeout: 30000 });
 }
 
 /**

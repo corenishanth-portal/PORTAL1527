@@ -3,7 +3,7 @@ import path from "node:path";
 
 const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.onesignal.com https://onesignal.com https://api.onesignal.com https://*.onesignal.com https://accounts.google.com https://apis.google.com;
+    script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline' https://cdn.onesignal.com https://onesignal.com https://api.onesignal.com https://*.onesignal.com https://accounts.google.com https://apis.google.com;
     script-src-elem 'self' 'unsafe-inline' https://cdn.onesignal.com https://onesignal.com https://api.onesignal.com https://*.onesignal.com https://accounts.google.com https://apis.google.com;
     style-src 'self' 'unsafe-inline' https://cdn.onesignal.com;
     img-src 'self' blob: data: https:;

@@ -75,6 +75,13 @@ export async function POST(req: NextRequest) {
       ok: commitRes.success || commitRes.importedCount > 0,
       success: commitRes.success,
       requestId,
+      summary: {
+        importedCount: commitRes.importedCount,
+        failedCount: commitRes.failedCount,
+        skippedCount: commitRes.skippedCount,
+      },
+      rows: [],
+      warnings: [],
       result: commitRes,
       errors: commitRes.errors || [],
     });
@@ -87,7 +94,7 @@ export async function POST(req: NextRequest) {
       : "Unexpected error during import.";
     console.error(`[POST /api/admin/excel-import/commit][${requestId}]`, err);
     return NextResponse.json(
-      { ok: false, success: false, requestId, error: message, errors: [message] },
+      { ok: false, success: false, requestId, error: message, summary: {}, rows: [], errors: [message], warnings: [] },
       { status: busy ? 503 : 500 }
     );
   }

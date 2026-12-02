@@ -350,15 +350,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Handle Static Assets (/_next/static/, /icons/, /images/, /fonts/, .js, .css) with Stale-While-Revalidate
+  // Handle Static Assets (/_next/static/, /icons/, /images/, /fonts/, /tesseract/, .js, .css, .wasm) with Stale-While-Revalidate
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/images/") ||
     url.pathname.startsWith("/logo/") ||
     url.pathname.startsWith("/fonts/") ||
+    url.pathname.startsWith("/tesseract/") ||
     url.pathname.endsWith(".js") ||
     url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".wasm") ||
+    url.pathname.endsWith(".gz") ||
     url.pathname.endsWith(".png") ||
     url.pathname.endsWith(".svg") ||
     url.pathname.endsWith(".ico") ||

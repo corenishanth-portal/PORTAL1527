@@ -5,6 +5,7 @@
  */
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+export const FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 function stripQuotes(v: string): string {
   const t = v.trim();

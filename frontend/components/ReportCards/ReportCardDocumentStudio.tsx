@@ -562,6 +562,98 @@ export default function ReportCardDocumentStudio({
     );
 
     try {
+      const isSpreadsheet = ["xlsx", "xls", "csv"].includes(entry.ext.toLowerCase());
+      // Pathway 1b: For photos & PDFs when online, prefer Server-Side Gemini / PDF Text Extraction first
+      // (avoids heavy browser WASM/Tesseract on mobile and improves accuracy); fall back to browser OCR if offline/unavailable.
+      if (!isSpreadsheet && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+        try {
+          setFileQueue(prev =>
+            prev.map(f =>
+              f.id === entry.id
+                ? { ...f, stage: "ocr-init", progressText: "Extracting document via AI & PDF engine...", progressPercent: 35 }
+                : f
+            )
+          );
+          const fd = new FormData();
+          fd.append("file", entry.file);
+          fd.append("classId", activeClassId);
+          fd.append("defaultMaxMarks", String(examMaxMarks));
+          fd.append("defaultPassMarks", String(examPassMarks));
+
+          const serverRes = await fetch("/api/report-cards/extract", {
+            method: "POST",
+            body: fd,
+          });
+          const serverText = await serverRes.text();
+          let serverData: any = null;
+          try {
+            serverData = JSON.parse(serverText);
+          } catch {
+            serverData = null;
+          }
+
+          if (serverRes.ok && serverData && Array.isArray(serverData.allDetectedStudents) && serverData.allDetectedStudents.length > 0) {
+            const detectedStudents: DetectedStudentEntry[] = serverData.allDetectedStudents.map((st: any) => ({
+              studentId: st.studentId || "",
+              studentName: st.studentName || st.extractedName || "Student",
+              rollNumber: st.rollNumber || "",
+              extractedName: st.extractedName,
+              confidence: st.studentConfidence || (st.studentId ? "HIGH" : "NONE"),
+              subjects: (st.subjects || []).map((sb: any) => ({
+                id: sb.id || `sub-${Date.now()}-${Math.random()}`,
+                subjectId: sb.subjectId || "",
+                subjectName: sb.subjectName,
+                score: sb.score,
+                marksScored: sb.score,
+                maxScore: sb.maxScore || examMaxMarks,
+                passMarks: sb.passMarks || examPassMarks,
+                remarks: sb.remarks || "",
+                grade: sb.grade || "-",
+                status: sb.status || "NEEDS_REVIEW",
+                confidence: "HIGH",
+              })),
+              remarks: st.generalRemarks || st.remarks || "",
+              docTotal: st.docTotal,
+              docPercentage: st.docPercentage,
+              printedTotal: st.docTotal,
+            }));
+
+            const firstStudent = detectedStudents[0];
+            const result: ScanReportCardResult = {
+              success: true,
+              fileDetails: serverData.fileDetails || { name: entry.name, type: entry.file.type || "application/octet-stream", size: entry.size },
+              studentId: firstStudent.studentId,
+              studentName: firstStudent.studentName,
+              rollNumber: firstStudent.rollNumber,
+              extractedName: firstStudent.extractedName,
+              studentConfidence: firstStudent.confidence === "HIGH" ? "HIGH" : firstStudent.confidence === "MEDIUM" ? "MEDIUM" : "LOW",
+              examName: serverData.examName || "Examination",
+              examDate: serverData.examDate || new Date().toISOString().split("T")[0],
+              defaultMaxMarks: serverData.defaultMaxMarks || examMaxMarks,
+              defaultPassMarks: serverData.defaultPassMarks || examPassMarks,
+              generalRemarks: firstStudent.remarks || "",
+              subjects: firstStudent.subjects,
+              allDetectedStudents: detectedStudents,
+              detectedStudents,
+              rawTextPreview: serverData.rawTextPreview || serverData.fileName,
+              docTotal: firstStudent.printedTotal,
+            };
+
+            setFileQueue(prev =>
+              prev.map(f =>
+                f.id === entry.id
+                  ? { ...f, status: "EXTRACTED", progressText: `Extracted (${detectedStudents.length} student${detectedStudents.length > 1 ? "s" : ""}) via ${serverData.provider || "AI"}`, progressPercent: 100, result }
+                  : f
+              )
+            );
+            setActiveFileId(curr => curr || entry.id);
+            return;
+          }
+        } catch (serverErr) {
+          console.warn("[ReportCardDocumentStudio] Server extraction unavailable, falling back to browser OCR:", serverErr);
+        }
+      }
+
       const { result: scanResult, debugInfo } = await scanMarksheetDocument(entry.file, {
         defaultMaxMarks: examMaxMarks,
         defaultPassMarks: examPassMarks,

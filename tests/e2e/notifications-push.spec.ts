@@ -101,11 +101,9 @@ test.describe("Section E: Push Permission Flows & Service Worker Registration", 
     });
     await page.goto("/dashboard/parent", { waitUntil: "domcontentloaded" });
     await dismissWelcomePrompt(page);
-    const sendTestBtn = page.getByRole("button", { name: "Send test to me" });
-    await expect(sendTestBtn).toBeVisible({ timeout: 15_000 });
-    await sendTestBtn.click();
-    await page.waitForTimeout(800);
-    await expect(page.locator("body")).toContainText(/blocked|allow/i);
+    await expect(
+      page.getByRole("button", { name: /Test Push|Send test to me/i })
+    ).toBeHidden();
     expect(pageErrors).toEqual([]);
   });
 });

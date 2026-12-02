@@ -489,8 +489,8 @@ export default function Topbar({
           )}
         </button>
 
-        {/* Test Push button: Admin gets Broadcast/Device modal; all other roles get Send Test to Me */}
-        {user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN" ? (
+        {/* Test Push button: Admin only (hidden for teachers, parents, students, staff) */}
+        {user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN") && (
           <button
             type="button"
             onClick={openAdminPushModal}
@@ -520,37 +520,7 @@ export default function Topbar({
             <Send size={13} />
             <span>{isTestingPush ? "Testing..." : testPushSuccess ? "✓ Sent!" : "Test Push"}</span>
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleTestLockScreenNotification}
-            disabled={isTestingPush}
-            title="Send a test push notification to this device"
-            aria-label="Send test to me"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: "0.35rem 0.65rem",
-              borderRadius: "8px",
-              fontSize: "0.76rem",
-              fontWeight: 700,
-              background: testPushSuccess
-                ? "linear-gradient(135deg, #059669, #10b981)"
-                : "linear-gradient(135deg, #2563eb, #1d4ed8)",
-              color: "#ffffff",
-              border: "none",
-              cursor: isTestingPush ? "wait" : "pointer",
-              boxShadow: "0 2px 6px rgba(37, 99, 235, 0.3)",
-              marginRight: "0.35rem",
-              whiteSpace: "nowrap",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <Send size={13} />
-            <span>{isTestingPush ? "Testing..." : testPushSuccess ? "✓ Sent!" : "Test Push"}</span>
-          </button>
-        ))}
+        )}
 
         {/* Multi-role switcher pill for dual-role users (e.g. Teacher with enrolled child) */}
         <RoleSwitcher

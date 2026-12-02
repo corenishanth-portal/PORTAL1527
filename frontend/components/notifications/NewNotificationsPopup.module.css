@@ -97,13 +97,33 @@
   padding: 0.85rem 0.95rem;
   border-radius: 12px;
   border: 1px solid var(--border-color, #e2e8f0);
-  background: var(--bg-secondary, rgba(248, 250, 252, 0.75));
+  background: rgba(148, 163, 184, 0.12);
   color: inherit;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
   transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.emptyState {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px dashed var(--border-color, #cbd5e1);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.emptyTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.emptyBody {
+  font-size: 0.84rem;
+  opacity: 0.8;
+  line-height: 1.45;
 }
 
 .itemBtn:hover {

@@ -12,6 +12,7 @@ import SilentSessionRefresher from "@/frontend/components/auth/SilentSessionRefr
 import OfflineBanner from "@/frontend/components/OfflineBanner";
 import GlobalAppMount from "@/frontend/components/GlobalAppMount";
 import GlobalPrefetcher from "@/frontend/components/GlobalPrefetcher";
+import NewNotificationsPopup from "@/frontend/components/notifications/NewNotificationsPopup";
 
 import Script from "next/script";
 
@@ -225,6 +226,7 @@ export default async function RootLayout({
           <ToastProvider>
           <ConfirmDialogProvider>
             <SessionGuard />
+            <NewNotificationsPopup isAuthenticated={isAuthenticated} />
             {children}
           </ConfirmDialogProvider>
           </ToastProvider>

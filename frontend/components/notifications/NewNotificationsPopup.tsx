@@ -14,6 +14,7 @@ import {
 } from "@/frontend/lib/notifications/popupSync";
 
 const BROADCAST_CHANNEL_NAME = "srt_popup_notif_sync";
+const SESSION_OPENED_KEY = "srt_notif_popup_opened_session";
 
 export default function NewNotificationsPopup({
   isAuthenticated = false,
@@ -79,7 +80,7 @@ export default function NewNotificationsPopup({
       if (!res.ok) return;
 
       const data = (await res.json()) as PopupFetchResponse;
-      if (!data?.ok || !Array.isArray(data.items) || data.items.length === 0) {
+      if (!data?.ok || !Array.isArray(data.items)) {
         return;
       }
 
@@ -89,7 +90,27 @@ export default function NewNotificationsPopup({
           !ackQueue.hasLocallyAcked(item.id)
       );
 
-      if (fresh.length === 0) return;
+      let alreadyOpenedSession = false;
+      try {
+        alreadyOpenedSession = sessionStorage.getItem(SESSION_OPENED_KEY) === "1";
+      } catch {}
+
+      if (fresh.length === 0) {
+        if (!alreadyOpenedSession) {
+          try {
+            sessionStorage.setItem(SESSION_OPENED_KEY, "1");
+          } catch {}
+          setItems([]);
+          setTotalUnseen(0);
+          setNextCursor(null);
+          setIsOpen(true);
+        }
+        return;
+      }
+
+      try {
+        sessionStorage.setItem(SESSION_OPENED_KEY, "1");
+      } catch {}
 
       setItems((prev) => {
         const existingIds = new Set(prev.map((p) => p.id));
@@ -187,7 +208,7 @@ export default function NewNotificationsPopup({
           e.data.type === "PUSH_RECEIVED" ||
           e.data.type === "NOTIFICATION_CLICKED")
       ) {
-        scheduleCheck(950);
+        scheduleCheck(150);
       }
     };
 
@@ -272,7 +293,7 @@ export default function NewNotificationsPopup({
     router.push(target);
   };
 
-  if (!isOpen || items.length === 0 || !eligible) {
+  if (!isOpen || !eligible) {
     return null;
   }
 
@@ -311,26 +332,35 @@ export default function NewNotificationsPopup({
         </div>
 
         <div className={styles.list}>
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={styles.itemBtn}
-              onClick={() => handleItemClick(item)}
-              data-testid={`popup-notif-item-${item.id}`}
-            >
-              <div className={styles.itemMeta}>
-                <span className={styles.categoryTag}>{item.category || item.type}</span>
-                <span>{formatIstTimestamp(item.createdAt)} IST</span>
+          {items.length === 0 ? (
+            <div className={styles.emptyState} data-testid="new-notif-popup-empty">
+              <div className={styles.emptyTitle}>No new notifications</div>
+              <div className={styles.emptyBody}>
+                You&apos;re all caught up. Any new alerts, messages, or school updates will appear here automatically.
               </div>
-              <div className={styles.itemTitle}>{item.title}</div>
-              <div className={styles.itemBody}>{item.body}</div>
-            </button>
-          ))}
+            </div>
+          ) : (
+            items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={styles.itemBtn}
+                onClick={() => handleItemClick(item)}
+                data-testid={`popup-notif-item-${item.id}`}
+              >
+                <div className={styles.itemMeta}>
+                  <span className={styles.categoryTag}>{item.category || item.type}</span>
+                  <span>{formatIstTimestamp(item.createdAt)} IST</span>
+                </div>
+                <div className={styles.itemTitle}>{item.title}</div>
+                <div className={styles.itemBody}>{item.body}</div>
+              </button>
+            ))
+          )}
         </div>
 
         <div className={styles.footer}>
-          {nextCursor && (
+          {nextCursor ? (
             <button
               type="button"
               className={styles.secondaryBtn}
@@ -340,6 +370,17 @@ export default function NewNotificationsPopup({
               {loadingMore
                 ? "Loading..."
                 : `Load more (${Math.max(0, totalUnseen - items.length)} remaining)`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => {
+                handleDismiss();
+                router.push("/notifications");
+              }}
+            >
+              View all notifications
             </button>
           )}
           <button

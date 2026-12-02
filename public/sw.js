@@ -5,8 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v27-twa-launch";
-const SHELL_CACHE = "srt-pwa-shell-v27";
+const CACHE_NAME = "srt-pwa-v28-fast-shell";
+const SHELL_CACHE = "srt-pwa-shell-v28";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -264,6 +264,27 @@ self.addEventListener("fetch", (event) => {
         };
 
         try {
+          if (isDashboardOrStaff) {
+            const shellCache = await caches.open(SHELL_CACHE);
+            const cachedShell = await shellCache.match(url.pathname);
+            if (cachedShell) {
+              // Race fast network (800ms) against cached shell so warm PWA launches feel instant
+              // while still honoring fresh server redirects to /login if session expired.
+              const networkPromise = fetchAndUpdateShell(4000);
+              const winner = await Promise.race([
+                networkPromise,
+                new Promise((resolve) => setTimeout(() => resolve(null), 800)),
+              ]);
+              if (winner) {
+                if (winner.redirected && winner.url && winner.url.includes("/login")) {
+                  shellCache.delete(url.pathname).catch(() => {});
+                }
+                return winner;
+              }
+              networkPromise.catch(() => {});
+              return cachedShell;
+            }
+          }
           return await fetchAndUpdateShell(isDashboardOrStaff ? 2500 : 8500);
         } catch (firstErr) {
           if (isDashboardOrStaff) {

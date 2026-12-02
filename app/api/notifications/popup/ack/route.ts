@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession, jsonError } from "@/lib/auth/routeAuth";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
+import { invalidatePopupCache } from "@/lib/notifications/popupCache";
 
 const MAX_ACK_BATCH = 100;
 
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
         },
       })
     );
+
+    invalidatePopupCache(auth.user.id);
 
     return NextResponse.json(
       {

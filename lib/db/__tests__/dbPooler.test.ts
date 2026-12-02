@@ -7,17 +7,17 @@ describe("Database Pooler & Resilience Helpers", () => {
       "postgresql://postgres.ref:pass@aws-1-ap-northeast-1.pooler.supabase.com:6543/postgres";
     const sanitized = sanitizeConnectionUrl(raw);
     expect(sanitized).toContain("pgbouncer=true");
-    expect(sanitized).toContain("connection_limit=2");
-    expect(sanitized).toContain("pool_timeout=8");
-    expect(sanitized).toContain("connect_timeout=8");
+    expect(sanitized).toContain("connection_limit=5");
+    expect(sanitized).toContain("pool_timeout=10");
+    expect(sanitized).toContain("connect_timeout=10");
   });
 
   it("overrides high connection_limit and pool_timeout values", () => {
     const raw =
       "postgresql://user:pass@host:6543/postgres?pgbouncer=true&connection_limit=20&pool_timeout=30";
     const sanitized = sanitizeConnectionUrl(raw);
-    expect(sanitized).toContain("connection_limit=2");
-    expect(sanitized).toContain("pool_timeout=8");
+    expect(sanitized).toContain("connection_limit=5");
+    expect(sanitized).toContain("pool_timeout=10");
   });
 
   it("rejects stalled queries with withQueryTimeout", async () => {

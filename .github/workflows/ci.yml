@@ -57,6 +57,9 @@ jobs:
       - name: Verify Build Output Size Guard (< 205 MB)
         run: node scripts/check-build-size.mjs
 
+      - name: Verify Startup Bundle Performance Budget
+        run: npm run test:perf
+
       - name: Verify Build Output Directory Exists
         run: |
           if [ ! -d ".next/server" ]; then

@@ -349,15 +349,17 @@ export default function Topbar({
       setAppBadgeCount(stats.unreadCount).catch(() => {});
     });
 
-    // Initial check (force fresh fetch for current authenticated user)
-    getUnreadNotificationStats(true).then((stats) => {
-      if (stats) {
-        setUnreadCount(stats.unreadCount);
-        setHasBusAlert(stats.hasBusAlert);
-        setShowRedDot(stats.unreadCount > 0 || stats.hasBusAlert);
-        setAppBadgeCount(stats.unreadCount).catch(() => {});
-      }
-    });
+    // Defer initial unread fetch briefly so dashboard shell & primary data paint first
+    const initialTimer = setTimeout(() => {
+      getUnreadNotificationStats(false).then((stats) => {
+        if (stats) {
+          setUnreadCount(stats.unreadCount);
+          setHasBusAlert(stats.hasBusAlert);
+          setShowRedDot(stats.unreadCount > 0 || stats.hasBusAlert);
+          setAppBadgeCount(stats.unreadCount).catch(() => {});
+        }
+      });
+    }, 650);
 
     const interval = setInterval(() => {
       if (!document.hidden) {
@@ -373,7 +375,7 @@ export default function Topbar({
 
     const handleWindowFocus = () => {
       if (!document.hidden) {
-        getUnreadNotificationStats(true);
+        getUnreadNotificationStats(false);
       }
     };
 
@@ -426,6 +428,7 @@ export default function Topbar({
 
     return () => {
       unsubscribe();
+      clearTimeout(initialTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", handleWindowFocus);

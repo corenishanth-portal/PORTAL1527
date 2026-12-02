@@ -1,8 +1,26 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/backend/db/prisma";
+import { withQueryTimeout } from "@/lib/db";
 import { getSchoolNow } from "@/lib/time";
 import styles from "@/frontend/app/dashboard/dashboard.module.css";
 import { getStaffAssignedBusesAction } from "@/backend/api/actions/dashboard/admin/transport/actions";
 import StaffMyBusClient from "@/frontend/components/transport/StaffMyBusClient";
+
+const loadStaffBirthDate = unstable_cache(
+  async (userId: string) => {
+    return withQueryTimeout(
+      () =>
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { dateOfBirth: true, staff: { select: { dateOfBirth: true } } },
+        }),
+      3500,
+      "StaffMyBusContent:dob"
+    ).catch(() => null);
+  },
+  ["staff-my-bus-dob"],
+  { revalidate: 300 }
+);
 
 export default async function StaffMyBusContent({
   userId,
@@ -16,11 +34,10 @@ export default async function StaffMyBusContent({
   const isNonLeapFeb28 = !isLeap(schoolToday.year) && schoolToday.month === 2 && schoolToday.day === 28;
 
   const [res, staffUser] = await Promise.all([
-    getStaffAssignedBusesAction(),
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { dateOfBirth: true, staff: { select: { dateOfBirth: true } } },
-    }),
+    withQueryTimeout(() => getStaffAssignedBusesAction(), 5000, "StaffMyBusContent:buses").catch(() => ({
+      buses: [],
+    })),
+    loadStaffBirthDate(userId),
   ]);
 
   const buses = res.buses || [];

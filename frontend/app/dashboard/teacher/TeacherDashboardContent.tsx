@@ -1,6 +1,7 @@
+import { unstable_cache } from "next/cache";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
-import { withDbRetry } from "@/lib/db";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { getEffectiveTimetable } from "@/backend/lib/timetable/getEffectiveTimetable";
 import { getSchoolNow, startOfSchoolDay } from "@/lib/time";
@@ -17,12 +18,83 @@ import { getTeacherByUserId } from "./teacherHelper";
 import UniversalDashboard from "@/frontend/components/dashboard/UniversalDashboard";
 import NotificationStatusCard from "@/frontend/components/notifications/NotificationStatusCard";
 
+const loadTeacherDashboardPayload = unstable_cache(
+  async (teacherId: string, userId: string, todayIso: string) => {
+    const todayDate = new Date(todayIso);
+    return withQueryTimeout(
+      () =>
+        withDbRetry(() =>
+          Promise.all([
+            getClassCounts({ role: "TEACHER", teacherId }),
+            getTotalStudents({ role: "TEACHER", teacherId }),
+            prisma.assignment
+              .count({ where: { teacherId, deadline: { gte: todayDate } } })
+              .catch(() => 0),
+            prisma.message
+              .count({ where: { receiverId: userId, isRead: false, isDeleted: false } })
+              .catch(() => 0),
+            getEffectiveTimetable({ teacherId }, todayDate).catch(() => []),
+            prisma.teacherAbsence
+              .findFirst({
+                where: { teacherId, date: todayDate, status: "ACTIVE" },
+                select: { id: true, status: true, reason: true, fullDay: true, periodNumbers: true },
+              })
+              .catch(() => null),
+            prisma.calendarEvent
+              .findMany({
+                where: {
+                  date: { gte: todayDate },
+                  OR: [{ audience: "ALL" }, { audience: "TEACHER" }, { type: "PROGRAM" }],
+                },
+                select: { id: true, title: true, date: true, startTime: true, endTime: true, type: true, location: true },
+                orderBy: { date: "asc" },
+                take: 4,
+              })
+              .catch(() => []),
+            prisma.meeting
+              .findMany({
+                where: {
+                  teachers: { some: { id: teacherId } },
+                  date: { gte: todayDate },
+                },
+                select: {
+                  id: true,
+                  agenda: true,
+                  date: true,
+                  time: true,
+                  location: true,
+                  link: true,
+                  parents: {
+                    select: {
+                      id: true,
+                      user: { select: { name: true } },
+                    },
+                  },
+                },
+                orderBy: [{ date: "asc" }, { time: "asc" }],
+                take: 3,
+              })
+              .catch(() => []),
+          ])
+        ),
+      5500,
+      "TeacherDashboardContent:payload"
+    );
+  },
+  ["teacher-dashboard-payload"],
+  { revalidate: 20 }
+);
+
 export default async function TeacherDashboardContent() {
   const session = await getCachedServerSession();
 
   if (!session) return null;
 
-  const teacher = await getTeacherByUserId(session.user.id);
+  const teacher = await withQueryTimeout(
+    () => getTeacherByUserId(session.user.id),
+    4000,
+    "TeacherDashboardContent:teacher"
+  ).catch(() => null);
 
   if (!teacher) {
     return (
@@ -50,64 +122,8 @@ export default async function TeacherDashboardContent() {
     effectiveScheduleSlots,
     teacherAbsenceToday,
     upcomingEvents,
-    upcomingMeetings
-  ] = await withDbRetry(() => Promise.all([
-    getClassCounts({ role: "TEACHER", teacherId: teacher.id }),
-    getTotalStudents({ role: "TEACHER", teacherId: teacher.id }),
-    prisma.assignment.count({
-      where: {
-        teacherId: teacher.id,
-        deadline: { gte: todayDate }
-      }
-    }).catch(() => 0),
-    prisma.message.count({
-      where: {
-        receiverId: session.user.id,
-        isRead: false,
-        isDeleted: false,
-      }
-    }).catch(() => 0),
-    getEffectiveTimetable({ teacherId: teacher.id }, todayDate).catch(() => []),
-    prisma.teacherAbsence.findFirst({
-      where: {
-        teacherId: teacher.id,
-        date: todayDate,
-        status: "ACTIVE"
-      },
-      select: { id: true, status: true, reason: true, fullDay: true, periodNumbers: true },
-    }).catch(() => null),
-    prisma.calendarEvent.findMany({
-      where: {
-        date: { gte: todayDate },
-        OR: [{ audience: "ALL" }, { audience: "TEACHER" }, { type: "PROGRAM" }]
-      },
-      select: { id: true, title: true, date: true, startTime: true, endTime: true, type: true, location: true },
-      orderBy: { date: 'asc' },
-      take: 4
-    }).catch(() => []),
-    prisma.meeting.findMany({
-      where: {
-        teachers: { some: { id: teacher.id } },
-        date: { gte: todayDate }
-      },
-      select: {
-        id: true,
-        agenda: true,
-        date: true,
-        time: true,
-        location: true,
-        link: true,
-        parents: {
-          select: {
-            id: true,
-            user: { select: { name: true } },
-          },
-        },
-      },
-      orderBy: [{ date: 'asc' }, { time: 'asc' }],
-      take: 3
-    }).catch(() => [])
-  ]));
+    upcomingMeetings,
+  ] = await loadTeacherDashboardPayload(teacher.id, session.user.id, todayDate.toISOString());
 
   const classCount = classStats.totalSections;
   const studentCount = studentStats.activeStudents;
@@ -156,13 +172,13 @@ export default async function TeacherDashboardContent() {
   const recentActivities = [...upcomingEvents.map(e => ({
     id: `e-${e.id}`,
     title: e.title,
-    date: e.date,
+    date: new Date(e.date),
     type: e.type === "PROGRAM" ? 'PROGRAM' : 'EVENT',
     icon: e.type === "PROGRAM" ? <Star size={18} style={{ color: '#eab308' }} /> : <CalendarIcon size={18} />
   })), ...upcomingMeetings.map(m => ({
     id: `m-${m.id}`,
     title: `Meeting with ${m.parents.length > 0 ? m.parents.map(p => p.user.name).join(', ') : 'Parents'}`,
-    date: m.date,
+    date: new Date(m.date),
     type: 'MEETING',
     icon: <Users size={18} />
   }))].sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 5);

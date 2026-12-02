@@ -1,8 +1,55 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { Gift } from "lucide-react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/backend/db/prisma";
+import { withQueryTimeout } from "@/lib/db";
 import { getSchoolNow } from "@/lib/time";
+
+const loadSchoolBirthdayCounts = unstable_cache(
+  async (month: number, day: number, isNonLeapFeb28: boolean) => {
+    const [sRows, tRows, stRows] = await withQueryTimeout(
+      () =>
+        Promise.all([
+          prisma.$queryRaw<Array<{ count: bigint }>>`
+            SELECT COUNT(*) as "count" FROM "Student" s
+            WHERE s."isActive" = true AND s."dateOfBirth" IS NOT NULL
+              AND ((EXTRACT(MONTH FROM s."dateOfBirth") = ${month} AND EXTRACT(DAY FROM s."dateOfBirth") = ${day})
+                   ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM s."dateOfBirth") = 2 AND EXTRACT(DAY FROM s."dateOfBirth") = 29)` : Prisma.empty});
+          `.catch(() => [{ count: BigInt(0) }]),
+          prisma.$queryRaw<Array<{ count: bigint }>>`
+            SELECT COUNT(*) as "count" FROM "Teacher" t
+            JOIN "User" u ON t."userId" = u."id"
+            WHERE t."isActive" = true AND u."status" = 'ACTIVE'
+              AND COALESCE(t."dateOfBirth", u."dateOfBirth") IS NOT NULL
+              AND ((EXTRACT(MONTH FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = ${month} AND EXTRACT(DAY FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = ${day})
+                   ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = 2 AND EXTRACT(DAY FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = 29)` : Prisma.empty});
+          `.catch(() => [{ count: BigInt(0) }]),
+          prisma.$queryRaw<Array<{ count: bigint }>>`
+            SELECT COUNT(*) as "count" FROM "Staff" st
+            JOIN "User" u ON st."userId" = u."id"
+            WHERE st."isActive" = true AND u."status" = 'ACTIVE'
+              AND COALESCE(st."dateOfBirth", u."dateOfBirth") IS NOT NULL
+              AND ((EXTRACT(MONTH FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = ${month} AND EXTRACT(DAY FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = ${day})
+                   ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = 2 AND EXTRACT(DAY FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = 29)` : Prisma.empty});
+          `.catch(() => [{ count: BigInt(0) }]),
+        ]),
+      4000,
+      "AdminBirthdayBanner:schoolCounts"
+    );
+    const students = Number(sRows[0]?.count || 0);
+    const teachers = Number(tRows[0]?.count || 0);
+    const staff = Number(stRows[0]?.count || 0);
+    return {
+      students,
+      teachers,
+      staff,
+      total: students + teachers + staff,
+    };
+  },
+  ["admin-school-birthday-counts"],
+  { revalidate: 300 }
+);
 
 export default async function AdminBirthdayBanner({ userId }: { userId: string }) {
   const schoolToday = getSchoolNow();
@@ -10,48 +57,35 @@ export default async function AdminBirthdayBanner({ userId }: { userId: string }
   const isNonLeapFeb28 = !isLeap(schoolToday.year) && schoolToday.month === 2 && schoolToday.day === 28;
 
   let adminUser: { dateOfBirth: Date | null; name: string | null } | null = null;
-  let birthdayStudentCount: Array<{ count: bigint | number }> = [{ count: 0 }];
-  let birthdayTeacherCount: Array<{ count: bigint | number }> = [{ count: 0 }];
-  let birthdayStaffCount: Array<{ count: bigint | number }> = [{ count: 0 }];
+  let birthdayCounts = { students: 0, teachers: 0, staff: 0, total: 0 };
 
   try {
-    const birthdayResults = await Promise.all([
-      prisma.user
-        .findUnique({
-          where: { id: userId },
-          select: { dateOfBirth: true, name: true },
-        })
-        .catch(() => null),
-      prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(*) as "count" FROM "Student" s
-        WHERE s."isActive" = true AND s."dateOfBirth" IS NOT NULL
-          AND ((EXTRACT(MONTH FROM s."dateOfBirth") = ${schoolToday.month} AND EXTRACT(DAY FROM s."dateOfBirth") = ${schoolToday.day})
-               ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM s."dateOfBirth") = 2 AND EXTRACT(DAY FROM s."dateOfBirth") = 29)` : Prisma.empty});
-      `.catch(() => [{ count: BigInt(0) }]),
-      prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(*) as "count" FROM "Teacher" t
-        JOIN "User" u ON t."userId" = u."id"
-        WHERE t."isActive" = true AND u."status" = 'ACTIVE'
-          AND COALESCE(t."dateOfBirth", u."dateOfBirth") IS NOT NULL
-          AND ((EXTRACT(MONTH FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = ${schoolToday.month} AND EXTRACT(DAY FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = ${schoolToday.day})
-               ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = 2 AND EXTRACT(DAY FROM COALESCE(t."dateOfBirth", u."dateOfBirth")) = 29)` : Prisma.empty});
-      `.catch(() => [{ count: BigInt(0) }]),
-      prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(*) as "count" FROM "Staff" st
-        JOIN "User" u ON st."userId" = u."id"
-        WHERE st."isActive" = true AND u."status" = 'ACTIVE'
-          AND COALESCE(st."dateOfBirth", u."dateOfBirth") IS NOT NULL
-          AND ((EXTRACT(MONTH FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = ${schoolToday.month} AND EXTRACT(DAY FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = ${schoolToday.day})
-               ${isNonLeapFeb28 ? Prisma.sql`OR (EXTRACT(MONTH FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = 2 AND EXTRACT(DAY FROM COALESCE(st."dateOfBirth", u."dateOfBirth")) = 29)` : Prisma.empty});
-      `.catch(() => [{ count: BigInt(0) }]),
+    const [u, counts] = await Promise.all([
+      withQueryTimeout(
+        () =>
+          prisma.user
+            .findUnique({
+              where: { id: userId },
+              select: { dateOfBirth: true, name: true },
+            })
+            .catch(() => null),
+        3500,
+        "AdminBirthdayBanner:user"
+      ).catch(() => null),
+      loadSchoolBirthdayCounts(schoolToday.month, schoolToday.day, isNonLeapFeb28).catch(() => ({
+        students: 0,
+        teachers: 0,
+        staff: 0,
+        total: 0,
+      })),
     ]);
-    adminUser = birthdayResults[0];
-    birthdayStudentCount = birthdayResults[1];
-    birthdayTeacherCount = birthdayResults[2];
-    birthdayStaffCount = birthdayResults[3];
+    adminUser = u;
+    birthdayCounts = counts;
   } catch (bErr) {
     console.error("Admin birthday check error:", bErr);
   }
+
+  const totalSchoolCelebrantsToday = birthdayCounts.total;
 
   let isAdminBirthday = false;
   if (adminUser?.dateOfBirth) {
@@ -61,11 +95,6 @@ export default async function AdminBirthdayBanner({ userId }: { userId: string }
     if (am === schoolToday.month && aday === schoolToday.day) isAdminBirthday = true;
     if (isNonLeapFeb28 && am === 2 && aday === 29) isAdminBirthday = true;
   }
-
-  const totalSchoolCelebrantsToday =
-    Number(birthdayStudentCount[0]?.count || 0) +
-    Number(birthdayTeacherCount[0]?.count || 0) +
-    Number(birthdayStaffCount[0]?.count || 0);
 
   if (!isAdminBirthday && totalSchoolCelebrantsToday === 0) {
     return null;
@@ -128,7 +157,7 @@ export default async function AdminBirthdayBanner({ userId }: { userId: string }
                 Today&apos;s Birthdays: {totalSchoolCelebrantsToday} Celebrant(s)
               </div>
               <div style={{ fontSize: "0.82rem", color: "#6d28d9" }}>
-                {Number(birthdayStudentCount[0]?.count || 0)} Students, {Number(birthdayTeacherCount[0]?.count || 0)} Teachers, {Number(birthdayStaffCount[0]?.count || 0)} Staff
+                {birthdayCounts.students} Students, {birthdayCounts.teachers} Teachers, {birthdayCounts.staff} Staff
               </div>
             </div>
           </div>

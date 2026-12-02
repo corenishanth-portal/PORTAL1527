@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { AdminDashboardSummary } from "@/shared/types/stats";
 import {
   getCachedDashboardBootstrap,
@@ -40,6 +40,13 @@ export function useStatsLiveRefresh(
   const [error, setError] = useState<string | null>(null);
   const userId = userScope?.userId || "";
   const role = userScope?.role || "ADMIN";
+  const summaryRef = useRef<AdminDashboardSummary | null>(initialSummary);
+  const inFlightRef = useRef<boolean>(false);
+  const lastFetchAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    summaryRef.current = summary;
+  }, [summary]);
 
   useEffect(() => {
     if (initialSummary !== null) {
@@ -62,8 +69,17 @@ export function useStatsLiveRefresh(
     }
   }, [initialSummary, userId, role]);
 
-  const refresh = useCallback(async () => {
-    setIsLoading((prev) => (summary === null ? true : prev));
+  const refresh = useCallback(async (force = false) => {
+    if (inFlightRef.current) return;
+    const now = Date.now();
+    if (!force && lastFetchAtRef.current > 0 && now - lastFetchAtRef.current < 5000) {
+      return;
+    }
+    inFlightRef.current = true;
+    lastFetchAtRef.current = now;
+    if (summaryRef.current === null) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const res = await fetch("/api/bootstrap", { cache: "no-store" });
@@ -73,6 +89,7 @@ export function useStatsLiveRefresh(
       }
       const data = await res.json();
       if (data?.success && data.stats) {
+        summaryRef.current = data.stats;
         setSummary(data.stats);
         setError(null);
         if (data.unread) {
@@ -87,21 +104,22 @@ export function useStatsLiveRefresh(
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error loading dashboard stats");
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
-  }, [summary]);
+  }, [userId, role]);
 
   useEffect(() => {
     if (initialSummary === null) {
-      void refresh();
+      void refresh(true);
     }
 
     const onEvent = () => {
-      void refresh();
+      void refresh(true);
     };
     const onVisible = () => {
       if (!document.hidden) {
-        void refresh();
+        void refresh(false);
       }
     };
 

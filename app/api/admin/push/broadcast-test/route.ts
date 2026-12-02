@@ -366,6 +366,7 @@ export async function POST(req: NextRequest) {
           type: "SYSTEM",
           category: "GENERAL",
           isRead: true,
+          popupSeenAt: new Date(),
         },
       })
       .catch((auditErr) => {

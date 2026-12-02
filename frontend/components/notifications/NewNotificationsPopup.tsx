@@ -70,9 +70,12 @@ export default function NewNotificationsPopup({
       const ackQueue = getAckQueue();
       await ackQueue.flush();
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
       const res = await fetch("/api/notifications/popup?limit=25", {
         cache: "no-store",
-      });
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeoutId));
       if (!res.ok) return;
 
       const data = (await res.json()) as PopupFetchResponse;
@@ -169,7 +172,7 @@ export default function NewNotificationsPopup({
       } catch {}
     }
 
-    scheduleCheck(150);
+    scheduleCheck(950);
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") scheduleCheck(250);
@@ -184,7 +187,7 @@ export default function NewNotificationsPopup({
           e.data.type === "PUSH_RECEIVED" ||
           e.data.type === "NOTIFICATION_CLICKED")
       ) {
-        scheduleCheck(150);
+        scheduleCheck(950);
       }
     };
 

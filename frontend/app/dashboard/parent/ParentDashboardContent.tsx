@@ -1,6 +1,7 @@
+import { unstable_cache } from "next/cache";
 import { getParentAndSelectedChild } from "./parentChildHelper";
 import { prisma } from "@/backend/db/prisma";
-import { withDbRetry } from "@/lib/db";
+import { withDbRetry, withQueryTimeout } from "@/lib/db";
 import styles from "./ParentDashboard.module.css";
 import {
   Percent, CheckCircle2, AlertCircle, CalendarCheck,
@@ -32,13 +33,105 @@ const ExamClassPerformancePieChart = nextDynamic(
   }
 );
 
+const loadParentChildDashboard = unstable_cache(
+  async (childId: string, classId: string | null, todayIso: string) => {
+    const todayDate = new Date(todayIso);
+    const fetchLatestExam = async (cid: string) => {
+      const examSelect = {
+        id: true,
+        name: true,
+        date: true,
+        marks: {
+          select: {
+            score: true,
+            maxScore: true,
+            remarks: true,
+            studentId: true,
+            subjectId: true,
+            subject: { select: { id: true, name: true, passMarks: true } },
+          },
+        },
+      };
+      const withMarks = await prisma.exam.findFirst({
+        where: { classId: cid, marks: { some: {} } },
+        orderBy: { date: "desc" },
+        select: examSelect,
+      });
+      if (withMarks) return withMarks;
+
+      return prisma.exam.findFirst({
+        where: { classId: cid },
+        orderBy: { date: "desc" },
+        select: examSelect,
+      });
+    };
+
+    return withQueryTimeout(
+      () =>
+        withDbRetry(() =>
+          Promise.all([
+            getStudentAttendanceSummary(childId, { classId }),
+            prisma.attendance
+              .findMany({
+                where: { studentId: childId },
+                orderBy: { date: "desc" },
+                take: 10,
+                select: { id: true, status: true, date: true, remarks: true },
+              })
+              .catch(() => []),
+            (classId ? fetchLatestExam(classId) : Promise.resolve(null)).catch(() => null),
+            getSchoolCalendarStats(todayDate, classId ?? undefined).catch(() => ({
+              totalActiveDays: 0,
+              holidays: [],
+            })),
+            (classId
+              ? getEffectiveTimetable({ classId }, todayDate)
+              : Promise.resolve([])
+            ).catch(() => []),
+            (classId
+              ? prisma.timetable.findMany({
+                  where: { classId },
+                  select: {
+                    id: true,
+                    dayOfWeek: true,
+                    period: true,
+                    startTime: true,
+                    endTime: true,
+                    isBreak: true,
+                    classroom: true,
+                    subject: {
+                      select: {
+                        id: true,
+                        name: true,
+                        teacher: { select: { user: { select: { name: true } } } },
+                      },
+                    },
+                  },
+                  orderBy: [{ period: "asc" }, { startTime: "asc" }],
+                })
+              : Promise.resolve([])
+            ).catch(() => []),
+          ])
+        ),
+      5500,
+      "ParentDashboardContent:childPayload"
+    );
+  },
+  ["parent-child-dashboard"],
+  { revalidate: 20 }
+);
+
 export default async function ParentDashboardContent({
   searchParams
 }: {
   searchParams: Promise<{ childId?: string }>
 }) {
   const resolvedSearchParams = await searchParams;
-  const { session, parent, children, selectedChild } = await getParentAndSelectedChild(resolvedSearchParams?.childId);
+  const { session, parent, children, selectedChild } = await withQueryTimeout(
+    () => getParentAndSelectedChild(resolvedSearchParams?.childId),
+    4000,
+    "ParentDashboardContent:parentChild"
+  ).catch(() => ({ session: null, parent: null, children: [], selectedChild: null }));
 
   // If no parent record or no linked child, render the rich Universal Default Dashboard instead of an empty screen
   if (!parent || children.length === 0 || !selectedChild) {
@@ -56,84 +149,17 @@ export default async function ParentDashboardContent({
     );
   }
 
-  // Helper to fetch latest exam with marks (explicit select, no SELECT *)
-  const fetchLatestExam = async (classId: string) => {
-    const examSelect = {
-      id: true,
-      name: true,
-      date: true,
-      marks: {
-        select: {
-          score: true,
-          maxScore: true,
-          remarks: true,
-          studentId: true,
-          subjectId: true,
-          subject: { select: { id: true, name: true, passMarks: true } },
-        },
-      },
-    };
-    const withMarks = await prisma.exam.findFirst({
-      where: { classId, marks: { some: {} } },
-      orderBy: { date: 'desc' },
-      select: examSelect,
-    });
-    if (withMarks) return withMarks;
-
-    return prisma.exam.findFirst({
-      where: { classId },
-      orderBy: { date: 'desc' },
-      select: examSelect,
-    });
-  };
-
   const schoolToday = getSchoolNow();
   const todayDayName = schoolToday.weekday;
   const todayDate = startOfSchoolDay();
 
-  // 1. Fetch attendance summary (full academic range), recent entries, latest exam, schedule, and timetable concurrently
-  const [attSummary, attendanceRecords, lastExamWithMarks, calendarStats, effectiveScheduleSlots, weeklyTimetableSlots] = await withDbRetry(() => Promise.all([
-    getStudentAttendanceSummary(selectedChild.id, { classId: selectedChild.classId }),
-    prisma.attendance.findMany({
-      where: { studentId: selectedChild.id },
-      orderBy: { date: 'desc' },
-      take: 10,
-      select: { id: true, status: true, date: true, remarks: true }
-    }).catch(() => []),
-    (selectedChild.classId ? fetchLatestExam(selectedChild.classId) : Promise.resolve(null)).catch(() => null),
-    getSchoolCalendarStats(new Date(), selectedChild.classId).catch(() => ({ totalActiveDays: 0, holidays: [] })),
-    (selectedChild.classId
-      ? getEffectiveTimetable({ classId: selectedChild.classId }, todayDate)
-      : Promise.resolve([])
-    ).catch(() => []),
-    (selectedChild.classId
-      ? prisma.timetable.findMany({
-          where: { classId: selectedChild.classId },
-          select: {
-            id: true,
-            dayOfWeek: true,
-            period: true,
-            startTime: true,
-            endTime: true,
-            isBreak: true,
-            classroom: true,
-            subject: {
-              select: {
-                id: true,
-                name: true,
-                teacher: {
-                  select: {
-                    user: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: [{ period: "asc" }, { startTime: "asc" }],
-        })
-      : Promise.resolve([])
-    ).catch(() => []),
-  ]));
+  // 1. Fetch cached attendance summary, recent entries, latest exam, schedule, and timetable concurrently
+  const [attSummary, attendanceRecords, lastExamWithMarks, calendarStats, effectiveScheduleSlots, weeklyTimetableSlots] =
+    await loadParentChildDashboard(
+      selectedChild.id,
+      selectedChild.classId ?? null,
+      todayDate.toISOString()
+    );
 
   const childClass = selectedChild.class;
   const presentedDays = attSummary.presentCount;

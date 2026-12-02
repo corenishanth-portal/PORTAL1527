@@ -1,0 +1,781 @@
+{
+  "measuredAt": "2026-12-02T09:09:40.430Z",
+  "roleResults": [
+    {
+      "role": "ADMIN",
+      "cold": {
+        "label": "ADMIN_COLD",
+        "finalPath": "/dashboard/admin",
+        "ttfbMs": 78.6,
+        "fcpMs": 236,
+        "domInteractiveMs": 1090.6,
+        "loadEventMs": 1092.7,
+        "encodedJsKb": 1130.6,
+        "domLoadedMs": 1098.7,
+        "networkIdleMs": 21106.7,
+        "totalRequests": 45,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 1661.7,
+            "serverTiming": "auth;dur=0.47, db-unread-stats;dur=1651.63, total;dur=1652.2;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 2407.2,
+            "serverTiming": "auth;dur=1.48, db-prefs;dur=1779.41, db-rows;dur=611.29, cache-or-db;dur=2391.04, total;dur=2392.71;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 1235.4,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/bootstrap",
+            "method": "GET",
+            "status": 500,
+            "ms": 8500.8,
+            "serverTiming": "auth;dur=1.57, db-bootstrap;dur=8512.2, total;dur=8513.92;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "warm": {
+        "label": "ADMIN_WARM",
+        "finalPath": "/dashboard/admin",
+        "ttfbMs": 29.1,
+        "fcpMs": 144,
+        "domInteractiveMs": 495.1,
+        "loadEventMs": 497.1,
+        "encodedJsKb": 1130.6,
+        "domLoadedMs": 503.1,
+        "networkIdleMs": 7730.9,
+        "totalRequests": 43,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 316.1,
+            "serverTiming": "auth;dur=0.76, db-unread-stats;dur=308.01, total;dur=308.85;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/bootstrap",
+            "method": "GET",
+            "status": 200,
+            "ms": 3082.5,
+            "serverTiming": "auth;dur=1.32, db-bootstrap;dur=3094.04, total;dur=3095.5;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 8.9,
+            "serverTiming": null
+          }
+        ]
+      },
+      "slow4g": {
+        "label": "ADMIN_SLOW_4G",
+        "finalPath": "/dashboard/admin",
+        "ttfbMs": 185.4,
+        "fcpMs": 636,
+        "domInteractiveMs": 1165.2,
+        "loadEventMs": 1167.3,
+        "encodedJsKb": 1130.6,
+        "domLoadedMs": 1172.9,
+        "networkIdleMs": 2825.2,
+        "totalRequests": 41,
+        "apiCalls": [
+          {
+            "path": "/api/bootstrap",
+            "method": "GET",
+            "status": 200,
+            "ms": 180.4,
+            "serverTiming": "auth;dur=0.65, db-bootstrap;dur=0.21, total;dur=0.92;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 173.1,
+            "serverTiming": "auth;dur=0.5, cache-or-db;dur=0.02, total;dur=0.59;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "fast3g": {
+        "label": "ADMIN_FAST_3G",
+        "finalPath": "/dashboard/admin",
+        "ttfbMs": 588.4,
+        "fcpMs": 1484,
+        "domInteractiveMs": 1347.8,
+        "loadEventMs": 1477.5,
+        "encodedJsKb": 1130.6,
+        "domLoadedMs": 1355.2,
+        "networkIdleMs": 7353,
+        "totalRequests": 43,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 715.6,
+            "serverTiming": "auth;dur=1.15, db-unread-stats;dur=686.27, total;dur=687.46;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 592.8,
+            "serverTiming": "auth;dur=0.6, cache-or-db;dur=0.02, total;dur=0.74;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/bootstrap",
+            "method": "GET",
+            "status": 200,
+            "ms": 4115.3,
+            "serverTiming": "auth;dur=2.67, db-bootstrap;dur=4092.67, total;dur=4095.45;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 1418.6,
+            "serverTiming": null
+          }
+        ]
+      }
+    },
+    {
+      "role": "TEACHER",
+      "cold": {
+        "label": "TEACHER_COLD",
+        "finalPath": "/dashboard/teacher",
+        "ttfbMs": 32.2,
+        "fcpMs": 144,
+        "domInteractiveMs": 8712.1,
+        "loadEventMs": 8716.4,
+        "encodedJsKb": 743.2,
+        "domLoadedMs": 8719.2,
+        "networkIdleMs": 9290.5,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 918.9,
+            "serverTiming": "auth;dur=0.38, db-unread-stats;dur=797.45, total;dur=797.98;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 1088.2,
+            "serverTiming": "auth;dur=3.48, db-prefs;dur=757.51, db-rows;dur=289.72, cache-or-db;dur=1047.45, total;dur=1051.07;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 1630.6,
+            "serverTiming": null
+          }
+        ]
+      },
+      "warm": {
+        "label": "TEACHER_WARM",
+        "finalPath": "/dashboard/teacher",
+        "ttfbMs": 24.2,
+        "fcpMs": 184,
+        "domInteractiveMs": 5568,
+        "loadEventMs": 5570.9,
+        "encodedJsKb": 743.2,
+        "domLoadedMs": 5580.4,
+        "networkIdleMs": 6148.1,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 7.9,
+            "serverTiming": "auth;dur=0.52, db-unread-stats;dur=0.02, total;dur=0.56;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 11,
+            "serverTiming": "auth;dur=1.07, cache-or-db;dur=0.02, total;dur=1.14;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 11.2,
+            "serverTiming": null
+          }
+        ]
+      },
+      "slow4g": {
+        "label": "TEACHER_SLOW_4G",
+        "finalPath": "/dashboard/teacher",
+        "ttfbMs": 180.2,
+        "fcpMs": 676,
+        "domInteractiveMs": 5741,
+        "loadEventMs": 5743.5,
+        "encodedJsKb": 743.2,
+        "domLoadedMs": 5752.1,
+        "networkIdleMs": 6321.1,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 528.7,
+            "serverTiming": "auth;dur=0.58, db-unread-stats;dur=497.52, total;dur=498.14;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 173.4,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 3579,
+            "serverTiming": "auth;dur=0.45, db-prefs;dur=3228.67, db-rows;dur=313.97, cache-or-db;dur=3542.82, total;dur=3543.35;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "fast3g": {
+        "label": "TEACHER_FAST_3G",
+        "finalPath": "/dashboard/teacher",
+        "ttfbMs": 588.9,
+        "fcpMs": 1496,
+        "domInteractiveMs": 2098.6,
+        "loadEventMs": 2103.9,
+        "encodedJsKb": 743.2,
+        "domLoadedMs": 2108.5,
+        "networkIdleMs": 4153.7,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/user/preferences",
+            "method": "GET",
+            "status": 200,
+            "ms": 617.7,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 614.6,
+            "serverTiming": "auth;dur=1.06, db-unread-stats;dur=0.01, total;dur=1.1;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 589.9,
+            "serverTiming": "auth;dur=0.48, cache-or-db;dur=0.01, total;dur=0.53;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      }
+    },
+    {
+      "role": "PARENT",
+      "cold": {
+        "label": "PARENT_COLD",
+        "finalPath": "/dashboard/parent",
+        "ttfbMs": 26.7,
+        "fcpMs": 156,
+        "domInteractiveMs": 4049,
+        "loadEventMs": 4055.1,
+        "encodedJsKb": 1148.4,
+        "domLoadedMs": 4056.9,
+        "networkIdleMs": 5804.7,
+        "totalRequests": 47,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 1018.9,
+            "serverTiming": "auth;dur=0.36, db-prefs;dur=868.46, db-rows;dur=142.96, cache-or-db;dur=1011.5, total;dur=1011.91;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 1353.5,
+            "serverTiming": "auth;dur=0.44, db-unread-stats;dur=1346.8, total;dur=1347.26;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 1024,
+            "serverTiming": null
+          }
+        ]
+      },
+      "warm": {
+        "label": "PARENT_WARM",
+        "finalPath": "/dashboard/parent",
+        "ttfbMs": 21.7,
+        "fcpMs": 144,
+        "domInteractiveMs": 5551.3,
+        "loadEventMs": 5553.4,
+        "encodedJsKb": 1148.4,
+        "domLoadedMs": 5563.3,
+        "networkIdleMs": 6132.9,
+        "totalRequests": 45,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 8.3,
+            "serverTiming": "auth;dur=0.45, db-unread-stats;dur=0.01, total;dur=0.51;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 6.2,
+            "serverTiming": "auth;dur=0.45, cache-or-db;dur=0.01, total;dur=0.49;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 10.2,
+            "serverTiming": null
+          }
+        ]
+      },
+      "slow4g": {
+        "label": "PARENT_SLOW_4G",
+        "finalPath": "/dashboard/parent",
+        "ttfbMs": 182,
+        "fcpMs": 672,
+        "domInteractiveMs": 3920.9,
+        "loadEventMs": 3922.6,
+        "encodedJsKb": 1148.4,
+        "domLoadedMs": 3927.9,
+        "networkIdleMs": 7446.8,
+        "totalRequests": 46,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 173.6,
+            "serverTiming": "auth;dur=0.44, db-unread-stats;dur=139.98, total;dur=140.47;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 174.7,
+            "serverTiming": "auth;dur=0.36, cache-or-db;dur=0.01, total;dur=0.4;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 170.3,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/user/preferences",
+            "method": "GET",
+            "status": 200,
+            "ms": 2946.6,
+            "serverTiming": null
+          }
+        ]
+      },
+      "fast3g": {
+        "label": "PARENT_FAST_3G",
+        "finalPath": "/dashboard/parent",
+        "ttfbMs": 587.7,
+        "fcpMs": 1556,
+        "domInteractiveMs": 1382.5,
+        "loadEventMs": 1400.2,
+        "encodedJsKb": 1148.4,
+        "domLoadedMs": 1389.6,
+        "networkIdleMs": 4122.7,
+        "totalRequests": 45,
+        "apiCalls": [
+          {
+            "path": "/api/user/preferences",
+            "method": "GET",
+            "status": 200,
+            "ms": 607,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 590.4,
+            "serverTiming": "auth;dur=0.39, db-unread-stats;dur=0.01, total;dur=0.43;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 828.7,
+            "serverTiming": "auth;dur=2.25, db-prefs;dur=653.16, db-rows;dur=144.55, cache-or-db;dur=797.86, total;dur=800.2;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      }
+    },
+    {
+      "role": "STUDENT",
+      "cold": {
+        "label": "STUDENT_COLD",
+        "finalPath": "/dashboard",
+        "ttfbMs": 22.9,
+        "fcpMs": 156,
+        "domInteractiveMs": 71.5,
+        "loadEventMs": 254.4,
+        "encodedJsKb": 716.8,
+        "domLoadedMs": 77.9,
+        "networkIdleMs": 20089.7,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 177.6,
+            "serverTiming": "auth;dur=0.44, db-unread-stats;dur=170.62, total;dur=171.09;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 4060.5,
+            "serverTiming": null
+          }
+        ]
+      },
+      "warm": {
+        "label": "STUDENT_WARM",
+        "finalPath": "/dashboard",
+        "ttfbMs": 17.5,
+        "fcpMs": 148,
+        "domInteractiveMs": 69.2,
+        "loadEventMs": 211.6,
+        "encodedJsKb": 716.8,
+        "domLoadedMs": 77.4,
+        "networkIdleMs": 20085.2,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 801.7,
+            "serverTiming": "auth;dur=0.44, db-prefs;dur=653.59, db-rows;dur=140.25, cache-or-db;dur=793.96, total;dur=794.46;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 7.5,
+            "serverTiming": null
+          },
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 9882.1,
+            "serverTiming": "auth;dur=0.41, db-unread-stats;dur=9876.01, total;dur=9876.47;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "slow4g": {
+        "label": "STUDENT_SLOW_4G",
+        "finalPath": "/dashboard",
+        "ttfbMs": 176,
+        "fcpMs": 420,
+        "domInteractiveMs": 306.6,
+        "loadEventMs": 318.8,
+        "encodedJsKb": 716.8,
+        "domLoadedMs": 315.1,
+        "networkIdleMs": 20327.7,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 1240.6,
+            "serverTiming": "auth;dur=0.48, db-prefs;dur=1055.98, db-rows;dur=158.07, cache-or-db;dur=1214.16, total;dur=1214.68;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 329.1,
+            "serverTiming": null
+          }
+        ]
+      },
+      "fast3g": {
+        "label": "STUDENT_FAST_3G",
+        "finalPath": "/dashboard",
+        "ttfbMs": 594.9,
+        "fcpMs": 868,
+        "domInteractiveMs": 747,
+        "loadEventMs": 762.5,
+        "encodedJsKb": 716.8,
+        "domLoadedMs": 754.8,
+        "networkIdleMs": 20763.2,
+        "totalRequests": 40,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 1088.8,
+            "serverTiming": "auth;dur=1.67, db-unread-stats;dur=1060.14, total;dur=1061.85;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 1202.2,
+            "serverTiming": "auth;dur=0.46, db-prefs;dur=1043.72, db-rows;dur=132.58, cache-or-db;dur=1176.39, total;dur=1176.91;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/auth/session",
+            "method": "GET",
+            "status": 200,
+            "ms": 584.8,
+            "serverTiming": null
+          }
+        ]
+      }
+    },
+    {
+      "role": "STAFF",
+      "cold": {
+        "label": "STAFF_COLD",
+        "finalPath": "/staff/my-bus",
+        "ttfbMs": 299.8,
+        "fcpMs": 540,
+        "domInteractiveMs": 3838.9,
+        "loadEventMs": 3864.8,
+        "encodedJsKb": 795.1,
+        "domLoadedMs": 3849.3,
+        "networkIdleMs": 4398.1,
+        "totalRequests": 38,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 498.5,
+            "serverTiming": "auth;dur=0.38, db-unread-stats;dur=490.89, total;dur=491.31;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 462.2,
+            "serverTiming": "auth;dur=0.39, db-prefs;dur=310.46, db-rows;dur=144.97, cache-or-db;dur=455.49, total;dur=455.94;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "warm": {
+        "label": "STAFF_WARM",
+        "finalPath": "/staff/my-bus",
+        "ttfbMs": 20.5,
+        "fcpMs": 136,
+        "domInteractiveMs": 2262.4,
+        "loadEventMs": 2280.1,
+        "encodedJsKb": 795.1,
+        "domLoadedMs": 2270.2,
+        "networkIdleMs": 2815.2,
+        "totalRequests": 38,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 5.5,
+            "serverTiming": "auth;dur=0.37, db-unread-stats;dur=0.01, total;dur=0.39;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 7.4,
+            "serverTiming": "auth;dur=0.46, cache-or-db;dur=0.01, total;dur=0.51;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "slow4g": {
+        "label": "STAFF_SLOW_4G",
+        "finalPath": "/staff/my-bus",
+        "ttfbMs": 183.9,
+        "fcpMs": 620,
+        "domInteractiveMs": 3330.3,
+        "loadEventMs": 3347.7,
+        "encodedJsKb": 795.1,
+        "domLoadedMs": 3340.5,
+        "networkIdleMs": 3874.3,
+        "totalRequests": 38,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 171.7,
+            "serverTiming": "auth;dur=0.7, db-unread-stats;dur=0.02, total;dur=0.76;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 174.6,
+            "serverTiming": "auth;dur=0.34, cache-or-db;dur=0.01, total;dur=0.39;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      },
+      "fast3g": {
+        "label": "STAFF_FAST_3G",
+        "finalPath": "/staff/my-bus",
+        "ttfbMs": 588.8,
+        "fcpMs": 1416,
+        "domInteractiveMs": 2377.9,
+        "loadEventMs": 2390.2,
+        "encodedJsKb": 795.1,
+        "domLoadedMs": 2386.8,
+        "networkIdleMs": 4049.7,
+        "totalRequests": 38,
+        "apiCalls": [
+          {
+            "path": "/api/notifications/unread-count",
+            "method": "GET",
+            "status": 200,
+            "ms": 703.3,
+            "serverTiming": "auth;dur=0.38, db-unread-stats;dur=673.33, total;dur=673.75;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          },
+          {
+            "path": "/api/notifications/popup?limit=25",
+            "method": "GET",
+            "status": 200,
+            "ms": 590.4,
+            "serverTiming": "auth;dur=1.08, cache-or-db;dur=0.02, total;dur=1.15;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+          }
+        ]
+      }
+    }
+  ],
+  "apiBenchmarks": [
+    {
+      "role": "ADMIN",
+      "endpoints": [
+        {
+          "endpoint": "/api/bootstrap",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.33, db-bootstrap;dur=0.1, total;dur=0.45;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 4.9,
+          "avgMs": 7.8,
+          "p50Ms": 6.3,
+          "p95Ms": 8,
+          "maxMs": 36.2
+        },
+        {
+          "endpoint": "/api/notifications/unread-count",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.35, db-unread-stats;dur=0.01, total;dur=0.38;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 4.5,
+          "avgMs": 5.8,
+          "p50Ms": 5.3,
+          "p95Ms": 8,
+          "maxMs": 8.6
+        },
+        {
+          "endpoint": "/api/notifications/popup",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.37, cache-or-db;dur=0.01, total;dur=0.41;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 5,
+          "avgMs": 446.9,
+          "p50Ms": 6.1,
+          "p95Ms": 7.6,
+          "maxMs": 8820
+        }
+      ]
+    },
+    {
+      "role": "TEACHER",
+      "endpoints": [
+        {
+          "endpoint": "/api/bootstrap",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.82, db-bootstrap;dur=0.03, total;dur=0.87;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 5.3,
+          "avgMs": 262.3,
+          "p50Ms": 6.7,
+          "p95Ms": 823.8,
+          "maxMs": 4305.8
+        },
+        {
+          "endpoint": "/api/notifications/unread-count",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.35, db-unread-stats;dur=0.01, total;dur=0.39;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 4.9,
+          "avgMs": 6.2,
+          "p50Ms": 5.8,
+          "p95Ms": 7.8,
+          "maxMs": 12.4
+        },
+        {
+          "endpoint": "/api/notifications/popup",
+          "lastStatus": 200,
+          "lastServerTiming": "auth;dur=0.54, cache-or-db;dur=0.02, total;dur=0.59;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\"",
+          "runs": 20,
+          "minMs": 5,
+          "avgMs": 6.1,
+          "p50Ms": 6,
+          "p95Ms": 7.1,
+          "maxMs": 7.6
+        }
+      ]
+    }
+  ],
+  "resilienceResult": {
+    "bootstrapAborted": true,
+    "unreadCountResult": {
+      "status": 200,
+      "ok": true
+    },
+    "popupResult": {
+      "status": 200,
+      "ok": true
+    }
+  }
+}

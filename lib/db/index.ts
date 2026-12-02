@@ -26,8 +26,8 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
     }
   }
 
-  const connLimit = process.env.DB_CONNECTION_LIMIT || "2";
-  const poolTimeout = process.env.DB_POOL_TIMEOUT || "8";
+  const connLimit = process.env.DB_CONNECTION_LIMIT || "5";
+  const poolTimeout = process.env.DB_POOL_TIMEOUT || "10";
 
   if (url.includes("connection_limit=")) {
     url = url.replace(/connection_limit=\d+/, `connection_limit=${connLimit}`);
@@ -40,14 +40,14 @@ export function sanitizeConnectionUrl(rawUrl: string): string {
     url += `&pool_timeout=${poolTimeout}`;
   }
   if (url.includes("connect_timeout=")) {
-    url = url.replace(/connect_timeout=\d+/, "connect_timeout=8");
+    url = url.replace(/connect_timeout=\d+/, "connect_timeout=10");
   } else {
-    url += "&connect_timeout=8";
+    url += "&connect_timeout=10";
   }
   return url;
 }
 
-const RETRY_DELAYS_MS = [150, 400] as const;
+const RETRY_DELAYS_MS = [100, 250] as const;
 
 /**
  * Bounds any DB operation to fail fast (default 8.5s) instead of hanging until the 30s Lambda limit.
@@ -89,6 +89,9 @@ export async function withDbRetry<T>(
     } catch (err: unknown) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("[DB Timeout]")) {
+        throw err;
+      }
       const isTransient =
         msg.includes("EMAXCONNSESSION") ||
         msg.includes("ECHECKOUTRETRIES") ||

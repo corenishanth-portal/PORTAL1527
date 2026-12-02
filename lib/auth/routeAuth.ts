@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { getToken } from "next-auth/jwt";
 import { getAuthOptions } from "@/backend/auth/authOptions";
+import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { normalizeRole } from "@/shared/roles/roleRegistry";
 
 export interface AuthenticatedUser {
@@ -30,8 +31,9 @@ export function jsonError(
 
 /**
  * Shared authentication helper for API routes.
- * Checks NextAuth getServerSession() first, then falls back to JWT getToken(req)
- * when a request object is provided, preventing session-cookie vs JWT mismatches.
+ * Fast-path: verifies the signed httpOnly NextAuth JWT cookie in-process (~1-2ms, 0 DB calls)
+ * via getToken(req) / getCachedServerSession(), falling back to getServerSession() only
+ * when no JWT cookie is present (e.g. test mocks).
  */
 export async function requireSession(
   req?: NextRequest | Request
@@ -40,27 +42,6 @@ export async function requireSession(
   | { ok: false; response: NextResponse }
 > {
   const requestId = createRequestId();
-
-  const session = await getServerSession(getAuthOptions()).catch(() => null);
-  const sessionUser = session?.user as
-    | { id?: string; role?: string; email?: string | null; name?: string | null; availableRoles?: string[] }
-    | undefined;
-
-  if (sessionUser?.id) {
-    return {
-      ok: true,
-      requestId,
-      user: {
-        id: String(sessionUser.id),
-        role: normalizeRole(sessionUser.role ? String(sessionUser.role) : "USER"),
-        email: sessionUser.email ?? null,
-        name: sessionUser.name ?? null,
-        availableRoles: Array.isArray(sessionUser.availableRoles)
-          ? sessionUser.availableRoles.map((r) => normalizeRole(String(r)))
-          : undefined,
-      },
-    };
-  }
 
   if (req) {
     const token = await getToken({
@@ -83,6 +64,47 @@ export async function requireSession(
         },
       };
     }
+  } else {
+    const cachedSession = await getCachedServerSession().catch(() => null);
+    const cachedUser = cachedSession?.user as
+      | { id?: string; role?: string; email?: string | null; name?: string | null; availableRoles?: string[] }
+      | undefined;
+    if (cachedUser?.id) {
+      return {
+        ok: true,
+        requestId,
+        user: {
+          id: String(cachedUser.id),
+          role: normalizeRole(cachedUser.role ? String(cachedUser.role) : "USER"),
+          email: cachedUser.email ?? null,
+          name: cachedUser.name ?? null,
+          availableRoles: Array.isArray(cachedUser.availableRoles)
+            ? cachedUser.availableRoles.map((r) => normalizeRole(String(r)))
+            : undefined,
+        },
+      };
+    }
+  }
+
+  const session = await getServerSession(getAuthOptions()).catch(() => null);
+  const sessionUser = session?.user as
+    | { id?: string; role?: string; email?: string | null; name?: string | null; availableRoles?: string[] }
+    | undefined;
+
+  if (sessionUser?.id) {
+    return {
+      ok: true,
+      requestId,
+      user: {
+        id: String(sessionUser.id),
+        role: normalizeRole(sessionUser.role ? String(sessionUser.role) : "USER"),
+        email: sessionUser.email ?? null,
+        name: sessionUser.name ?? null,
+        availableRoles: Array.isArray(sessionUser.availableRoles)
+          ? sessionUser.availableRoles.map((r) => normalizeRole(String(r)))
+          : undefined,
+      },
+    };
   }
 
   return {

@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/backend/db/prisma";
 import { NotificationUnreadStats } from "./types";
 import { withShortStatsCache } from "./cache";
@@ -31,25 +32,22 @@ export async function getUnreadNotificationStats(
   return withShortStatsCache(
     `unread-stats:${userId}:${clearedTs}`,
     async () => {
-      // Single fast indexed queries (count only, no row loading or heavy groupBy hash aggregation)
-      const [notificationCountRaw, busAlertCountRaw, unreadMessagesCountRaw] = await Promise.all([
-        prisma.notification.count({
-          where: {
-            userId,
-            readAt: null,
-            isRead: false,
-            ...clearedFilter,
-          },
-        }),
-        prisma.notification.count({
-          where: {
-            userId,
-            readAt: null,
-            isRead: false,
-            category: "BUS",
-            ...clearedFilter,
-          },
-        }),
+      const clearedSql = hasClearedAfter
+        ? Prisma.sql`AND "createdAt" > ${options!.clearedAfter!}`
+        : Prisma.empty;
+
+      // 2 parallel indexed queries instead of 3 (combined total + BUS unread notification counts)
+      const [notifAgg, unreadMessagesCountRaw] = await Promise.all([
+        prisma.$queryRaw<Array<{ total: number; bus_count: number }>>`
+          SELECT
+            COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE "category" = 'BUS')::int AS bus_count
+          FROM "Notification"
+          WHERE "userId" = ${userId}
+            AND "readAt" IS NULL
+            AND "isRead" = false
+            ${clearedSql}
+        `,
         prisma.message.count({
           where: {
             receiverId: userId,
@@ -60,8 +58,8 @@ export async function getUnreadNotificationStats(
         }),
       ]);
 
-      const notificationCount = Math.max(0, notificationCountRaw);
-      const busAlertCount = Math.max(0, busAlertCountRaw);
+      const notificationCount = Math.max(0, Number(notifAgg[0]?.total ?? 0));
+      const busAlertCount = Math.max(0, Number(notifAgg[0]?.bus_count ?? 0));
       const messageCount = Math.max(0, unreadMessagesCountRaw);
       const unreadCount = Math.max(0, notificationCount + messageCount);
 

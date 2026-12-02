@@ -3,6 +3,7 @@ import { invalidateCalendarStatsCache } from "@/backend/api/actions/dashboard/at
 import { invalidateUserNotifCache } from "@/backend/api/actions/notifications/unifiedNotificationActions";
 import { invalidateParentRecordCache } from "@/backend/services/parent/parentChildHelper";
 import { invalidateTeacherCache } from "@/backend/services/teacher/teacherHelper";
+import { invalidatePopupCache } from "@/lib/notifications/popupCache";
 
 interface StatsCacheEntry<T> {
   value: T;
@@ -101,6 +102,9 @@ export async function invalidateAllStatsCaches(options?: {
   } catch {}
   try {
     await invalidateUserNotifCache(options?.userId);
+  } catch {}
+  try {
+    invalidatePopupCache(options?.userId);
   } catch {}
 
   try {

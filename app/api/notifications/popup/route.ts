@@ -6,6 +6,8 @@ import { requireSession, jsonError } from "@/lib/auth/routeAuth";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import { ServerTimer } from "@/lib/perf/serverTimer";
+import { withPopupPageCache } from "@/lib/notifications/popupCache";
 
 interface PopupCursor {
   createdAt: string;
@@ -59,8 +61,10 @@ function getMutedCategories(pref: {
  * Never mutates popupSeenAt on read.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireSession(req);
+  const timer = new ServerTimer("/api/notifications/popup", "GET");
+  const auth = await timer.measure("auth", () => requireSession(req));
   if (!auth.ok) {
+    auth.response.headers.set("Server-Timing", timer.getHeaderValue());
     return auth.response;
   }
 
@@ -70,99 +74,112 @@ export async function GET(req: NextRequest) {
     const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 25;
     const cursor = decodeCursor(req.nextUrl.searchParams.get("cursor"));
 
-    const [userRow, prefRow] = await withDbRetry(() =>
-      Promise.all([
-        prisma.user.findUnique({
-          where: { id: userId },
-          select: { id: true, status: true, notificationsEnabled: true },
-        }),
-        prisma.notificationPreference.findUnique({
-          where: { userId },
-          select: {
-            enabled: true,
-            general: true,
-            account: true,
-            alerts: true,
-            academic: true,
-            admin: true,
-            maintenance: true,
-          },
-        }),
-      ])
-    );
-
-    if (
-      !userRow ||
-      userRow.status !== "ACTIVE" ||
-      userRow.notificationsEnabled === false ||
-      prefRow?.enabled === false
-    ) {
-      return NextResponse.json(
-        {
-          ok: true,
-          items: [],
-          nextCursor: null,
-          totalUnseen: 0,
-          serverTime: new Date().toISOString(),
-        },
-        { headers: { "Cache-Control": "no-store" } }
+    const buildPayload = async () => {
+      const [userRow, prefRow] = await timer.measure("db-prefs", () =>
+        withDbRetry(() =>
+          Promise.all([
+            prisma.user.findUnique({
+              where: { id: userId },
+              select: { id: true, status: true, notificationsEnabled: true },
+            }),
+            prisma.notificationPreference.findUnique({
+              where: { userId },
+              select: {
+                enabled: true,
+                general: true,
+                account: true,
+                alerts: true,
+                academic: true,
+                admin: true,
+                maintenance: true,
+              },
+            }),
+          ])
+        )
       );
-    }
 
-    const mutedCategories = getMutedCategories(prefRow);
-    const baseWhere: Prisma.NotificationWhereInput = {
-      userId,
-      popupSeenAt: null,
-      ...(mutedCategories.length > 0
+      if (
+        !userRow ||
+        userRow.status !== "ACTIVE" ||
+        userRow.notificationsEnabled === false ||
+        prefRow?.enabled === false
+      ) {
+        return {
+          ok: true,
+          items: [] as Array<{
+            id: string;
+            title: string;
+            body: string;
+            type: string;
+            category: string;
+            priority: string;
+            link: string;
+            isRead: boolean;
+            createdAt: string;
+          }>,
+          nextCursor: null as string | null,
+          totalUnseen: 0,
+        };
+      }
+
+      const mutedCategories = getMutedCategories(prefRow);
+      const baseWhere: Prisma.NotificationWhereInput = {
+        userId,
+        popupSeenAt: null,
+        ...(mutedCategories.length > 0
+          ? {
+              AND: [
+                { OR: [{ category: null }, { category: { notIn: mutedCategories } }] },
+                { type: { notIn: mutedCategories } },
+              ],
+            }
+          : {}),
+      };
+
+      const pageWhere: Prisma.NotificationWhereInput = cursor
         ? {
-            AND: [
-              { OR: [{ category: null }, { category: { notIn: mutedCategories } }] },
-              { type: { notIn: mutedCategories } },
+            ...baseWhere,
+            OR: [
+              { createdAt: { gt: new Date(cursor.createdAt) } },
+              { createdAt: new Date(cursor.createdAt), id: { gt: cursor.id } },
             ],
           }
-        : {}),
-    };
+        : baseWhere;
 
-    const pageWhere: Prisma.NotificationWhereInput = cursor
-      ? {
-          ...baseWhere,
-          OR: [
-            { createdAt: { gt: new Date(cursor.createdAt) } },
-            { createdAt: new Date(cursor.createdAt), id: { gt: cursor.id } },
-          ],
-        }
-      : baseWhere;
+      const rows = await timer.measure("db-rows", () =>
+        withDbRetry(() =>
+          prisma.notification.findMany({
+            where: pageWhere,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: limit + 1,
+            select: {
+              id: true,
+              title: true,
+              content: true,
+              body: true,
+              type: true,
+              category: true,
+              priority: true,
+              link: true,
+              isRead: true,
+              createdAt: true,
+            },
+          })
+        )
+      );
 
-    const [rows, totalUnseen] = await withDbRetry(() =>
-      Promise.all([
-        prisma.notification.findMany({
-          where: pageWhere,
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          take: limit + 1,
-          select: {
-            id: true,
-            title: true,
-            content: true,
-            body: true,
-            type: true,
-            category: true,
-            priority: true,
-            link: true,
-            isRead: true,
-            createdAt: true,
-          },
-        }),
-        prisma.notification.count({ where: baseWhere }),
-      ])
-    );
+      const hasMore = rows.length > limit;
+      const pageRows = hasMore ? rows.slice(0, limit) : rows;
+      const totalUnseen =
+        !cursor && !hasMore
+          ? pageRows.length
+          : await timer.measure("db-count", () =>
+              withDbRetry(() => prisma.notification.count({ where: baseWhere }))
+            );
+      const lastRow = pageRows[pageRows.length - 1];
+      const nextCursor = hasMore && lastRow ? encodeCursor(lastRow.createdAt, lastRow.id) : null;
 
-    const hasMore = rows.length > limit;
-    const pageRows = hasMore ? rows.slice(0, limit) : rows;
-    const lastRow = pageRows[pageRows.length - 1];
-    const nextCursor = hasMore && lastRow ? encodeCursor(lastRow.createdAt, lastRow.id) : null;
-
-    return NextResponse.json(
-      {
+      return {
         ok: true,
         items: pageRows.map((n) => ({
           id: n.id,
@@ -177,9 +194,20 @@ export async function GET(req: NextRequest) {
         })),
         nextCursor,
         totalUnseen,
+      };
+    };
+
+    const payload = !cursor
+      ? await timer.measure("cache-or-db", () => withPopupPageCache(userId, limit, buildPayload))
+      : await buildPayload();
+
+    timer.logSummary(200, auth.user.role);
+    return NextResponse.json(
+      {
+        ...payload,
         serverTime: new Date().toISOString(),
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: { "Cache-Control": "no-store", "Server-Timing": timer.getHeaderValue() } }
     );
   } catch (err) {
     console.error(`[GET /api/notifications/popup][${auth.requestId}] Error:`, err);

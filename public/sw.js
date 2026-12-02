@@ -5,8 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v28-fast-shell";
-const SHELL_CACHE = "srt-pwa-shell-v28";
+const CACHE_NAME = "srt-pwa-v29-fast-shell";
+const SHELL_CACHE = "srt-pwa-shell-v29";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -254,8 +254,24 @@ self.addEventListener("fetch", (event) => {
               !netRes.redirected &&
               isDashboardOrStaff
             ) {
-              const shellCache = await caches.open(SHELL_CACHE);
-              shellCache.put(url.pathname, netRes.clone()).catch(() => {});
+              const resForCheck = netRes.clone();
+              const resForCache = netRes.clone();
+              resForCheck
+                .text()
+                .then(async (html) => {
+                  const shellCache = await caches.open(SHELL_CACHE);
+                  if (
+                    html.includes("Something went wrong") ||
+                    html.includes("Error Code:") ||
+                    html.includes("Application error") ||
+                    html.includes("Minified React error")
+                  ) {
+                    shellCache.delete(url.pathname).catch(() => {});
+                    return;
+                  }
+                  shellCache.put(url.pathname, resForCache).catch(() => {});
+                })
+                .catch(() => {});
             }
             return netRes;
           } finally {

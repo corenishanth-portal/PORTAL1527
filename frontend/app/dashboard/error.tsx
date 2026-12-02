@@ -21,7 +21,7 @@ export default function DashboardError({
 
   const isChunkOrDeployError =
     error.name === "ChunkLoadError" ||
-    /loading chunk|dynamically imported module|failed to find server action|unexpected response was received from the server/i.test(
+    /loading chunk|dynamically imported module|failed to find server action|unexpected response was received from the server|minified react error #441|server components render/i.test(
       error.message || ""
     );
 

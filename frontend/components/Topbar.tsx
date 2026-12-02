@@ -291,6 +291,18 @@ export default function Topbar({
       }
 
       setShowPushModal(false);
+
+      if (data.status === "completed") {
+        setTestPushSuccess((data.delivered ?? 0) > 0);
+        showToast(
+          `Broadcast done: ${data.delivered ?? 0} delivered, ${data.failed ?? 0} failed, ${data.removedTokens ?? 0} invalid removed (${data.durationMs ?? 0}ms).`,
+          (data.failed ?? 0) > 0 && (data.delivered ?? 0) === 0 ? "warning" : "success",
+          6500
+        );
+        setTimeout(() => setTestPushSuccess(false), 2500);
+        return;
+      }
+
       showToast(
         `Broadcast queued for ${data.totalUsers ?? 0} user(s) / ${data.totalDevices ?? 0} device(s)...`,
         "success",

@@ -4,6 +4,7 @@ import { getAuthOptions } from "@/backend/auth/authOptions";
 import { prisma } from "@/backend/db/prisma";
 import { withDbRetry } from "@/lib/db";
 import { sendFcmMulticast } from "@/lib/firebaseAdmin";
+import { resolveVapidCredentials } from "@/backend/services/push/webPushService";
 import webpush from "web-push";
 
 export const dynamic = "force-dynamic";
@@ -26,12 +27,10 @@ function checkAndRecordIdempotency(userId: string, key?: string): boolean {
 }
 
 function configureWebPush(): boolean {
-  const pub = (process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "").trim();
-  const priv = (process.env.VAPID_PRIVATE_KEY || "").trim();
-  const subj = (process.env.VAPID_SUBJECT || "mailto:admin@srtportal.edu").trim();
-  if (!pub || !priv) return false;
+  const { publicKey, privateKey, subject } = resolveVapidCredentials();
+  if (!publicKey || !privateKey) return false;
   try {
-    webpush.setVapidDetails(subj, pub, priv);
+    webpush.setVapidDetails(subject, publicKey, privateKey);
     return true;
   } catch (err) {
     console.warn("[POST /api/push/test] VAPID config error:", err instanceof Error ? err.message : String(err));

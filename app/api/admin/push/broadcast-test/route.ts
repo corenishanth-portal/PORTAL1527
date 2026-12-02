@@ -4,12 +4,14 @@ import { Prisma } from "@prisma/client";
 import webpush from "web-push";
 import { getCachedServerSession } from "@/backend/auth/sessionCache";
 import { prisma } from "@/backend/db/prisma";
+import { resolveVapidCredentials } from "@/backend/services/push/webPushService";
 import { getFirebaseAdminStatus, sendFcmMulticast } from "@/lib/firebaseAdmin";
 
-const VAPID_PUBLIC_KEY =
-  process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@nipoportal.com";
+const {
+  publicKey: VAPID_PUBLIC_KEY,
+  privateKey: VAPID_PRIVATE_KEY,
+  subject: VAPID_SUBJECT,
+} = resolveVapidCredentials();
 
 let vapidReady = false;
 try {
@@ -259,145 +261,135 @@ export async function POST(req: NextRequest) {
     createdAt,
   });
 
-  void (async () => {
-    const startMs = Date.now();
-    try {
-      let delivered = 0;
-      let failed = 0;
-      let removedTokens = 0;
-      let fcmError: string | undefined;
+  const startMs = Date.now();
+  try {
+    let delivered = 0;
+    let failed = 0;
+    let removedTokens = 0;
+    let fcmError: string | undefined;
 
-      if (tokens.length > 0) {
-        const result = await sendFcmMulticast(tokens, {
-          title: customTitle,
-          body: customBody,
-          url: "/dashboard",
-          tag: "admin-broadcast-test",
-          data: {
-            type: "ADMIN_BROADCAST_TEST",
-            audience,
-            sentBy: session.user.id,
-            jobId,
-          },
-        });
-        delivered += result.successCount;
-        failed += result.failureCount;
-        removedTokens += result.removedTokens;
-        if (!result.configured) fcmError = result.error;
-      }
+    if (tokens.length > 0) {
+      const result = await sendFcmMulticast(tokens, {
+        title: customTitle,
+        body: customBody,
+        url: "/dashboard",
+        tag: "admin-broadcast-test",
+        data: {
+          type: "ADMIN_BROADCAST_TEST",
+          audience,
+          sentBy: session.user.id,
+          jobId,
+        },
+      });
+      delivered += result.successCount;
+      failed += result.failureCount;
+      removedTokens += result.removedTokens;
+      if (!result.configured) fcmError = result.error;
+    }
 
-      if (webPushSubs.length > 0 && vapidReady) {
-        const webPayload = JSON.stringify({
-          title: customTitle,
-          body: customBody,
-          url: "/dashboard",
-          tag: "admin-broadcast-test",
-        });
-        const expiredIds: string[] = [];
-        await Promise.all(
-          webPushSubs.map(async (sub) => {
-            try {
-              await webpush.sendNotification(
-                { endpoint: sub.endpoint!, keys: { p256dh: sub.p256dh!, auth: sub.auth! } },
-                webPayload,
-                { TTL: 86400 }
-              );
-              delivered += 1;
-            } catch (wpErr: unknown) {
-              failed += 1;
-              const statusCode = (wpErr as { statusCode?: number })?.statusCode;
-              if (statusCode === 404 || statusCode === 410) {
-                expiredIds.push(sub.id);
-              }
+    if (webPushSubs.length > 0 && vapidReady) {
+      const webPayload = JSON.stringify({
+        title: customTitle,
+        body: customBody,
+        url: "/dashboard",
+        tag: "admin-broadcast-test",
+      });
+      const expiredIds: string[] = [];
+      await Promise.all(
+        webPushSubs.map(async (sub) => {
+          try {
+            await webpush.sendNotification(
+              { endpoint: sub.endpoint!, keys: { p256dh: sub.p256dh!, auth: sub.auth! } },
+              webPayload,
+              { TTL: 86400 }
+            );
+            delivered += 1;
+          } catch (wpErr: unknown) {
+            failed += 1;
+            const statusCode = (wpErr as { statusCode?: number })?.statusCode;
+            if (statusCode === 403 || statusCode === 404 || statusCode === 410) {
+              expiredIds.push(sub.id);
             }
-          })
-        );
-        if (expiredIds.length > 0) {
-          removedTokens += expiredIds.length;
-          await prisma.pushSubscription
-            .deleteMany({ where: { id: { in: expiredIds } } })
-            .catch(() => {});
-        }
+          }
+        })
+      );
+      if (expiredIds.length > 0) {
+        removedTokens += expiredIds.length;
+        await prisma.pushSubscription
+          .updateMany({ where: { id: { in: expiredIds } }, data: { isActive: false } })
+          .catch(() => {});
       }
+    }
 
-      const durationMs = Date.now() - startMs;
-      const status: BroadcastJobStatus = {
+    const durationMs = Date.now() - startMs;
+    const status: BroadcastJobStatus = {
+      jobId,
+      status: delivered > 0 || totalDevices === 0 || !fcmError ? "completed" : "failed",
+      audience,
+      totalUsers,
+      totalDevices,
+      delivered,
+      failed,
+      removedTokens,
+      durationMs,
+      sentBy: session.user.id,
+      createdAt,
+      error: fcmError,
+    };
+    broadcastJobs.set(jobId, status);
+
+    console.info(
+      JSON.stringify({
+        event: "ADMIN_PUSH_BROADCAST_TEST",
         jobId,
-        status: delivered > 0 || totalDevices === 0 || !fcmError ? "completed" : "failed",
         audience,
+        classId,
+        adminUserId: session.user.id,
+        adminRole: session.user.role,
+        timestamp: createdAt,
         totalUsers,
         totalDevices,
         delivered,
         failed,
         removedTokens,
         durationMs,
-        sentBy: session.user.id,
-        createdAt,
-        error: fcmError,
-      };
-      broadcastJobs.set(jobId, status);
+      })
+    );
 
-      console.info(
-        JSON.stringify({
-          event: "ADMIN_PUSH_BROADCAST_TEST",
-          jobId,
-          audience,
-          classId,
-          adminUserId: session.user.id,
-          adminRole: session.user.role,
-          timestamp: createdAt,
-          totalUsers,
-          totalDevices,
-          delivered,
-          failed,
-          removedTokens,
-          durationMs,
-        })
-      );
-
-      await prisma.notification
-        .create({
-          data: {
-            userId: session.user.id,
-            title: `Admin Test Push Broadcast (${audience})`,
-            content: `Sent by ${session.user.name || session.user.email || session.user.id} [audience=${audience}${classId ? `, classId=${classId}` : ""}] to ${totalUsers} user(s) / ${totalDevices} device(s). Delivered: ${delivered}, Failed: ${failed}, Removed invalid tokens: ${removedTokens}.`,
-            body: `Audience: ${audience}. Delivered: ${delivered}, Failed: ${failed}.`,
-            type: "SYSTEM",
-            category: "GENERAL",
-            isRead: true,
-          },
-        })
-        .catch((auditErr) => {
-          console.warn("[admin/push/broadcast-test] Audit record note:", auditErr);
-        });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      broadcastJobs.set(jobId, {
-        jobId,
-        status: "failed",
-        audience,
-        totalUsers,
-        totalDevices,
-        delivered: 0,
-        failed: totalDevices,
-        removedTokens: 0,
-        durationMs: Date.now() - now,
-        sentBy: session.user.id,
-        createdAt,
-        error: msg,
+    await prisma.notification
+      .create({
+        data: {
+          userId: session.user.id,
+          title: `Admin Test Push Broadcast (${audience})`,
+          content: `Sent by ${session.user.name || session.user.email || session.user.id} [audience=${audience}${classId ? `, classId=${classId}` : ""}] to ${totalUsers} user(s) / ${totalDevices} device(s). Delivered: ${delivered}, Failed: ${failed}, Removed invalid tokens: ${removedTokens}.`,
+          body: `Audience: ${audience}. Delivered: ${delivered}, Failed: ${failed}.`,
+          type: "SYSTEM",
+          category: "GENERAL",
+          isRead: true,
+        },
+      })
+      .catch((auditErr) => {
+        console.warn("[admin/push/broadcast-test] Audit record note:", auditErr);
       });
-    }
-  })();
 
-  return NextResponse.json(
-    {
-      success: true,
-      queued: true,
+    return NextResponse.json({ success: true, ...status }, { status: 200 });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const failedStatus: BroadcastJobStatus = {
       jobId,
+      status: "failed",
       audience,
       totalUsers,
       totalDevices,
-    },
-    { status: 202 }
-  );
+      delivered: 0,
+      failed: totalDevices,
+      removedTokens: 0,
+      durationMs: Date.now() - now,
+      sentBy: session.user.id,
+      createdAt,
+      error: msg,
+    };
+    broadcastJobs.set(jobId, failedStatus);
+    return NextResponse.json({ success: false, ...failedStatus }, { status: 500 });
+  }
 }

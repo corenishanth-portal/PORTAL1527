@@ -627,8 +627,8 @@ export async function dispatchNotification(
               return { success: true, sub, statusCode: res.statusCode || 201 };
             } catch (pushErr: any) {
               const statusCode = pushErr?.statusCode || 500;
-              // Soft-deactivate dead subscriptions on HTTP 404 / 410 Gone
-              if (statusCode === 404 || statusCode === 410) {
+              // Soft-deactivate dead or VAPID-mismatched subscriptions on HTTP 403 / 404 / 410
+              if (statusCode === 403 || statusCode === 404 || statusCode === 410) {
                 await prisma.pushSubscription
                   .updateMany({
                     where: { endpoint: sub.endpoint },

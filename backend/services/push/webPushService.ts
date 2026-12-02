@@ -14,7 +14,7 @@ function cleanEnvString(val?: string | null): string {
   return val.trim().replace(/^["']|["']$/g, "").trim();
 }
 
-function resolveVapidCredentials(): {
+export function resolveVapidCredentials(): {
   publicKey: string;
   privateKey: string;
   subject: string;

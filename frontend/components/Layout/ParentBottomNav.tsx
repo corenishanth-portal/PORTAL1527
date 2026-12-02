@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
 import { clearAllDashboardCaches } from "@/frontend/lib/pwa/dashboardCache";
@@ -31,7 +31,6 @@ import RoleSwitcher from "@/frontend/components/auth/RoleSwitcher";
 
 export function ParentBottomNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const confirm = useConfirm();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -43,7 +42,16 @@ export function ParentBottomNav() {
 
   useEffect(() => {
     setPendingHref(null);
+    setIsMoreOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => {
+      setPendingHref(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -169,13 +177,6 @@ export function ParentBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              prefetch={false}
-              onMouseEnter={() => {
-                try { router.prefetch(item.href); } catch {}
-              }}
-              onTouchStart={() => {
-                try { router.prefetch(item.href); } catch {}
-              }}
               onClick={() => setPendingHref(item.href)}
               className={`${styles.navItem} ${item.isActive ? styles.navItemActive : ""} ${isPending ? styles.navItemPending : ""}`}
               aria-current={item.isActive ? "page" : undefined}
@@ -228,17 +229,10 @@ export function ParentBottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
-                onMouseEnter={() => {
-                  try { router.prefetch(item.href); } catch {}
-                }}
-                onTouchStart={() => {
-                  try { router.prefetch(item.href); } catch {}
-                }}
                 className={styles.moreItem}
                 onClick={() => {
                   setPendingHref(item.href);
-                  setIsMoreOpen(false);
+                  window.setTimeout(() => setIsMoreOpen(false), 120);
                 }}
               >
                 <div className={styles.moreIconCircle}>{item.icon}</div>

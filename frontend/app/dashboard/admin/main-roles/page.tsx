@@ -50,7 +50,7 @@ export default async function MainRolesPage() {
       <div>
         <p className={styles.sectionTitle}>Timetable Scheduling &amp; Substitution</p>
         <Link
-          href="/dashboard/admin/timetable" prefetch={false}
+          href="/dashboard/admin/timetable"
           className={styles.featuredCard}
           style={{ maxWidth: "600px" }}
         >
@@ -73,13 +73,13 @@ export default async function MainRolesPage() {
       <div style={{ marginBottom: "1.5rem" }}>
         <p className={styles.sectionTitle}>ClassHub</p>
         <div className={styles.rolesGrid}>
-          <Link href="/dashboard/admin/classhub/special-classes" prefetch={false} className={styles.roleCard}>
+          <Link href="/dashboard/admin/classhub/special-classes" className={styles.roleCard}>
             <div className={styles.roleIcon} style={{ color: "#8b5cf6", backgroundColor: "rgba(139, 92, 246, 0.1)" }}>
               <BookOpen size={22} />
             </div>
             <div className={styles.roleLabel}>1. Special Classes</div>
           </Link>
-          <Link href="/dashboard/admin/classhub/tours-events" prefetch={false} className={styles.roleCard}>
+          <Link href="/dashboard/admin/classhub/tours-events" className={styles.roleCard}>
             <div className={styles.roleIcon} style={{ color: "#0ea5e9", backgroundColor: "rgba(14, 165, 233, 0.1)" }}>
               <Calendar size={22} />
             </div>
@@ -93,7 +93,7 @@ export default async function MainRolesPage() {
         <p className={styles.sectionTitle}>Roles &amp; Operations</p>
         <div className={styles.rolesGrid}>
           {roleLinks.map((link) => (
-            <Link key={link.href} href={link.href} prefetch={false} className={styles.roleCard}>
+            <Link key={link.href} href={link.href} className={styles.roleCard}>
               <div
                 className={styles.roleIcon}
                 style={{ color: link.color, backgroundColor: link.bg }}

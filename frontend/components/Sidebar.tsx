@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, useEffect, useMemo } from "react";
 import { useConfirm } from "@/frontend/components/ui/ConfirmDialog";
@@ -62,7 +62,6 @@ export default function Sidebar({
   availableRoles?: string[];
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const confirm = useConfirm();
@@ -75,6 +74,12 @@ export default function Sidebar({
       checkbox.checked = false;
     }
   }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = setTimeout(() => setPendingHref(null), 5000);
+    return () => clearTimeout(timer);
+  }, [pendingHref]);
 
   const adminLinks: NavItem[] = [
     { href: "/dashboard/admin", label: "Dashboard", icon: <LayoutDashboard size={20} /> },
@@ -289,19 +294,14 @@ export default function Sidebar({
                   <div key={link.href} className={styles.navItemWrapper}>
                     <Link
                       href={link.href}
-                      prefetch={false}
-                      onMouseEnter={() => {
-                        try { router.prefetch(link.href); } catch { }
-                      }}
-                      onTouchStart={() => {
-                        try { router.prefetch(link.href); } catch { }
-                      }}
                       onClick={() => {
                         setPendingHref(link.href);
-                        const checkbox = document.getElementById("mobile-menu-toggle") as HTMLInputElement | null;
-                        if (checkbox && checkbox.checked) {
-                          checkbox.checked = false;
-                        }
+                        requestAnimationFrame(() => {
+                          const checkbox = document.getElementById("mobile-menu-toggle") as HTMLInputElement | null;
+                          if (checkbox && checkbox.checked) {
+                            checkbox.checked = false;
+                          }
+                        });
                       }}
                       className={`${styles.navItem} ${isActive ? styles.navItemActive : ""} ${isPending ? styles.navItemPending : ""}`}
                       title={isCollapsed ? link.label : undefined}

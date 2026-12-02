@@ -52,7 +52,6 @@ export default function SettingsNavSwitcher() {
           <Link
             key={tab.href}
             href={tab.href}
-            prefetch={false}
             style={{
               display: "inline-flex",
               alignItems: "center",

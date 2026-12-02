@@ -1,65 +1,82 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  getRolePriorityRoutes,
+  normalizePrefetchHref,
+  shouldAllowPrefetch,
+  SmartPrefetchQueue,
+} from "@/frontend/lib/navigation/smartPrefetch";
 
 /**
  * GlobalPrefetcher
- * 
- * Aggressive background prefetching engine designed to eliminate all lags, delays,
- * and cold-start latencies when opening or navigating the school portal.
- * 
- * Features:
- * 1. Warm-up: Non-blocking background call to /api/warmup to prime DB pooler.
- * 2. Idle Prefetching: Prefetches all core role dashboards during idle time.
- * 3. Anticipatory Touch/Hover Prefetching: Pre-caches any internal link on touch/hover.
- * 4. Background Re-warm: Re-primes connection when returning to app after hours.
+ *
+ * Centralized, network-aware Smart Page Prefetcher:
+ * 1. Public login warm-up (/api/warmup) once per 20 mins.
+ * 2. Idle priority prefetching of top role routes (max 5, staggered 150ms apart,
+ *    skipping when offline, Save-Data, or 2G/slow-2G).
+ * 3. Single global anticipatory prefetch on pointerover / focusin / touchstart.
  */
 export default function GlobalPrefetcher() {
   const router = useRouter();
-  const prefetchedUrls = useRef<Set<string>>(new Set());
+  const pathname = usePathname() || "/";
+  const queueRef = useRef<SmartPrefetchQueue | null>(null);
   const lastWarmupRef = useRef<number>(Date.now());
 
-  const safePrefetch = (url: string) => {
-    if (!url || prefetchedUrls.current.has(url)) return;
-    try {
-      prefetchedUrls.current.add(url);
-      router.prefetch(url);
-    } catch {
-      // Ignore prefetch failures in unsupported contexts
+  const getQueue = () => {
+    if (queueRef.current == null) {
+      queueRef.current = new SmartPrefetchQueue(
+        (href) => router.prefetch(href),
+        () => shouldAllowPrefetch()
+      );
     }
+    return queueRef.current;
   };
 
   const warmDatabase = () => {
     try {
+      if (!shouldAllowPrefetch()) return;
       const now = Date.now();
       const lastStored = Number(sessionStorage.getItem("srt_db_warm_ts") || "0");
-      if (now - lastStored < 20 * 60 * 1000) {
-        return; // Already warmed within 20 minutes; avoid opening extra serverless DB connections
-      }
+      if (now - lastStored < 20 * 60 * 1000) return;
       sessionStorage.setItem("srt_db_warm_ts", String(now));
       lastWarmupRef.current = now;
-      fetch("/api/warmup", { priority: "low" as any }).catch(() => {});
+      fetch("/api/warmup", { priority: "low" as RequestPriority }).catch(() => {});
     } catch {}
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // 1. Warm database connection pooler only on public login landing (authenticated pages already touch DB)
-    const path = window.location.pathname || "/";
-    if (path === "/" || path.startsWith("/login")) {
+    if (pathname === "/" || pathname.startsWith("/login")) {
       warmDatabase();
     }
 
-    // 2. Rely on hover/touch anticipatory prefetching instead of eager mount prefetches
-    // (eliminates _rsc prefetch floods on initial dashboard load).
+    // Staggered idle prefetch of top priority routes for current role
+    const routes = getRolePriorityRoutes(pathname).filter((r) => r !== pathname);
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const startTimer = setTimeout(() => {
+      routes.forEach((route, idx) => {
+        const t = setTimeout(() => {
+          getQueue().prefetch(route);
+        }, idx * 150);
+        timers.push(t);
+      });
+    }, 900);
+    timers.push(startTimer);
 
-    // 3. Anticipatory Hover & Touch Prefetching for all internal links
-    const handlePointerOrTouch = (e: Event) => {
+    return () => {
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handleAnticipatoryPrefetch = (e: Event) => {
       const target = (e.target as HTMLElement)?.closest("a");
       if (!target || !target.href) return;
-
       if (
         target.hasAttribute("download") ||
         target.target === "_blank" ||
@@ -68,30 +85,27 @@ export default function GlobalPrefetcher() {
         return;
       }
 
-      try {
-        const url = new URL(target.href, window.location.origin);
-        if (url.origin === window.location.origin && url.pathname) {
-          safePrefetch(url.pathname);
-        }
-      } catch {}
+      const normalized = normalizePrefetchHref(target.href, window.location.origin);
+      if (normalized && normalized !== window.location.pathname) {
+        getQueue().prefetch(normalized);
+      }
     };
 
-    document.addEventListener("pointerover", handlePointerOrTouch, { passive: true });
-    document.addEventListener("focusin", handlePointerOrTouch, { passive: true });
-    document.addEventListener("touchstart", handlePointerOrTouch, { passive: true });
-
-    // 5. Re-warm database connection when app becomes visible after hours of idle
     const handleVisibilityChange = () => {
       if (!document.hidden && Date.now() - lastWarmupRef.current > 15 * 60 * 1000) {
         warmDatabase();
       }
     };
+
+    document.addEventListener("pointerover", handleAnticipatoryPrefetch, { passive: true });
+    document.addEventListener("focusin", handleAnticipatoryPrefetch, { passive: true });
+    document.addEventListener("touchstart", handleAnticipatoryPrefetch, { passive: true });
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      document.removeEventListener("pointerover", handlePointerOrTouch);
-      document.removeEventListener("focusin", handlePointerOrTouch);
-      document.removeEventListener("touchstart", handlePointerOrTouch);
+      document.removeEventListener("pointerover", handleAnticipatoryPrefetch);
+      document.removeEventListener("focusin", handleAnticipatoryPrefetch);
+      document.removeEventListener("touchstart", handleAnticipatoryPrefetch);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [router]);

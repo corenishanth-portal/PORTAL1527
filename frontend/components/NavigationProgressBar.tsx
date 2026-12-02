@@ -48,10 +48,10 @@ function ProgressBarInner() {
       });
     }, 150);
 
-    // Safety timeout: automatically finish after 3.5 seconds if navigation stalled or aborted
+    // Safety timeout: automatically finish after 8 seconds if navigation stalled or aborted
     safetyTimeoutRef.current = setTimeout(() => {
       completeProgress();
-    }, 3500);
+    }, 8000);
   };
 
   const completeProgress = () => {
@@ -128,12 +128,10 @@ function ProgressBarInner() {
       startProgress();
     };
 
-    document.addEventListener("pointerdown", handleNavigationStart, { capture: true, passive: true });
     document.addEventListener("click", handleNavigationStart, true);
     window.addEventListener("popstate", handlePopState);
 
     return () => {
-      document.removeEventListener("pointerdown", handleNavigationStart, { capture: true } as any);
       document.removeEventListener("click", handleNavigationStart, true);
       window.removeEventListener("popstate", handlePopState);
       clearAllTimers();

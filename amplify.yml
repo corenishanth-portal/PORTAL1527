@@ -33,6 +33,8 @@ frontend:
               let val = v;
               if (k === "FIREBASE_SERVICE_ACCOUNT") {
                 try { val = JSON.stringify(JSON.parse(v)); } catch { val = v.replace(/\r?\n/g, " "); }
+              } else if (k === "FIREBASE_PRIVATE_KEY") {
+                val = v.replace(/\\\\n/g, "\n").replace(/\\n/g, "\n");
               } else {
                 val = v.replace(/\r?\n/g, "\\n");
               }

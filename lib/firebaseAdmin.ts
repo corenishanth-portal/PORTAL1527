@@ -25,7 +25,14 @@ function stripSurroundingQuotes(value: string): string {
 }
 
 export function normalizePrivateKey(key: string): string {
-  return stripSurroundingQuotes(key).replace(/\\n/g, "\n").trim();
+  return stripSurroundingQuotes(key)
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\\\r?\n/g, "\n")
+    .replace(/\\r/g, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\\+$/g, "")
+    .trim();
 }
 
 function isValidPemPrivateKey(key: string): boolean {

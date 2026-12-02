@@ -45,12 +45,16 @@ describe("firebaseAdmin initialization & validation", () => {
     process.env = originalEnv;
   });
 
-  it("normalizes escaped newlines and strips surrounding quotes", () => {
+  it("normalizes escaped newlines, backslash-newline artifacts, and surrounding quotes", () => {
     const normalized = normalizePrivateKey(`"${VALID_FAKE_KEY}"`);
     expect(normalized.startsWith("-----BEGIN PRIVATE KEY-----\n")).toBe(true);
     expect(normalized.endsWith("-----END PRIVATE KEY-----")).toBe(true);
     expect(normalized).not.toContain("\\n");
     expect(normalized).not.toContain('"');
+
+    const dotenvArtifact = "-----BEGIN PRIVATE KEY-----\\\nMIIEvQIBADANBg==\\\n-----END PRIVATE KEY-----\\\n";
+    const cleaned = normalizePrivateKey(dotenvArtifact);
+    expect(cleaned).toBe("-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBg==\n-----END PRIVATE KEY-----");
   });
 
   it("initializes cleanly when all 3 split variables are present with escaped newlines", () => {

@@ -1,0 +1,103 @@
+{
+  "role": "TEACHER",
+  "cold": {
+    "label": "TEACHER_COLD",
+    "finalPath": "/dashboard/teacher",
+    "ttfbMs": 68,
+    "fpMs": 204,
+    "fcpMs": 476,
+    "loadEventMs": 32736.2,
+    "encodedJsKb": 742.8,
+    "domLoadedMs": 32742.4,
+    "networkIdleMs": 35205.6,
+    "totalRequests": 44,
+    "docRedirects": [
+      {
+        "path": "/dashboard",
+        "status": 307,
+        "location": "/dashboard/teacher",
+        "ms": 23.3
+      }
+    ],
+    "apiCalls": [
+      {
+        "path": "/api/auth/session",
+        "method": "GET",
+        "status": 200,
+        "ms": 2699.7,
+        "serverTiming": null
+      },
+      {
+        "path": "/api/notifications/unread-count",
+        "method": "GET",
+        "status": 200,
+        "ms": 6841.7,
+        "serverTiming": "auth;dur=4208.62, db-unread-stats;dur=2626.5, total;dur=6835.22;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+      },
+      {
+        "path": "/api/notifications/popup?limit=25",
+        "method": "GET",
+        "status": 200,
+        "ms": 27123.5,
+        "serverTiming": null
+      },
+      {
+        "path": "/api/user/preferences",
+        "method": "GET",
+        "status": 200,
+        "ms": 1914.3,
+        "serverTiming": null
+      }
+    ]
+  },
+  "warm": {
+    "label": "TEACHER_WARM",
+    "finalPath": "/dashboard/teacher",
+    "ttfbMs": 41.9,
+    "fpMs": 180,
+    "fcpMs": 180,
+    "loadEventMs": 8110.2,
+    "encodedJsKb": 742.8,
+    "domLoadedMs": 8116.7,
+    "networkIdleMs": 9017.3,
+    "totalRequests": 41,
+    "docRedirects": [
+      {
+        "path": "/dashboard",
+        "status": 307,
+        "location": "/dashboard/teacher",
+        "ms": 11.8
+      }
+    ],
+    "apiCalls": [
+      {
+        "path": "/api/notifications/unread-count",
+        "method": "GET",
+        "status": 200,
+        "ms": 2921.2,
+        "serverTiming": "auth;dur=2.78, db-unread-stats;dur=2932.72, total;dur=2935.64;desc=\"Total Execution Time\", cold;dur=0;desc=\"Warm\""
+      },
+      {
+        "path": "/api/auth/session",
+        "method": "GET",
+        "status": 200,
+        "ms": 12,
+        "serverTiming": null
+      },
+      {
+        "path": "/api/notifications/popup?limit=25",
+        "method": "GET",
+        "status": 200,
+        "ms": 7278.6,
+        "serverTiming": null
+      },
+      {
+        "path": "/api/user/preferences",
+        "method": "GET",
+        "status": 200,
+        "ms": 360.4,
+        "serverTiming": null
+      }
+    ]
+  }
+}

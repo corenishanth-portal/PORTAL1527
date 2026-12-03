@@ -12,6 +12,7 @@ import {
   type PopupFetchResponse,
   type PopupNotificationItem,
 } from "@/frontend/lib/notifications/popupSync";
+import { getUnreadNotificationStats } from "@/frontend/lib/notifications/unreadCountPoller";
 
 const BROADCAST_CHANNEL_NAME = "srt_popup_notif_sync";
 const SESSION_OPENED_KEY = "srt_notif_popup_opened_session";
@@ -123,6 +124,10 @@ export default function NewNotificationsPopup({
       setTotalUnseen(Math.max(data.totalUnseen, fresh.length));
       setNextCursor(data.nextCursor || null);
       setIsOpen(true);
+
+      // Immediately sync unread bell badge and notify any open notification list
+      void getUnreadNotificationStats(true);
+      window.dispatchEvent(new CustomEvent("srt:notifications-updated"));
     } catch {
       // Silent failure per spec: retry on next lifecycle trigger
     } finally {
@@ -195,6 +200,13 @@ export default function NewNotificationsPopup({
 
     scheduleCheck(950);
 
+    // Lightweight foreground poll every 15s while tab is visible & online
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false) {
+        scheduleCheck(100);
+      }
+    }, 15000);
+
     const onVisibility = () => {
       if (document.visibilityState === "visible") scheduleCheck(250);
     };
@@ -206,6 +218,7 @@ export default function NewNotificationsPopup({
         e.data &&
         (e.data.type === "APP_BADGE_CHANGED" ||
           e.data.type === "PUSH_RECEIVED" ||
+          e.data.type === "FOREGROUND_NOTIFICATION" ||
           e.data.type === "NOTIFICATION_CLICKED")
       ) {
         scheduleCheck(150);
@@ -233,6 +246,7 @@ export default function NewNotificationsPopup({
     }
 
     return () => {
+      clearInterval(pollInterval);
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);

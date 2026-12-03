@@ -9,6 +9,7 @@ import { getSystemSettings } from "@/backend/api/actions/dashboard/admin/setting
 import { SettingsProvider } from "@/frontend/contexts/SettingsContext";
 import SchoolPortalLoadingAnimation from "@/frontend/components/SchoolPortalLoadingAnimation";
 import NotificationPopupModal from "@/frontend/components/notifications/NotificationPopupModal";
+import NewNotificationsPopup from "@/frontend/components/notifications/NewNotificationsPopup";
 import PushDeviceAutoBinder from "@/frontend/components/notifications/PushDeviceAutoBinder";
 import NotificationPermissionGate from "@/frontend/components/notifications/NotificationPermissionGate";
 import PortalBreadcrumb from "@/frontend/components/PortalBreadcrumb";
@@ -52,6 +53,7 @@ export default async function DashboardLayout({
         schoolLogo={settings.SCHOOL_LOGO || null}
       />
       <NotificationPermissionGate userId={session.user.id} userName={displayName} userRole={session.user.role}>
+        <NewNotificationsPopup isAuthenticated={true} />
         <NotificationPopupModal initialNotifications={initialNotifications} notificationsEnabled={notificationsEnabled} />
         <PushDeviceAutoBinder userId={session.user.id} />
         <div className={styles.container}>

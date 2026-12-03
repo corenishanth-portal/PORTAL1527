@@ -3,7 +3,7 @@ interface PopupCacheEntry<T> {
   expiresAt: number;
 }
 
-const POPUP_CACHE_TTL_MS = 15_000;
+const POPUP_CACHE_TTL_MS = 2_000;
 const popupCache = new Map<string, PopupCacheEntry<unknown>>();
 
 export async function withPopupPageCache<T>(

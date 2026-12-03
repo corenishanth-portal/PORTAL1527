@@ -1,18 +1,29 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { 
-  Bell, 
-  CheckCircle2, 
-  Loader2, 
-  X, 
-  AlertTriangle, 
-  Share2, 
-  PlusSquare, 
+import { useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import {
+  Bell,
+  CheckCircle2,
+  Loader2,
+  X,
+  AlertTriangle,
+  Share2,
+  PlusSquare,
   Smartphone,
-  RefreshCw
+  RefreshCw,
 } from "lucide-react";
 import styles from "./PwaWelcomeNotificationPrompt.module.css";
+
+function uint8ArrayToUrlBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -26,6 +37,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export default function PwaWelcomeNotificationPrompt() {
+  const pathname = usePathname() || "/";
   const [isOpen, setIsOpen] = useState(false);
   const [showFloatingPill, setShowFloatingPill] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
@@ -38,124 +50,206 @@ export default function PwaWelcomeNotificationPrompt() {
   const [isStandalone, setIsStandalone] = useState(false);
   const [browserName, setBrowserName] = useState<string>("Browser");
 
-  // Check notification permission and platform capabilities on mount
+  const isAuthPortalPath =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/staff") ||
+    pathname.startsWith("/parent") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/notifications") ||
+    pathname.startsWith("/settings");
+
+  const syncGrantedSubscription = useCallback(async (ua: string, iosDevice: boolean, bName: string) => {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        const perm = await PushNotifications.checkPermissions();
+        if (perm.receive === "granted") {
+          await PushNotifications.register();
+        }
+        return;
+      }
+
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+
+      const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
+      const keyData = await keyRes?.json().catch(() => null);
+      const serverPublicKey = typeof keyData?.publicKey === "string" ? keyData.publicKey.trim() : "";
+
+      if (sub && serverPublicKey && sub.options?.applicationServerKey) {
+        try {
+          const currentSubKey = uint8ArrayToUrlBase64(sub.options.applicationServerKey);
+          if (currentSubKey !== serverPublicKey) {
+            await sub.unsubscribe().catch(() => {});
+            sub = null;
+          }
+        } catch {}
+      }
+
+      if (!sub && serverPublicKey) {
+        const convertedKey = urlBase64ToUint8Array(serverPublicKey);
+        sub = await reg.pushManager
+          .subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: convertedKey as unknown as BufferSource,
+          })
+          .catch(() => null);
+      }
+
+      if (sub) {
+        const subJson = sub.toJSON();
+        if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+          const payload = {
+            endpoint: subJson.endpoint,
+            token: subJson.endpoint,
+            keys: subJson.keys,
+            userAgent: ua,
+            platform: iosDevice ? "IOS" : /Android/i.test(ua) ? "ANDROID" : "WEB",
+            browser: bName,
+            deviceName: `${bName} on ${iosDevice ? "iPhone" : /Android/i.test(ua) ? "Android" : "Desktop"}`,
+          };
+          await Promise.allSettled([
+            fetch("/api/push/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            }),
+            fetch("/api/notifications/push/subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            }),
+          ]);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Check notification permission and platform capabilities on mount and route transitions
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const ua = navigator.userAgent;
     const iosDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true ||
+      Capacitor.isNativePlatform();
 
     setIsIOS(iosDevice);
     setIsStandalone(standalone);
 
-    if (/Edg/i.test(ua)) setBrowserName("Edge");
-    else if (/Chrome/i.test(ua)) setBrowserName("Chrome");
-    else if (/Safari/i.test(ua)) setBrowserName("Safari");
-    else if (/Firefox/i.test(ua)) setBrowserName("Firefox");
+    let detectedBrowser = "Browser";
+    if (/Edg/i.test(ua)) detectedBrowser = "Edge";
+    else if (/Chrome/i.test(ua)) detectedBrowser = "Chrome";
+    else if (/Safari/i.test(ua)) detectedBrowser = "Safari";
+    else if (/Firefox/i.test(ua)) detectedBrowser = "Firefox";
+    setBrowserName(detectedBrowser);
+
+    // Listen for custom trigger from login, settings, or install flow
+    const handleOpenFromEvent = () => {
+      setErrorMsg(null);
+      setIsOpen(true);
+      setShowFloatingPill(false);
+    };
+    window.addEventListener("open-notification-prompt", handleOpenFromEvent);
 
     // iOS Safari outside standalone mode: Notification API is unsupported by Apple
     if (iosDevice && !standalone) {
       setPermission("unsupported");
-
-      // Check dismissal cooldown for iOS guidance
       const dismissUntil = parseInt(localStorage.getItem("srt_ios_install_prompt_dismiss") || "0", 10);
-      if (Date.now() > dismissUntil) {
-        const timer = setTimeout(() => {
-          setIsOpen(true);
-        }, 2000);
-        return () => clearTimeout(timer);
+      if (isAuthPortalPath && Date.now() > dismissUntil && sessionStorage.getItem("srt_notif_session_dismissed") !== "true") {
+        const timer = setTimeout(() => setIsOpen(true), 1800);
+        return () => {
+          clearTimeout(timer);
+          window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
+        };
       }
-      return;
+      return () => window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
     }
 
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    if (!Capacitor.isNativePlatform() && (!("Notification" in window) || !("serviceWorker" in navigator))) {
       setPermission("unsupported");
-      return;
+      return () => window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
     }
 
-    const currentPerm = Notification.permission;
+    const currentPerm: NotificationPermission =
+      typeof Notification !== "undefined" ? Notification.permission : "default";
     setPermission(currentPerm);
 
-    // If permission already granted: ensure subscription is active on the server
+    // If permission already granted (including after reinstall): verify & repair device subscription silently
     if (currentPerm === "granted") {
       setIsOpen(false);
       setShowFloatingPill(false);
-
-      // Verify silent subscription in background
-      navigator.serviceWorker.ready.then(async (reg) => {
-        try {
-          const sub = await reg.pushManager.getSubscription();
-          if (!sub) {
-            // Re-subscribe silently
-            const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
-            if (keyRes && keyRes.ok) {
-              const { publicKey } = await keyRes.json();
-              const convertedKey = urlBase64ToUint8Array(publicKey);
-              const newSub = await reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: convertedKey as unknown as BufferSource,
-              });
-              const subJson = newSub.toJSON();
-              await fetch("/api/notifications/push/subscribe", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  endpoint: subJson.endpoint,
-                  keys: subJson.keys,
-                  userAgent: navigator.userAgent,
-                  platform: iosDevice ? "iOS" : /Android/i.test(ua) ? "Android" : "Web",
-                }),
-              }).catch(() => {});
-            }
-          }
-        } catch {}
-      }).catch(() => {});
-      return;
+      if (isAuthPortalPath) {
+        void syncGrantedSubscription(ua, iosDevice, detectedBrowser);
+      }
+      return () => window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
     }
 
-    // Check 3-day dismissal cooldown (max 3 dismissals)
-    try {
-      const dismissCount = parseInt(localStorage.getItem("srt_notif_dismiss_count") || "0", 10);
-      const dismissUntil = parseInt(localStorage.getItem("srt_notif_dismiss_until") || "0", 10);
-      if (dismissCount >= 3 || Date.now() < dismissUntil) {
-        return;
-      }
-    } catch {}
+    // Only auto-prompt on authenticated portal routes so login/install flows don't collide
+    if (!isAuthPortalPath) {
+      return () => window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
+    }
 
-    // Listen for custom trigger from login or install flow
-    const handleOpenFromEvent = () => {
-      setIsOpen(true);
-      setShowFloatingPill(false);
+    const sessionDismissed = sessionStorage.getItem("srt_notif_session_dismissed") === "true";
+    if (sessionDismissed) {
+      setShowFloatingPill(true);
+      return () => window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
+    }
+
+    let cancelled = false;
+    const evaluatePrompt = async () => {
+      let hasActiveSub = false;
+      try {
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+          const reg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+          ]);
+          if (reg?.pushManager) {
+            hasActiveSub = Boolean(await reg.pushManager.getSubscription().catch(() => null));
+          }
+        }
+      } catch {}
+
+      if (cancelled) return;
+
+      const dismissUntil = parseInt(localStorage.getItem("srt_notif_dismiss_until") || "0", 10);
+      // Reinstall / fresh standalone launch with no active push subscription bypasses old browser cooldown
+      const shouldBypassCooldown = standalone && !hasActiveSub && currentPerm === "default";
+
+      if (shouldBypassCooldown || Date.now() >= dismissUntil) {
+        setIsOpen(true);
+        setShowFloatingPill(false);
+      } else {
+        setShowFloatingPill(true);
+      }
     };
 
-    window.addEventListener("open-notification-prompt", handleOpenFromEvent);
-
-    // Auto-prompt on portal open after a brief delay
-    const isLogin = window.location.pathname.startsWith("/login") || window.location.pathname === "/";
     const timer = setTimeout(() => {
-      setIsOpen(true);
-      setShowFloatingPill(false);
-    }, isLogin ? 2200 : 1200);
+      void evaluatePrompt();
+    }, 1100);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       window.removeEventListener("open-notification-prompt", handleOpenFromEvent);
     };
-  }, []);
+  }, [isAuthPortalPath, pathname, syncGrantedSubscription]);
 
   const handleDismiss = () => {
     try {
+      sessionStorage.setItem("srt_notif_session_dismissed", "true");
       if (isIOS && !isStandalone) {
-        localStorage.setItem("srt_ios_install_prompt_dismiss", String(Date.now() + 3 * 24 * 60 * 60 * 1000));
+        localStorage.setItem("srt_ios_install_prompt_dismiss", String(Date.now() + 24 * 60 * 60 * 1000));
       } else {
-        const currentCount = parseInt(localStorage.getItem("srt_notif_dismiss_count") || "0", 10);
-        localStorage.setItem("srt_notif_dismiss_count", String(currentCount + 1));
-        localStorage.setItem("srt_notif_dismiss_until", String(Date.now() + 3 * 24 * 60 * 60 * 1000));
+        localStorage.setItem("srt_notif_dismiss_until", String(Date.now() + 24 * 60 * 60 * 1000));
       }
     } catch {}
     setIsOpen(false);
-    setShowFloatingPill(false);
+    setShowFloatingPill(true);
   };
 
   const handleOpenPrompt = () => {
@@ -251,18 +345,25 @@ export default function PwaWelcomeNotificationPrompt() {
         deviceName: `${browserName} on ${isIOS ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android" : "Desktop"}`,
       };
 
-      await Promise.allSettled([
+      const [sub1, sub2] = await Promise.all([
         fetch("/api/notifications/push/subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
-        }),
-        fetch("/api/push/subscribe", {
+        }).catch(() => null),
+        fetch("/api/push/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        }),
+          body: JSON.stringify({
+            ...payload,
+            token: subscription.endpoint,
+          }),
+        }).catch(() => null),
       ]);
+
+      if (!sub1?.ok && !sub2?.ok) {
+        throw new Error("Could not register device with notification server. Please try again.");
+      }
 
       // 6. Send immediate test confirmation push to this device
       fetch("/api/push/test", {
@@ -273,6 +374,8 @@ export default function PwaWelcomeNotificationPrompt() {
           message: "You will now receive instant messages, attendance updates, and announcements.",
         }),
       }).catch(() => {});
+
+      window.dispatchEvent(new CustomEvent("srt-push-registered"));
 
       setIsSuccess(true);
       setLoading(false);
@@ -345,12 +448,12 @@ export default function PwaWelcomeNotificationPrompt() {
             {/* Content Area */}
             <div className={styles.contentArea}>
               <h3 id="welcome-notif-title" className={styles.title}>
-                {isIOS && !isStandalone ? "Enable iPhone Notifications" : "Stay in the loop"}
+                {isIOS && !isStandalone ? "Enable iPhone Notifications" : "Enable Notifications"}
               </h3>
               <p className={styles.desc}>
-                {isIOS && !isStandalone 
+                {isIOS && !isStandalone
                   ? "To receive push notifications on iPhone / iPad, Apple requires adding the portal to your Home Screen first."
-                  : "Get timely updates for student messages, attendance, bus tracking, and announcements."}
+                  : "Stay updated with important announcements, messages, alerts and updates from SRT."}
               </p>
 
               {/* iOS Safari Step-by-Step Instructions */}
@@ -441,10 +544,28 @@ export default function PwaWelcomeNotificationPrompt() {
                         <span>Enabling...</span>
                       </>
                     ) : (
-                      <span>Enable notifications</span>
+                      <span>Enable Notifications</span>
                     )}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleDismiss}
+                  style={{
+                    marginTop: "0.5rem",
+                    width: "100%",
+                    padding: "0.6rem 1rem",
+                    borderRadius: "10px",
+                    border: "1px solid var(--border-color, #e2e8f0)",
+                    background: "transparent",
+                    color: "var(--text-secondary, #64748b)",
+                    fontSize: "0.88rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Not Now
+                </button>
               </div>
             )}
           </div>

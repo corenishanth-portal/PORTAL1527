@@ -114,9 +114,10 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
       }
 
       if (Notification.permission === "default") {
-        const alreadyPrompted = localStorage.getItem("srt_notif_prompted_once") === "true";
-        const bannerDismissed = sessionStorage.getItem("srt_notif_banner_dismissed");
-        if (!alreadyPrompted && !bannerDismissed) {
+        const bannerDismissed = sessionStorage.getItem("srt_notif_banner_dismissed") === "true";
+        const dismissUntil = parseInt(localStorage.getItem("srt_notif_banner_dismiss_until") || "0", 10);
+        const welcomeModalOpen = Boolean(document.querySelector('[aria-labelledby="welcome-notif-title"]'));
+        if (!bannerDismissed && !welcomeModalOpen && Date.now() >= dismissUntil) {
           setShowPromptBanner(true);
         }
       }
@@ -271,9 +272,6 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
           ? await Notification.requestPermission()
           : "default";
       const granted = permResult === "granted";
-      try {
-        localStorage.setItem("srt_notif_prompted_once", "true");
-      } catch {}
 
       if (granted) {
         setPermissionBlocked(false);
@@ -324,8 +322,8 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
 
   const handleDismissBanner = () => {
     try {
-      localStorage.setItem("srt_notif_prompted_once", "true");
       sessionStorage.setItem("srt_notif_banner_dismissed", "true");
+      localStorage.setItem("srt_notif_banner_dismiss_until", String(Date.now() + 24 * 60 * 60 * 1000));
     } catch {}
     setShowPromptBanner(false);
   };

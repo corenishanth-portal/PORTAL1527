@@ -105,7 +105,7 @@ export async function POST(req: Request) {
       bodyPayload?.message ||
       "Push notifications (FCM & WebPush) are operational on SRT Portal!";
     const url = bodyPayload?.url || "/dashboard";
-    const stableTag = idempotencyKey ? `test-${userId}-${idempotencyKey}` : `test-${userId}`;
+    const stableTag = idempotencyKey ? `test-${userId}-${idempotencyKey}` : `test-${userId}-${Date.now()}`;
 
     // Collect FCM tokens and WebPush subscriptions separately
     const fcmTokens: string[] = [];

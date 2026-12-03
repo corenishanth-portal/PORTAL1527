@@ -3,21 +3,16 @@ import webpush from "web-push";
 import { invalidateUserNotifCache } from "@/backend/api/actions/notifications/unifiedNotificationActions";
 import { sendOneSignalPush, ONESIGNAL_APP_ID } from "@/backend/services/push/oneSignalService";
 import { sendFcmMulticast } from "@/lib/firebaseAdmin";
+import { resolveVapidCredentials } from "@/backend/services/push/webPushService";
 
 // ============================================================================
 // 1. Direct WebPush Configuration (VAPID)
 // ============================================================================
-const VAPID_PUBLIC_KEY =
-  process.env.VAPID_PUBLIC_KEY ||
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BBIHzbc-DVhlpPB_plCE0gUMpCSsHiqA1Y5FVyP-ax6p0HWnFZILFISth4FYfyAp0gywswCBxz4GfDnXm_c-Agk";
-
-const VAPID_PRIVATE_KEY =
-  process.env.VAPID_PRIVATE_KEY ||
-  "ExZi6lTrD-JWJN9cqk88AA6Y8-vxTYaxwhaY4AUwMFc";
-
-const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT || "mailto:admin@nipoportal.com";
+const {
+  publicKey: VAPID_PUBLIC_KEY,
+  privateKey: VAPID_PRIVATE_KEY,
+  subject: VAPID_SUBJECT,
+} = resolveVapidCredentials();
 
 let vapidReady = false;
 try {

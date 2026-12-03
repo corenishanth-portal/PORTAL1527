@@ -6,6 +6,15 @@ import { getOrCreateDeviceFingerprint } from "@/frontend/hooks/usePushNotificati
 import { Bell, X } from "lucide-react";
 import { initPushNotifications, loginToPushService } from "@/frontend/lib/pushNotifications";
 
+function uint8ArrayToUrlBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -128,18 +137,28 @@ export default function PushDeviceAutoBinder({ userId }: { userId: string }) {
           const reg = await navigator.serviceWorker.ready;
           let sub = await reg.pushManager.getSubscription();
 
-          if (!sub) {
-            const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
-            const keyData = await keyRes?.json().catch(() => null);
-            if (keyData?.publicKey) {
-              const keyArr = urlBase64ToUint8Array(keyData.publicKey);
-              sub = await reg.pushManager
-                .subscribe({
-                  userVisibleOnly: true,
-                  applicationServerKey: keyArr as unknown as BufferSource,
-                })
-                .catch(() => null);
-            }
+          const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
+          const keyData = await keyRes?.json().catch(() => null);
+          const serverPublicKey = typeof keyData?.publicKey === "string" ? keyData.publicKey.trim() : "";
+
+          if (sub && serverPublicKey && sub.options?.applicationServerKey) {
+            try {
+              const currentSubKey = uint8ArrayToUrlBase64(sub.options.applicationServerKey);
+              if (currentSubKey !== serverPublicKey) {
+                await sub.unsubscribe().catch(() => {});
+                sub = null;
+              }
+            } catch {}
+          }
+
+          if (!sub && serverPublicKey) {
+            const keyArr = urlBase64ToUint8Array(serverPublicKey);
+            sub = await reg.pushManager
+              .subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: keyArr as unknown as BufferSource,
+              })
+              .catch(() => null);
           }
 
           if (sub) {

@@ -134,16 +134,31 @@ export default function Topbar({
           }
           if (reg?.pushManager) {
             let sub = await reg.pushManager.getSubscription();
-            if (!sub) {
-              const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
-              const keyData = await keyRes?.json().catch(() => null);
-              if (keyData?.publicKey) {
-                const keyArr = urlBase64ToUint8Array(keyData.publicKey);
-                sub = await reg.pushManager.subscribe({
-                  userVisibleOnly: true,
-                  applicationServerKey: keyArr as unknown as BufferSource,
-                }).catch(() => null);
-              }
+            const keyRes = await fetch("/api/notifications/push/public-key").catch(() => null);
+            const keyData = await keyRes?.json().catch(() => null);
+            const serverPublicKey = typeof keyData?.publicKey === "string" ? keyData.publicKey.trim() : "";
+
+            if (sub && serverPublicKey && sub.options?.applicationServerKey) {
+              try {
+                const bytes = new Uint8Array(sub.options.applicationServerKey);
+                let binary = "";
+                for (let i = 0; i < bytes.byteLength; i++) {
+                  binary += String.fromCharCode(bytes[i]);
+                }
+                const currentSubKey = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+                if (currentSubKey !== serverPublicKey) {
+                  await sub.unsubscribe().catch(() => {});
+                  sub = null;
+                }
+              } catch {}
+            }
+
+            if (!sub && serverPublicKey) {
+              const keyArr = urlBase64ToUint8Array(serverPublicKey);
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: keyArr as unknown as BufferSource,
+              }).catch(() => null);
             }
 
             if (sub) {
@@ -223,7 +238,7 @@ export default function Topbar({
           { label: "Enable Notifications", onClick: handleEnablePushAndRetry }
         );
       } else {
-        showToast(data?.error || "Could not send test notification.", "error", 4500);
+        showToast(data?.error || data?.message || "Could not send test notification.", "error", 5500);
       }
     } catch {
       showToast("Network error while sending test notification.", "error", 4000);

@@ -145,6 +145,8 @@ export async function POST(req: Request) {
     const vapidReady = uniqueWebTargets.length > 0 ? configureWebPush() : false;
     let webPushDelivered = 0;
     let webPushFailed = 0;
+    let lastWebPushError: string | null = null;
+    let lastWebPushCode: number | null = null;
 
     const webPushPromise =
       vapidReady && uniqueWebTargets.length > 0
@@ -174,7 +176,9 @@ export async function POST(req: Request) {
               } catch (err: any) {
                 webPushFailed++;
                 const code = err?.statusCode || 500;
-                if (code === 404 || code === 410) {
+                lastWebPushCode = code;
+                lastWebPushError = err?.message ? `${code}: ${err.message}` : `HTTP ${code}`;
+                if (code === 401 || code === 403 || code === 404 || code === 410) {
                   void prisma.pushSubscription
                     .updateMany({ where: { endpoint: target.endpoint }, data: { isActive: false } })
                     .catch(() => {});
@@ -206,6 +210,9 @@ export async function POST(req: Request) {
       );
     }
 
+    const resolvedWebPushError = lastWebPushError as string | null;
+    const resolvedWebPushCode = lastWebPushCode as number | null;
+
     void prisma.notificationDelivery
       .create({
         data: {
@@ -213,8 +220,10 @@ export async function POST(req: Request) {
           recipientUserId: userId,
           channel: fcmResult.successCount > 0 ? "FCM" : "WEBPUSH",
           status: overallSuccess ? "DELIVERED" : "FAILED",
-          httpStatus: overallSuccess ? 200 : 502,
+          httpStatus: overallSuccess ? 200 : (resolvedWebPushCode || 502),
           recipientsCount: deliveredCount,
+          errorCode: !overallSuccess && resolvedWebPushCode ? `HTTP_${resolvedWebPushCode}` : null,
+          errorMessage: !overallSuccess && resolvedWebPushError ? resolvedWebPushError.slice(0, 400) : null,
           tag: stableTag,
           sentAt: overallSuccess ? new Date() : null,
         },
@@ -232,7 +241,15 @@ export async function POST(req: Request) {
           subscriptionsFound: uniqueWebTargets.length,
           delivered: webPushDelivered,
           failed: webPushFailed,
+          error: resolvedWebPushError,
         },
+        ...(overallSuccess
+          ? {}
+          : {
+              error: resolvedWebPushError
+                ? `Push delivery failed (${resolvedWebPushError}). Re-enabling notifications on next click.`
+                : "Registered push endpoints failed delivery; expired tokens were cleaned up.",
+            }),
         message: overallSuccess
           ? "Push notification dispatched successfully."
           : "Registered push endpoints failed delivery; expired tokens were cleaned up.",

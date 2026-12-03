@@ -150,6 +150,12 @@ async function main() {
       `PASS: E2E full reload verified! initialLoads=${initialLoadCount}, finalLoads=${docLoadCount}, healthChecks=${healthChecks}, url=${finalUrl}`
     );
 
+    // 6. Verify static /offline.html page auto-redirects back to portal when online
+    await page.goto(`${BASE_URL}/offline.html`, { waitUntil: "domcontentloaded" });
+    await page.waitForURL("**/dashboard/**", { timeout: 10000 });
+    await page.waitForSelector("h1", { timeout: 10000 });
+    console.log("PASS: offline.html auto-reconnect redirected back to portal:", page.url());
+
     await browser.close();
   } finally {
     if (serverProc) {

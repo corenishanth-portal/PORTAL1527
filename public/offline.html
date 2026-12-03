@@ -99,27 +99,64 @@
       <img src="/icons/icon-192x192.png" alt="SRT Portal" />
     </div>
     <h1>You are currently offline</h1>
-    <p>Please check your internet connection. Once your connection is restored, click the button below to reload the portal.</p>
-    <button class="btn" id="retryBtn" onclick="retryConnection()">Retry Connection</button>
+    <p id="statusText">Waiting for internet connection... The portal will reload automatically as soon as you are back online.</p>
+    <button class="btn" id="retryBtn" onclick="retryConnection()">Retry Now</button>
   </div>
   <script>
-    function retryConnection() {
-      const btn = document.getElementById('retryBtn');
-      if (btn) btn.textContent = 'Connecting...';
-      window.location.reload();
-    }
-    // Auto-reconnect as soon as connection is restored
-    window.addEventListener('online', () => {
-      window.location.reload();
-    });
-    // Check connection every 3 seconds
-    setInterval(() => {
-      if (navigator.onLine) {
-        fetch('/api/health', { method: 'HEAD', cache: 'no-store' })
-          .then(() => window.location.reload())
-          .catch(() => {});
+    (function () {
+      var isChecking = false;
+      var isReloading = false;
+
+      function setStatus(msg, btnText) {
+        var statusEl = document.getElementById('statusText');
+        var btn = document.getElementById('retryBtn');
+        if (statusEl && msg) statusEl.textContent = msg;
+        if (btn && btnText) btn.textContent = btnText;
       }
-    }, 3000);
+
+      function verifyAndReload() {
+        if (isChecking || isReloading) return;
+        isChecking = true;
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 3500) : null;
+
+        fetch('/api/health/live?_t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller ? controller.signal : undefined,
+        })
+          .then(function (res) {
+            if (res && res.ok && !isReloading) {
+              isReloading = true;
+              setStatus('Connection restored! Reloading portal...', 'Reloading...');
+              if (window.location.pathname === '/offline.html') {
+                window.location.replace('/dashboard');
+              } else {
+                window.location.reload();
+              }
+            }
+          })
+          .catch(function () {})
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+            isChecking = false;
+          });
+      }
+
+      window.retryConnection = function () {
+        setStatus('Checking connection...', 'Connecting...');
+        verifyAndReload();
+      };
+
+      window.addEventListener('online', verifyAndReload);
+      window.addEventListener('focus', verifyAndReload);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) verifyAndReload();
+      });
+
+      setInterval(verifyAndReload, 2000);
+      verifyAndReload();
+    })();
   </script>
 </body>
 </html>

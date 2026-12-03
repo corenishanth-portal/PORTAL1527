@@ -5,8 +5,8 @@
  * Security: Strict bypass for all /api/, NextAuth, and dynamic private data.
  */
 
-const CACHE_NAME = "srt-pwa-v29-fast-shell";
-const SHELL_CACHE = "srt-pwa-shell-v29";
+const CACHE_NAME = "srt-pwa-v30-fast-shell";
+const SHELL_CACHE = "srt-pwa-shell-v30";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -349,10 +349,45 @@ self.addEventListener("fetch", (event) => {
 </head>
 <body>
   <div class="card">
-    <h2>SRT Portal</h2>
-    <p>Please check your internet connection and tap Retry.</p>
-    <button class="btn" onclick="window.location.reload()">Retry Connection</button>
+    <h2>You are currently offline</h2>
+    <p id="swStatus">Waiting for internet connection... The portal will reload automatically when you are back online.</p>
+    <button class="btn" id="swRetryBtn" onclick="window.__retryOffline && window.__retryOffline()">Retry Now</button>
   </div>
+  <script>
+    (function () {
+      var checking = false, reloading = false;
+      function checkAndReload() {
+        if (checking || reloading) return;
+        checking = true;
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 3500) : null;
+        fetch('/api/health/live?_t=' + Date.now(), { method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+          .then(function (r) {
+            if (r && r.ok && !reloading) {
+              reloading = true;
+              var s = document.getElementById('swStatus');
+              if (s) s.textContent = 'Connection restored! Reloading portal...';
+              if (window.location.pathname === '/offline.html') {
+                window.location.replace('/dashboard');
+              } else {
+                window.location.reload();
+              }
+            }
+          })
+          .catch(function () {})
+          .finally(function () {
+            if (t) clearTimeout(t);
+            checking = false;
+          });
+      }
+      window.__retryOffline = checkAndReload;
+      window.addEventListener('online', checkAndReload);
+      window.addEventListener('focus', checkAndReload);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) checkAndReload(); });
+      setInterval(checkAndReload, 2000);
+      checkAndReload();
+    })();
+  </script>
 </body>
 </html>`,
             {
